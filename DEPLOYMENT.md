@@ -14,6 +14,10 @@ mediante Ansible.
 >
 > ¿Prefieres contenedores? Consulta [docs/DOCKER.md](docs/DOCKER.md) para el
 > despliegue con Docker Compose y HTTPS.
+>
+> **Entorno de producción local:** los datos del servidor (IP, usuario y
+> credenciales) están en `DEPLOYMENT.local.md`, un archivo local excluido de
+> Git. Este documento no contiene secretos.
 
 ---
 

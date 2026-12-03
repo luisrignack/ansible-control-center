@@ -37,3 +37,6 @@ certs-ca/*.pem
 
 # Respaldos locales de despliegue (pueden contener vault, pepper y secretos)
 respaldo/
+
+# Documentación local con credenciales del entorno de producción
+DEPLOYMENT.local.md
