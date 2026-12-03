@@ -340,9 +340,14 @@ def test_about_page_content(client):
     assert "Grupo de Migración a Código Abierto / DCTI - ETECSA" in body
     assert "Acerca de" in body
     assert "Centraliza la configuración de hora y zona horaria" not in body
-    # "Fecha del host" con formato español.
-    assert "Fecha del host" in body
-    assert " de noviembre de " in body or " de 2026 " in body
+    # "Fecha del host" con formato español, p. ej. «3 de diciembre de 2026,
+    # 18:15». Agnóstico del mes y del año para no depender de la fecha de
+    # ejecución de la suite.
+    assert re.search(
+        r"\d{1,2} de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto"
+        r"|septiembre|octubre|noviembre|diciembre) de \d{4}",
+        body,
+    )
     # La sigla DCTI se desarrolla con su denominación correcta.
     assert "Dirección Central de Tecnologías de la Información (DCTI)" in body
     assert "Dirección de Ciencia, Tecnología e Innovación" not in body
