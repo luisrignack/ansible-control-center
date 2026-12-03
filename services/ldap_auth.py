@@ -13,8 +13,10 @@
 from __future__ import annotations
 
 import logging
+import os
 import ssl
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from config import (
@@ -145,13 +147,22 @@ def _tls_object():
         return Tls(validate=ssl.CERT_NONE)
     if LDAP_TLS_CA_FILE:
         try:
-            from pathlib import Path
-
-            Path(LDAP_TLS_CA_FILE).resolve(strict=True)
+            ca_path = Path(LDAP_TLS_CA_FILE).resolve(strict=True)
         except OSError as exc:
             raise LdapError(
                 f"CA de LDAP no encontrada ({LDAP_TLS_CA_FILE}): {exc}"
             ) from exc
+        # Existir no basta: si el proceso no puede leerla, el fallo real
+        # llega tarde y enmascarado dentro del handshake TLS («socket ssl
+        # wrapping error: [Errno 13] Permission denied»), difícil de
+        # diagnosticar. Se detecta aquí, con un mensaje accionable.
+        if not os.access(ca_path, os.R_OK):
+            raise LdapError(
+                f"CA de LDAP no legible ({LDAP_TLS_CA_FILE}): el usuario del "
+                "proceso no tiene permiso de lectura sobre el fichero. "
+                "Corrige los permisos en el host que monta el volumen "
+                "(p. ej. chmod 644 certs-ca/ca-etecsa.pem)."
+            )
         return Tls(
             validate=ssl.CERT_REQUIRED,
             ca_certs_file=str(LDAP_TLS_CA_FILE),
@@ -194,6 +205,12 @@ def _connection_error_hint(exc: Exception) -> str:
             " El certificado del directorio no se pudo validar: instala la CA "
             "que lo emite en ACC_LDAP_TLS_CA_FILE (o define "
             "ACC_LDAP_TLS_VERIFY=0 de forma consciente)."
+        )
+    if "permission denied" in lowered:
+        return (
+            " La app no pudo leer un fichero necesario para el TLS: revisa "
+            "los permisos de la CA en ACC_LDAP_TLS_CA_FILE; el fichero debe "
+            "ser legible por el usuario del contenedor (p. ej. chmod 644)."
         )
     if "timed out" in lowered or "timeout" in lowered:
         return (

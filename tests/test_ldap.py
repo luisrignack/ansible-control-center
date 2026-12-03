@@ -257,6 +257,39 @@ def test_ca_file_missing_raises(fake_ldap, tmp_path):
         monkeypatch.undo()
 
 
+def test_ca_file_unreadable_raises_with_actionable_message(fake_ldap, tmp_path):
+    """Una CA sin permiso de lectura falla aquí, no dentro del handshake.
+
+    El incidente de producción de 2026-12-03: el fichero existía pero llegó
+    al host con modo 640 y el usuario del contenedor no podía leerlo; el
+    error real era un «ssl wrapping error: [Errno 13] Permission denied»
+    genérico. La comprobación en _tls_object debe detectarlo y decir cómo
+    arreglarlo.
+    """
+    ca = tmp_path / "ca.crt"
+    ca.write_text("-----BEGIN CERTIFICATE-----\n")
+    ca.chmod(0o000)
+    monkeypatch = pytest.MonkeyPatch()
+    try:
+        monkeypatch.setattr(config_module, "LDAP_TLS_CA_FILE", str(ca))
+        with pytest.raises(ldap_auth.LdapError) as excinfo:
+            ldap_auth._tls_object()
+    finally:
+        monkeypatch.undo()
+    message = str(excinfo.value)
+    assert "no legible" in message
+    assert "chmod 644" in message
+
+
+def test_connection_error_hint_for_permission_denied():
+    """El fallo de permisos al leer la CA obtiene una indicación útil."""
+    hint = ldap_auth._connection_error_hint(
+        RuntimeError("socket ssl wrapping error: [Errno 13] Permission denied")
+    )
+    assert "ACC_LDAP_TLS_CA_FILE" in hint
+    assert "chmod 644" in hint
+
+
 def test_empty_password_never_touched_ldap(fake_ldap):
     assert ldap_auth.authenticate("jose.cu", "") is None
 
