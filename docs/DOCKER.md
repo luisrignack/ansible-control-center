@@ -196,9 +196,14 @@ ofrecen a los gestores de contraseñas del navegador.
 `./certs` y `./certs-ca` son **dos directorios distintos a propósito**:
 
 - `./certs` lo escribe Nginx (que corre como `root`) y contiene la clave
-  privada TLS. Debe ser `0750` como máximo.
-- `./certs-ca` solo lo lee la aplicación (uid 10001) y contiene la CA pública
-  de LDAPS. Puede ser `0750 root:<grupo de acc>` con el `.pem` en `0640`.
+  privada TLS. Debe ser `0750` como máximo y la clave `0600`.
+- `./certs-ca` solo lo lee la aplicación (uid 10001 en el contenedor) y
+  contiene la CA pública de LDAPS. Recomendación simple y segura: `0755`
+  con el `.pem` en `0644` (la CA es un certificado público). Si prefieres
+  endurecer, `0750 root:10001` con el `.pem` en `0640 root:10001`: el
+  grupo debe ser el del usuario de la aplicación. `root:root 0640` deja la
+  CA ilegible para el contenedor y LDAPS falla dentro del handshake con
+  «Permission denied» (incidente real de 2026-12-03).
 
 Si ambos se mezclan en `./certs`, cualquier endurecimiento de permisos que
 proteja la clave privada deja a la aplicación sin poder leer la CA y LDAPS
@@ -206,8 +211,8 @@ falla en producción. Para prepararlos:
 
 ```bash
 sudo install -d -m 0750 -o root -g root certs
-sudo install -d -m 0750 -o root -g root certs-ca
-sudo install -m 0640 -o root -g root certs-ca/ca-etecsa.pem
+sudo install -d -m 0755 -o root -g root certs-ca
+sudo install -m 0644 -o root -g root certs-ca/ca-etecsa.pem
 python tools/check_permissions.py    # verifica modos y avisa si no coinciden
 ```
 

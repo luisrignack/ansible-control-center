@@ -25,12 +25,41 @@ def _mkdir(path: Path, mode: int) -> Path:
 
 
 def test_accepts_recommended_modes(tmp_path):
+    """Modos recomendados tras el incidente de 2026-12-03.
+
+    `certs-ca` es público: 0755 con la CA en 0644 (legible por el uid 10001
+    del contenedor). La variante endurecida (0750 + 0640 con grupo propio de
+    la aplicación) también es válida para el verificador, que solo mira
+    modos; lo que nunca debe volver a aprobarse es root:root 0640.
+    """
     _mkdir(tmp_path / "certs", 0o750)
-    _mkdir(tmp_path / "certs-ca", 0o750)
-    (tmp_path / "certs-ca" / "ca-etecsa.pem").write_text("CA", encoding="utf-8")
-    os.chmod(tmp_path / "certs-ca" / "ca-etecsa.pem", 0o640)
+    _mkdir(tmp_path / "certs-ca", 0o755)
+    ca = tmp_path / "certs-ca" / "ca-etecsa.pem"
+    ca.write_text("CA", encoding="utf-8")
+    os.chmod(ca, 0o644)
 
     assert check(tmp_path) == []
+
+    os.chmod(tmp_path / "certs-ca", 0o750)
+    os.chmod(ca, 0o640)
+    assert check(tmp_path) == []
+
+
+def test_does_not_flag_world_readable_ca_directory(tmp_path):
+    """Un certs-ca legible por otros es necesario, no un problema.
+
+    El contenedor lee la CA como uid 10001; un directorio 0755 es la forma
+    habitual de garantizar el acceso. Marcarlo como error empujaría al
+    operador al patrón root:root 0640 que rompió LDAPS en producción.
+    """
+    _mkdir(tmp_path / "certs-ca", 0o755)
+    assert check(tmp_path) == []
+
+
+def test_flags_group_writable_ca_directory(tmp_path):
+    _mkdir(tmp_path / "certs-ca", 0o775)
+    problems = check(tmp_path)
+    assert any("certs-ca" in problem and "0775" in problem for problem in problems)
 
 
 def test_flags_group_writable_certs(tmp_path):
