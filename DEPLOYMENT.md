@@ -158,7 +158,6 @@ flask --app app init-admin
 | `ACC_TIME_TOLERANCE` | `2` | Tolerancia de verificación de hora (s) |
 | `ACC_TIME_REQUIRE_NTP_OFF` | `1` | Bloquea `TIME` + NTP `keep` en ejecución |
 | `ACC_NTP_SETTLE_SECONDS` | `3` | Espera tras reactivar NTP antes de verificar (s) |
-| `ACC_MAX_PASSWORD_ATTEMPTS` | `3` | Candidatas máximas probadas por host |
 | `ACC_BATCH_TIME_BUDGET` | `3600` | Presupuesto de tiempo del lote (s) |
 | `ACC_BATCH_HOST_CONCURRENCY` | `4` | Hosts en paralelo por lote |
 | `ACC_GLOBAL_HOST_CONCURRENCY` | `8` | Playbooks simultáneos en el proceso |
@@ -575,11 +574,11 @@ Prueba la restauración periódicamente. El procedimiento completo está en
   historial principal es el lote; `executions` se conserva como registro
   heredado por host.
 - **Best-effort acotado:** un host inaccesible o un playbook fallido no
-  detiene el resto del lote. Se prueban como máximo
-  `ACC_MAX_PASSWORD_ATTEMPTS` candidatas por host (3 por defecto) y el
-  lote completo tiene un presupuesto de `ACC_BATCH_TIME_BUDGET` segundos
-  (3600 por defecto); los hosts pendientes quedan como `skipped`. El estado
-  global será `partial` si hubo éxitos y fallos.
+  detiene el resto del lote. Se prueban todas las contraseñas candidatas
+  disponibles por host y el lote completo tiene un presupuesto de
+  `ACC_BATCH_TIME_BUDGET` segundos (3600 por defecto); los hosts pendientes
+  quedan como `skipped`. El estado global será `partial` si hubo éxitos y
+  fallos.
 - **Paralelismo acotado:** cada lote procesa hasta
   `ACC_BATCH_HOST_CONCURRENCY` hosts a la vez (4 por defecto) y todos los
   lotes comparten un cupo de `ACC_GLOBAL_HOST_CONCURRENCY` playbooks

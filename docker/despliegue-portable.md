@@ -153,7 +153,6 @@ hay que aceptar una vez. `curl` necesita `-k` (o `--cacert certs/fullchain.pem`)
 
 | Variable | Por defecto | Descripción |
 |---|---|---|
-| `ACC_MAX_PASSWORD_ATTEMPTS` | `3` | Contraseñas candidatas que se prueban por host si el playbook falla |
 | `ACC_BATCH_TIME_BUDGET` | `3600` | Presupuesto de tiempo por lote (segundos); los hosts pendientes quedan `skipped` |
 | `ACC_RECOVERY_STALE_MINUTES` | `15` | Minutos sin actividad para considerar huérfana una tarea o lote |
 | `ACC_APPROVAL_TTL_MINUTES` | `30` | Vigencia de una aprobación de tarea destructiva |

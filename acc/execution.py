@@ -64,7 +64,6 @@ from config import (
     EXEC_RATE_WINDOW,
     HOST_KEY_CHECKING,
     MAX_HOSTS,
-    MAX_PASSWORD_ATTEMPTS,
     NTP_SETTLE_SECONDS,
     OS_PASSWORD_DEFAULT_USER,
     SSH_HOST_KEYS_AUTO,
@@ -409,19 +408,10 @@ def _run_preview_batch(
         _append_console(console_lines, tid, f"=== {host} ({index}/{total}) ===")
         line_callback = _make_console_callback(tid, host, console_lines, candidates)
 
-        attempts = 0
         for candidate in candidates:
             if cancel_event is not None and cancel_event.is_set():
                 last_error = "Cancelado por el usuario."
                 break
-            if attempts >= MAX_PASSWORD_ATTEMPTS:
-                _append_log(
-                    log_lines,
-                    f"Límite de {MAX_PASSWORD_ATTEMPTS} intento(s) alcanzado "
-                    f"en {host} (vista previa)",
-                )
-                break
-            attempts += 1
             try:
                 if action == "WALLPAPER":
                     result = inspect_wallpaper(
@@ -662,11 +652,11 @@ def _run_apply_batch(
 ) -> str:
     """Aplica el cambio en todos los hosts (best-effort) y registra cada uno.
 
-    Si una contraseña autentica pero el playbook falla, se prueban las
-    siguientes candidatas hasta ``ACC_MAX_PASSWORD_ATTEMPTS``. Si el ping
-    falla por un problema de red, no se insiste con otras contraseñas. Un
-    fallo de un host nunca detiene el lote. Al agotarse el presupuesto de
-    tiempo del lote, los hosts pendientes quedan como ``skipped``.
+    Si una contraseña autentica pero el playbook falla, se prueban todas las
+    candidatas disponibles. Si el ping falla por un problema de red, no se
+    insiste con otras contraseñas. Un fallo de un host nunca detiene el lote.
+    Al agotarse el presupuesto de tiempo del lote, los hosts pendientes quedan
+    como ``skipped``.
 
     Devuelve ``completed``, ``incomplete`` (presupuesto agotado) o
     ``cancelled`` (cancelación solicitada por el usuario).
@@ -805,25 +795,10 @@ def _run_apply_batch(
                     tid, host, console_lines, console_secrets
                 )
 
-                attempts = 0
                 for candidate in candidates:
                     if cancel_event is not None and cancel_event.is_set():
                         last_apply_error = "Cancelado por el usuario."
                         break
-                    if attempts >= MAX_PASSWORD_ATTEMPTS:
-                        _append_log(
-                            log_lines,
-                            f"Límite de {MAX_PASSWORD_ATTEMPTS} intento(s) alcanzado "
-                            f"en {host}",
-                        )
-                        _append_console(
-                            console_lines,
-                            tid,
-                            f"Límite de {MAX_PASSWORD_ATTEMPTS} intento(s) alcanzado",
-                            host=host,
-                        )
-                        break
-                    attempts += 1
                     # Un host con varias candidatas puede tardar más que el TTL
                     # inicial; se renueva antes de cada intento.
                     refresh_host_lock(host, batch_id, db_path=db_path)

@@ -79,9 +79,9 @@ conserva una copia de `VERSION`.
   o rango inclusivo `inicio-fin`.
 - **Todos los hosts**: la operación recorre el grupo completo; un fallo no
   detiene el resto (best-effort).
-- **Reintento de contraseñas acotado**: si una contraseña autentica pero el
-  playbook falla, se prueban las siguientes candidatas hasta
-  `ACC_MAX_PASSWORD_ATTEMPTS` (3 por defecto).
+- **Reintento de contraseñas completo**: si una contraseña autentica pero el
+  playbook falla, se prueban todas las candidatas del vault o del archivo, sin
+  un tope artificial de intentos por host.
 - **Vista previa**: inspecciona cada host sin cambiar nada y muestra su estado
   actual, el plan y si haría falta cambiar algo. La inspección es real aunque
   `DRY_RUN` esté activo: es de solo lectura y evita ocultar hosts caídos o
@@ -477,7 +477,6 @@ una `ACC_SECRET_KEY` aleatoria.
 | `ACC_TIME_TOLERANCE` | `2` | Desviación máxima al verificar hora (s) |
 | `ACC_TIME_REQUIRE_NTP_OFF` | `1` | Rechaza `TIME` + NTP `keep` en ejecución (la vista previa solo avisa) |
 | `ACC_NTP_SETTLE_SECONDS` | `3` | Espera tras reactivar NTP antes de verificar (s) |
-| `ACC_MAX_PASSWORD_ATTEMPTS` | `3` | Candidatas máximas probadas por host |
 | `ACC_BATCH_TIME_BUDGET` | `3600` | Presupuesto de tiempo del lote (s) |
 | `ACC_BATCH_HOST_CONCURRENCY` | `4` | Hosts procesados en paralelo dentro de un lote |
 | `ACC_GLOBAL_HOST_CONCURRENCY` | `8` | Playbooks Ansible simultáneos en el proceso, sumando todos los lotes |

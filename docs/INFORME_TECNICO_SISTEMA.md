@@ -309,7 +309,7 @@ La tarjeta **Zona horaria** tiene el valor fijo `America/Caracas`; el usuario no
   - `stored`: vault cifrado con `ansible-vault`.
   - `temporal`: archivo `.txt` procesado en memoria y no persistido.
 - Máximo 200 contraseñas y 512 caracteres por contraseña.
-- Hasta 3 candidatas por host (`ACC_MAX_PASSWORD_ATTEMPTS`).
+- Se prueban todas las candidatas por host, sin un tope artificial de intentos.
 - Si una contraseña autentica pero el playbook falla, se prueban las siguientes.
 - Las credenciales se pasan a Ansible en un archivo temporal `0600` mediante `--extra-vars @fichero`; **nunca** en `argv`.
 - El entorno de Ansible se filtra: no hereda claves de sesión, contraseñas maestras ni credenciales cloud.

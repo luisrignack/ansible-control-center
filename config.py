@@ -649,12 +649,6 @@ TIME_REQUIRE_NTP_OFF = _env_bool("ACC_TIME_REQUIRE_NTP_OFF", True)
 # margen a que el demonio aplique su corrección y permite detectar reversiones.
 NTP_SETTLE_SECONDS = _env_int("ACC_NTP_SETTLE_SECONDS", 3, minimum=0, maximum=60)
 
-# Límite de contraseñas candidatas que se prueban contra un mismo host. Sin
-# este tope, una contraseña válida con un playbook que falla por un motivo
-# ajeno a la autenticación haría probar todas las candidatas (hasta 200 por
-# defecto) con ping + playbook cada una.
-MAX_PASSWORD_ATTEMPTS = _env_int("ACC_MAX_PASSWORD_ATTEMPTS", 3, minimum=1, maximum=50)
-
 # Presupuesto total de tiempo para un lote (segundos). Al agotarse, los hosts
 # pendientes se registran como ``skipped`` en lugar de dejar el lote abierto
 # durante horas. Un host en curso puede terminar su playbook (timeout propio).

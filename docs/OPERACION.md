@@ -40,11 +40,10 @@ la tarea SSE termina en `error`.
 
 Para cada host, en orden secuencial:
 
-1. Se prueba `ansible -m ping` con las contraseñas candidatas, hasta
-   `ACC_MAX_PASSWORD_ATTEMPTS` (3 por defecto).
+1. Se prueba `ansible -m ping` con todas las contraseñas candidatas.
 2. La primera que autentica ejecuta `cambiar_hora.yml` mediante `apply_host`.
 3. Si el playbook falla o la verificación no coincide, se prueba la siguiente
-   candidata para ese mismo host, sin superar el límite anterior.
+   candidata para ese mismo host, hasta agotar la lista.
 4. Se guarda **un único resultado final** por host en `execution_hosts`, con
    duración, estado previo, estado posterior y error.
 5. Se conserva además un registro en `executions` (tabla heredada).

@@ -511,10 +511,9 @@ def test_preview_inspects_for_real_even_in_dry_run(client, monkeypatch):
     assert batch.dry_run is False
 
 
-def test_password_attempts_per_host_are_capped(client, monkeypatch):
+def test_all_password_candidates_are_tried_per_host(client, monkeypatch):
     _login(client)
     calls = []
-    monkeypatch.setattr(acc_execution, "MAX_PASSWORD_ATTEMPTS", 1)
     monkeypatch.setattr(acc_execution, "resolve_target", lambda _target: ["10.0.0.72"])
     monkeypatch.setattr(
         acc_execution,
@@ -534,10 +533,17 @@ def test_password_attempts_per_host_are_capped(client, monkeypatch):
 
     monkeypatch.setattr(acc_execution, "apply_host", fake_apply)
 
-    task_id = _start_execution(client, "execute")
+    candidates = [f"clave-{index}" for index in range(1, 6)]
+    password_file = ("\n".join(candidates) + "\n").encode()
+    task_id = _start_execution(
+        client,
+        "execute",
+        password_file=(io.BytesIO(password_file), "passwords.txt"),
+    )
     status = _wait_for_task(client, task_id)
 
-    assert calls == ["clave-uno"]
+    # Se prueban todas las candidatas incorporadas, sin tope artificial.
+    assert calls == candidates
     batch = ExecutionBatch.get_batch(status["batch_id"], db_path=runtime.get_db_path())
     assert batch is not None
     assert batch.failure_count == 1

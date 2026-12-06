@@ -6,6 +6,22 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [Unreleased]
+
+### Cambiado
+
+- **Se prueban todas las contraseñas candidatas por host**: se elimina el
+  tope artificial `ACC_MAX_PASSWORD_ATTEMPTS`. Si una credencial autentica
+  pero el playbook falla, se continúa con la siguiente hasta agotar el vault
+  o el archivo temporal. La lista sigue acotada por `ACC_MAX_PASSWORDS`
+  (200 entradas). Se mantiene el corte cuando el ping falla por un error de
+  red, porque probar otra contraseña no resolvería la conectividad.
+
+### Pruebas
+
+- Nueva `test_all_password_candidates_are_tried_per_host`: con 5 candidatas
+  y un playbook que falla, se comprueban las 5 en orden.
+
 ## [0.9.10] — 2026-11-17
 
 ### Añadido
