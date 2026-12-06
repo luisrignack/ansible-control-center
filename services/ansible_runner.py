@@ -42,6 +42,7 @@ from config import (
     PASSWORD_INSPECT_PLAYBOOK_FILE,
     PLAYBOOK_FILE,
     PLAYBOOK_TIMEOUT,
+    SSH_HOST_KEY_POLICY,
     TIME_VERIFY_TOLERANCE,
     WALLPAPER_APPLY_PLAYBOOK_FILE,
     WALLPAPER_INSPECT_PLAYBOOK_FILE,
@@ -121,6 +122,14 @@ def ansible_environment() -> dict[str, str]:
     env["ANSIBLE_NOCOLOR"] = "1"
     # Evita que Ansible intente pedir contraseñas interactivamente.
     env["ANSIBLE_HOST_KEY_CHECKING"] = "True" if HOST_KEY_CHECKING else "False"
+    # Política de host keys. ``accept-new`` se traduce a la opción de OpenSSH
+    # que registra la huella en el primer contacto sin preguntar, pero sigue
+    # rechazando un cambio de clave. Con ``strict`` no se define nada y manda
+    # el known_hosts existente. Se descarta cualquier valor heredado para que
+    # la política configurada sea la única fuente de verdad.
+    env.pop("ANSIBLE_SSH_COMMON_ARGS", None)
+    if SSH_HOST_KEY_POLICY == "accept-new":
+        env["ANSIBLE_SSH_COMMON_ARGS"] = "-o StrictHostKeyChecking=accept-new"
     return env
 
 

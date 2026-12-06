@@ -175,6 +175,13 @@ manualmente. En un despliegue nuevo con el modo automático desactivado, el
 primer lote fallará para los hosts que no estén en `known_hosts`: es el
 comportamiento esperado (fail-closed).
 
+Para una flota grande, `ACC_SSH_HOST_KEY_POLICY=accept-new` evita pre-registrar
+cada huella: OpenSSH acepta y guarda la clave en el primer contacto sin
+preguntar, pero sigue rechazando un host cuya clave haya cambiado. Es TOFU, así
+que úsalo en la red de gestión o, preferiblemente, implanta certificados de
+host firmados por una CA interna y una línea `@cert-authority` en
+`known_hosts`.
+
 Las contraseñas candidatas se guardan cifradas con `ansible-vault` en el volumen
 `acc_secrets`. La contraseña maestra se introduce en la interfaz y no se
 persiste. Los campos de contraseña maestra tampoco se autocompletan ni se
@@ -398,7 +405,7 @@ etiqueta cada release así:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.11` | Versión exacta; la usa el paquete offline |
+| `ansible-control-center:0.9.12` | Versión exacta; la usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |

@@ -45,6 +45,10 @@ services:
       # laboratorio o primera instalación controlada usa el perfil
       # docker-compose.lab.yml o activa ACC_SSH_HOST_KEYS_AUTO=1 a conciencia.
       ACC_SSH_HOST_KEYS_AUTO: "${ACC_SSH_HOST_KEYS_AUTO:-0}"
+      # Política de host keys: strict (solo huellas ya registradas) o
+      # accept-new (registra la huella en el primer contacto y sigue
+      # rechazando un cambio de clave).
+      ACC_SSH_HOST_KEY_POLICY: "${ACC_SSH_HOST_KEY_POLICY:-strict}"
       # Ruta alternativa de known_hosts (vacío = /home/acc/.ssh/known_hosts).
       ACC_KNOWN_HOSTS_FILE: "${ACC_KNOWN_HOSTS_FILE:-}"
       ACC_ALLOWED_NETWORKS: "${ACC_ALLOWED_NETWORKS:-}"

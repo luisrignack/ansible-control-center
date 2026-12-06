@@ -566,6 +566,23 @@ def test_ansible_environment_does_not_leak_app_secrets(monkeypatch):
     assert "SECRETO_EXTERNO" not in env
 
 
+def test_env_choice_accepts_known_values_case_insensitively(monkeypatch):
+    monkeypatch.setenv("ACC_TEST_CHOICE", "ACCEPT-NEW")
+
+    value = config_module._env_choice(
+        "ACC_TEST_CHOICE", "strict", {"strict", "accept-new"}
+    )
+
+    assert value == "accept-new"
+
+
+def test_env_choice_rejects_unknown_values(monkeypatch):
+    monkeypatch.setenv("ACC_TEST_CHOICE", "inseguro")
+
+    with pytest.raises(ValueError, match="ACC_TEST_CHOICE"):
+        config_module._env_choice("ACC_TEST_CHOICE", "strict", {"strict", "accept-new"})
+
+
 # ---------------------------------------------------------------------------
 # T7/D4: estados de lote y protección de esquema futuro
 # ---------------------------------------------------------------------------

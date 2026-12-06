@@ -36,8 +36,8 @@ El procedimiento completo está en [AGENTS.md](AGENTS.md).
 Fases **P0–P4, P4.1, P4.2 y bloque de operación continua** completadas,
 junto con las correcciones de alta prioridad del
 [análisis profundo 2026-11-06](docs/ANALISIS_PROFUNDO_2026-11-06.md).
-Suite de pruebas: **613 tests en verde y 1 integración SSH opcional omitida
-por defecto** (614 recopilados). Incluye empaquetado Docker con Nginx y TLS.
+Suite de pruebas: **617 tests en verde y 1 integración SSH opcional omitida
+por defecto** (618 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 | Fase | Contenido |
 |---|---|
@@ -56,11 +56,11 @@ por defecto** (614 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.11`) y los tags de Docker:
+de Git (`v0.9.12`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.11` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.12` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -225,8 +225,10 @@ conserva una copia de `VERSION`.
 - Verificación estricta de clave SSH (`known_hosts`) por defecto. El
   provisionamiento automático con `ssh-keyscan` es **opcional y desactivado
   por defecto**, también en Docker (`ACC_SSH_HOST_KEYS_AUTO=0`): aceptar una
-  huella en el primer contacto debilita el modelo TOFU. Para laboratorio
-  existe `docker-compose.lab.yml`.
+  huella en el primer contacto debilita el modelo TOFU. Para flotas grandes
+  existe `ACC_SSH_HOST_KEY_POLICY=accept-new`, que registra la huella en el
+  primer acceso sin preguntar pero sigue rechazando un cambio de clave. Para
+  laboratorio existe `docker-compose.lab.yml`.
 - Consola, log y estado de una tarea visibles solo para su dueño y los
   administradores: `/api/task-status`, la página de progreso y el SSE aplican
   la misma regla; el resto recibe el mismo 404 que una tarea inexistente.
@@ -465,6 +467,7 @@ una `ACC_SECRET_KEY` aleatoria.
 | `ACC_DRY_RUN` | `1` | No ejecuta Ansible real |
 | `ACC_HOST_KEY_CHECKING` | `1` | Verificación estricta de clave SSH |
 | `ACC_SSH_HOST_KEYS_AUTO` | `0` | Provisiona `known_hosts` con `ssh-keyscan` (debilita TOFU; solo redes de confianza). El `docker-compose.yml` incluido mantiene `0`; el perfil `docker-compose.lab.yml` lo activa |
+| `ACC_SSH_HOST_KEY_POLICY` | `strict` | `strict` exige la huella ya registrada; `accept-new` la registra en el primer contacto y sigue rechazando un cambio de clave |
 | `ACC_KNOWN_HOSTS_FILE` | vacío | Ruta alternativa de `known_hosts`; vacío usa `$HOME/.ssh/known_hosts` |
 | `ACC_MAX_HOSTS` | `256` | Máximo de hosts por ejecución |
 | `ACC_MIN_CIDR_PREFIX` | `22` | Prefijo IPv4 mínimo aceptado |

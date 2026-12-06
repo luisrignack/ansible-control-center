@@ -469,6 +469,7 @@ def test_compose_does_not_enable_ssh_tofu_by_default():
     root = Path(__file__).resolve().parent.parent
     compose = (root / "docker-compose.yml").read_text(encoding="utf-8")
     assert 'ACC_SSH_HOST_KEYS_AUTO: "${ACC_SSH_HOST_KEYS_AUTO:-0}"' in compose
+    assert 'ACC_SSH_HOST_KEY_POLICY: "${ACC_SSH_HOST_KEY_POLICY:-strict}"' in compose
 
     lab = (root / "docker-compose.lab.yml").read_text(encoding="utf-8")
     assert 'ACC_SSH_HOST_KEYS_AUTO: "1"' in lab

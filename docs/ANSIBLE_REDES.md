@@ -228,7 +228,10 @@ aplica a los equipos de red. Antes de la primera ejecución hay que poblar
 `known_hosts` (o usar `ACC_SSH_HOST_KEYS_AUTO=1` de forma consciente) y
 verificar la huella por un canal fuera de banda. Con
 `ACC_SSH_HOST_KEYS_AUTO=0` (valor recomendado y por defecto), un equipo cuyo
-host key no esté registrado fallará, que es el comportamiento seguro.
+host key no esté registrado fallará, que es el comportamiento seguro. Para una
+flota grande puedes usar `ACC_SSH_HOST_KEY_POLICY=accept-new`: registra la
+huella en el primer contacto sin prompt y sigue rechazando un cambio de clave,
+aunque no sustituye a verificar las huellas por un canal de confianza.
 
 ### 3.5. Requisitos en el controlador
 

@@ -58,6 +58,18 @@ def _env_bool(name: str, default: bool) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on", "si", "sí"}
 
 
+def _env_choice(name: str, default: str, choices: set[str]) -> str:
+    """Lee una opción enumerada del entorno y valida el valor."""
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    value = raw.strip().lower()
+    if value not in choices:
+        valid = ", ".join(sorted(choices))
+        raise ValueError(f"{name} debe ser uno de: {valid}; se recibió {raw!r}")
+    return value
+
+
 def _env_int(
     name: str,
     default: int,
@@ -487,6 +499,15 @@ HOST_KEY_CHECKING = _env_bool("ACC_HOST_KEY_CHECKING", True)
 # debilita el modelo TOFU (un atacante en la red podría presentar su clave).
 # Actívalo solo en redes de gestión de confianza.
 SSH_HOST_KEYS_AUTO = _env_bool("ACC_SSH_HOST_KEYS_AUTO", False)
+# Política de verificación de la clave SSH del host:
+#   * ``strict`` (por defecto): solo se aceptan hosts cuya huella ya esté en
+#     known_hosts; un host desconocido falla en el primer acceso.
+#   * ``accept-new``: OpenSSH registra la huella en el primer contacto sin
+#     preguntar, pero sigue rechazando un host cuya clave haya cambiado. Es
+#     el equivalente no interactivo de responder «yes» una sola vez.
+SSH_HOST_KEY_POLICY = _env_choice(
+    "ACC_SSH_HOST_KEY_POLICY", "strict", {"strict", "accept-new"}
+)
 # Ruta explícita del known_hosts (opcional). Si está vacía se usa
 # ``$HOME/.ssh/known_hosts``, que es el mismo fichero que ve Ansible.
 KNOWN_HOSTS_FILE = os.environ.get("ACC_KNOWN_HOSTS_FILE", "").strip()

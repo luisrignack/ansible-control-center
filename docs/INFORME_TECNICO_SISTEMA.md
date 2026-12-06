@@ -312,6 +312,7 @@ La tarjeta **Zona horaria** tiene el valor fijo `America/Caracas`; el usuario no
 - Se prueban todas las candidatas por host, sin un tope artificial de intentos.
 - Si una contraseña autentica pero el playbook falla, se prueban las siguientes.
 - Las credenciales se pasan a Ansible en un archivo temporal `0600` mediante `--extra-vars @fichero`; **nunca** en `argv`.
+- Verificación de la clave SSH del host: `ACC_SSH_HOST_KEY_POLICY=strict` exige la huella ya registrada; `accept-new` la registra en el primer contacto y sigue rechazando un cambio de clave.
 - El entorno de Ansible se filtra: no hereda claves de sesión, contraseñas maestras ni credenciales cloud.
 - La misma contraseña candidata se usa para SSH y para `sudo`/`become`; si son distintas, el host falla.
 - Verificación posterior obligatoria:

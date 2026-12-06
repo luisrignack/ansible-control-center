@@ -123,6 +123,7 @@ flask --app app init-admin
 | `ACC_DRY_RUN` | `1` | Modo simulación inicial (luego se controla desde la interfaz) |
 | `ACC_HOST_KEY_CHECKING` | `1` | Verificación estricta de host SSH |
 | `ACC_SSH_HOST_KEYS_AUTO` | `0` | Rellenar `known_hosts` con `ssh-keyscan` (debilita TOFU; solo redes de confianza). El `docker-compose.yml` incluido mantiene `0`; usa `docker-compose.lab.yml` solo en laboratorio. |
+| `ACC_SSH_HOST_KEY_POLICY` | `strict` | `strict` exige la huella ya registrada; `accept-new` la registra en el primer contacto sin preguntar y sigue rechazando un cambio de clave |
 | `ACC_KNOWN_HOSTS_FILE` | vacío | Ruta alternativa de `known_hosts`; vacío usa `$HOME/.ssh/known_hosts` |
 | `ACC_LDAP_ENABLED` | `0` | Activa la autenticación corporativa LDAP |
 | `ACC_LDAP_URL` | vacío | Debe usar `ldaps://`; `ldap://` se rechaza por defecto |
@@ -555,6 +556,11 @@ Prueba la restauración periódicamente. El procedimiento completo está en
   verificadas. El volumen `acc_ssh` conserva el fichero entre reinicios. Si
   prefieres precargar todo el inventario de una vez:
   `docker compose exec app flask --app app sync-known-hosts`.
+  Para flotas grandes sin pre-registrar cada huella, `ACC_SSH_HOST_KEY_POLICY=accept-new`
+  hace que OpenSSH registre la clave en el primer contacto y siga rechazando
+  un cambio posterior. Sigue siendo confianza al primer contacto (TOFU): úsalo
+  en una red de gestión de confianza o, preferiblemente, implanta certificados
+  de host firmados por una CA interna.
   Solo para un laboratorio aislado puedes usar
   `docker compose -f docker-compose.yml -f docker-compose.lab.yml up -d`, que
   activa el modo automático. No uses `ACC_HOST_KEY_CHECKING=0` salvo en un

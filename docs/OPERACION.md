@@ -870,6 +870,13 @@ ssh-keyscan -H 192.0.2.10 | sudo -u ansible-control-center tee -a ~/.ssh/known_h
 Verifica las huellas por un canal de confianza antes de aceptarlas. No
 desactives la verificación salvo decisión consciente y documentada.
 
+Para una flota grande, `ACC_SSH_HOST_KEY_POLICY=accept-new` evita registrar
+cada huella a mano: OpenSSH acepta y guarda la clave en el primer contacto,
+pero sigue rechazando un host cuya clave haya cambiado. Es el equivalente no
+interactivo de responder «yes» una sola vez. Sigue siendo TOFU, así que úsalo
+solo en redes de gestión de confianza. La alternativa con verificación plena
+es una CA de host SSH y una línea `@cert-authority` en `known_hosts`.
+
 ### 8.10. Programador de tareas
 
 - `ACC_ROLE=all` (por defecto) ejecuta web, scheduler y mantenimiento en el

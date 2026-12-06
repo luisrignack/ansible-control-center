@@ -126,6 +126,7 @@ hay que aceptar una vez. `curl` necesita `-k` (o `--cacert certs/fullchain.pem`)
 | `ACC_ADMIN_PASSWORD` | — | Contraseña inicial (≥ 12 caracteres). Solo se usa si aún no hay usuarios |
 | `ACC_DRY_RUN` | `1` | Modo simulación inicial. Después se controla con el interruptor **Simulación** de la interfaz |
 | `ACC_HOST_KEY_CHECKING` | `1` | Verificación estricta de clave SSH |
+| `ACC_SSH_HOST_KEY_POLICY` | `strict` | `strict` exige la huella registrada; `accept-new` la registra en el primer contacto y rechaza cambios de clave |
 | `ACC_ALLOWED_NETWORKS` | — | **Obligatoria con `ACC_ENV=production`.** Allowlist de redes destino, p. ej. `10.0.0.0/8,192.168.1.0/24` |
 | `ACC_HSTS` | `0` | Déjalo en `0` con certificado autofirmado |
 | `ACC_HTTP_PORT` | `80` | Puerto HTTP publicado por Nginx (redirige a HTTPS) |
@@ -303,6 +304,15 @@ otro fichero con `ACC_KNOWN_HOSTS_FILE`. Si activas
 `ACC_SSH_HOST_KEYS_AUTO=1`, antes de cada lote se añaden las huellas que
 falten, incluidas las IPs nuevas: úsalo solo en redes de gestión de confianza.
 No desactives `ACC_HOST_KEY_CHECKING` en producción.
+
+Si no quieres pre-registrar cientos de huellas, `ACC_SSH_HOST_KEY_POLICY=accept-new`
+hace que OpenSSH acepte y guarde la clave en el primer contacto, sin prompt,
+pero siga rechazando un host cuya clave haya cambiado. Es TOFU: úsalo en la
+red de gestión o implanta certificados de host con una CA interna.
+
+```env
+ACC_SSH_HOST_KEY_POLICY=accept-new
+```
 
 ### Estaciones Windows (WinRM)
 

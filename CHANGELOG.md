@@ -6,6 +6,26 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.12] — 2026-12-06
+
+### Añadido
+
+- **Política de host keys configurable** (`ACC_SSH_HOST_KEY_POLICY`):
+  - `strict` (por defecto): solo se aceptan hosts cuya huella ya esté en
+    `known_hosts`.
+  - `accept-new`: OpenSSH registra la huella en el primer contacto sin
+    preguntar, pero sigue rechazando un host cuya clave haya cambiado. Es el
+    equivalente no interactivo de responder «yes» una sola vez y evita
+    pre-registrar cientos de huellas en flotas grandes.
+  La política se traduce a `ANSIBLE_SSH_COMMON_ARGS` y se aplica tanto al
+  ping como a los playbooks, sin desactivar `ACC_HOST_KEY_CHECKING`.
+
+### Pruebas
+
+- Cobertura de `accept-new`, de que `strict` descarta un
+  `ANSIBLE_SSH_COMMON_ARGS` heredado y de la validación del valor.
+- El compose de referencia mantiene `strict` por defecto.
+
 ## [0.9.11] — 2026-12-06
 
 ### Cambiado

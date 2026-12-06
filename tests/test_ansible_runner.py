@@ -307,3 +307,26 @@ def test_streaming_output_buffer_is_bounded(monkeypatch):
     assert len(kept) == 100
     assert kept[0] == f"line-{total - 100}"
     assert kept[-1] == f"line-{total - 1}"
+
+
+def test_ansible_environment_accept_new_registers_first_contact(monkeypatch):
+    """accept-new evita el prompt sin desactivar la detección de cambios."""
+    monkeypatch.setattr(ansible_runner, "SSH_HOST_KEY_POLICY", "accept-new")
+    monkeypatch.setattr(ansible_runner, "HOST_KEY_CHECKING", True)
+
+    env = ansible_runner.ansible_environment()
+
+    assert env["ANSIBLE_HOST_KEY_CHECKING"] == "True"
+    assert env["ANSIBLE_SSH_COMMON_ARGS"] == "-o StrictHostKeyChecking=accept-new"
+
+
+def test_ansible_environment_strict_policy_discards_inherited_accept_new(
+    monkeypatch,
+):
+    """La política configurada manda sobre un ANSIBLE_SSH_COMMON_ARGS heredado."""
+    monkeypatch.setattr(ansible_runner, "SSH_HOST_KEY_POLICY", "strict")
+    monkeypatch.setenv("ANSIBLE_SSH_COMMON_ARGS", "-o StrictHostKeyChecking=accept-new")
+
+    env = ansible_runner.ansible_environment()
+
+    assert "ANSIBLE_SSH_COMMON_ARGS" not in env
