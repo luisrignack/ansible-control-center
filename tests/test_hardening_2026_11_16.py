@@ -228,7 +228,10 @@ def test_admin_abre_el_detalle_del_lote_desde_la_vista_global(entorno):
     ).get_data(as_text=True)
     # El enlace de la vista global conserva el alcance global.
     assert "all=1" in body
-    assert client.get("/batches/cccccccc-alice", query_string={"all": "1"}).status_code == 200
+    assert (
+        client.get("/batches/cccccccc-alice", query_string={"all": "1"}).status_code
+        == 200
+    )
     # Sin pedir la vista global, el lote ajeno sigue oculto.
     assert client.get("/batches/cccccccc-alice").status_code == 404
 
@@ -239,9 +242,7 @@ def test_admin_abre_el_detalle_del_lote_desde_la_vista_global(entorno):
 def test_inventario_exporta_csv(entorno):
     db_path, client = entorno["db_path"], entorno["client"]
     alice = User.get_by_username("alice", db_path=db_path)
-    group = HostGroup.create(
-        "Oficina", db_path=db_path, owner_user_id=int(alice.id)
-    )
+    group = HostGroup.create("Oficina", db_path=db_path, owner_user_id=int(alice.id))
     InventoryHost.add(group.id, "10.20.0.1", label="puesto 1", db_path=db_path)
 
     _login(client, "alice")

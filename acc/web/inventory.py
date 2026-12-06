@@ -74,9 +74,7 @@ def _inventario_group_and_hosts(owner_user_id: int | None = None):
             db_path=runtime.get_db_path(), owner_user_id=owner_user_id
         )
     ]
-    outcomes = ExecutionBatch.latest_host_outcomes(
-        db_path=runtime.get_db_path()
-    )
+    outcomes = ExecutionBatch.latest_host_outcomes(db_path=runtime.get_db_path())
     for group in groups:
         hosts = [
             h.to_dict()
@@ -151,7 +149,9 @@ def inventario_importar_csv():
     """Importa hosts a un grupo desde un CSV (solo añade, nunca borra)."""
     db_path = runtime.get_db_path()
     group_id = request.form.get("group_id", "").strip()
-    group = HostGroup.get(int(group_id), db_path=db_path) if group_id.isdigit() else None
+    group = (
+        HostGroup.get(int(group_id), db_path=db_path) if group_id.isdigit() else None
+    )
     if group is None:
         flash("Selecciona un grupo válido para importar.", "warning")
         return redirect(url_for("inventario"))
@@ -175,8 +175,7 @@ def inventario_importar_csv():
 
     reader = csv.DictReader(io.StringIO(text))
     if not reader.fieldnames or not any(
-        (name or "").strip().lower() in _CSV_ADDRESS_KEYS
-        for name in reader.fieldnames
+        (name or "").strip().lower() in _CSV_ADDRESS_KEYS for name in reader.fieldnames
     ):
         flash(
             "El CSV necesita una columna 'address' (o 'direccion'/'ip').",

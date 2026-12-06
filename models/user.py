@@ -457,13 +457,11 @@ class AuthEvent:
 
     @staticmethod
     def _last_hash(conn: sqlite3.Connection) -> str:
-        row = conn.execute(
-            """
+        row = conn.execute("""
             SELECT event_hash FROM auth_events
             WHERE event_hash <> ''
             ORDER BY id DESC LIMIT 1
-            """
-        ).fetchone()
+            """).fetchone()
         return str(row["event_hash"]) if row is not None else ""
 
     @staticmethod
@@ -567,13 +565,11 @@ class AuthEvent:
         created_at = _now_iso()
         with get_connection(db_path) as conn:
             conn.execute("BEGIN IMMEDIATE")
-            row = conn.execute(
-                """
+            row = conn.execute("""
                 SELECT id, event_hash FROM auth_events
                 WHERE event_hash <> ''
                 ORDER BY id DESC LIMIT 1
-                """
-            ).fetchone()
+                """).fetchone()
             upto = int(row["id"]) if row is not None else 0
             last_hash = str(row["event_hash"]) if row is not None else ""
             signature = sign_checkpoint(secret, upto, last_hash, created_at)
@@ -618,13 +614,11 @@ class AuthEvent:
         if db_path is None:
             db_path = _default_db_path()
         with get_connection(db_path) as conn:
-            rows = conn.execute(
-                """
+            rows = conn.execute("""
                 SELECT id, timestamp, username, ip, event, detail,
                        event_id, prev_hash, event_hash
                 FROM auth_events ORDER BY id
-                """
-            ).fetchall()
+                """).fetchall()
 
         previous: str | None = None
         head = ""

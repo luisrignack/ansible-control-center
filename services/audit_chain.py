@@ -98,9 +98,7 @@ def sign_checkpoint(
     controla la clave (por ejemplo, el administrador del servidor).
     """
     message = checkpoint_message(upto_event_id, last_hash, created_at).encode("utf-8")
-    return hmac.new(
-        (secret or "").encode("utf-8"), message, hashlib.sha256
-    ).hexdigest()
+    return hmac.new((secret or "").encode("utf-8"), message, hashlib.sha256).hexdigest()
 
 
 def verify_checkpoint(

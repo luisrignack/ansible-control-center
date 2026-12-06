@@ -863,8 +863,7 @@ class ExecutionBatch:
         if db_path is None:
             db_path = _default_db_path()
         with get_connection(db_path) as conn:
-            rows = conn.execute(
-                """
+            rows = conn.execute("""
                 SELECT h.host, h.result, h.created_at
                 FROM execution_hosts h
                 JOIN (
@@ -872,8 +871,7 @@ class ExecutionBatch:
                     FROM execution_hosts
                     GROUP BY host
                 ) latest ON latest.last_id = h.id
-                """
-            ).fetchall()
+                """).fetchall()
         return {
             str(row["host"]): {
                 "last_result": row["result"],

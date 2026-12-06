@@ -144,7 +144,6 @@ def checkpoint_wal(db_path: str) -> dict:
     }
 
 
-
 def get_setting(
     key: str, default: str | None = None, db_path: str | None = None
 ) -> str | None:
@@ -785,13 +784,11 @@ def _migrate_v21(conn: sqlite3.Connection, backfill: bool = True) -> None:
     from services.audit_chain import canonical_event, compute_hash
 
     previous = ""
-    rows = conn.execute(
-        """
+    rows = conn.execute("""
         SELECT id, timestamp, username, ip, event, detail, event_id, event_hash
         FROM auth_events
         ORDER BY id
-        """
-    ).fetchall()
+        """).fetchall()
     for row in rows:
         event_id = row["event_id"] or f"legacy-{row['id']}"
         canonical = canonical_event(

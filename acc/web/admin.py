@@ -157,9 +157,7 @@ def prometheus_metrics():
     )
     for endpoint, data in snapshot.items():
         label = _prom_label(endpoint)
-        lines.append(
-            f'acc_request_errors_total{{endpoint="{label}"}} {data["errors"]}'
-        )
+        lines.append(f'acc_request_errors_total{{endpoint="{label}"}} {data["errors"]}')
     add("acc_request_duration_p95_ms", "Latencia p95 por endpoint")
     for endpoint, data in snapshot.items():
         label = _prom_label(endpoint)
@@ -191,9 +189,9 @@ def prometheus_metrics():
                 GROUP BY event
                 """,
                 (
-                    (
-                        datetime.now(UTC) - timedelta(hours=24)
-                    ).isoformat(timespec="seconds"),
+                    (datetime.now(UTC) - timedelta(hours=24)).isoformat(
+                        timespec="seconds"
+                    ),
                 ),
             ).fetchall()
     except (sqlite3.Error, OSError):
