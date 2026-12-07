@@ -254,6 +254,25 @@ docker compose --env-file .env.docker up -d
 Las migraciones de SQLite se aplican solas al arrancar. Haz copia de seguridad
 antes de actualizar entre versiones.
 
+### 6.1 Entorno de desarrollo
+
+En el equipo de desarrollo, `docker/actualizar-desarrollo.sh` hace los pasos
+anteriores y verifica el resultado:
+
+```bash
+./docker/actualizar-desarrollo.sh            # usa VERSION tal cual
+./docker/actualizar-desarrollo.sh --bump patch
+./docker/actualizar-desarrollo.sh --no-build  # solo etiqueta y recrea
+```
+
+`--bump` sube `VERSION` (`patch`, `minor` o `major`), actualiza las referencias
+de versión del README y de esta guía, y convierte la sección «Sin publicar» del
+CHANGELOG en la versión nueva. El script construye las imágenes, las etiqueta
+con la versión exacta, la minor, `latest` y `sha-<commit>`, fija `ACC_IMAGE_TAG`
+en `.env.docker`, recrea los contenedores y comprueba que la aplicación en
+marcha declara esa versión. No genera el paquete offline: eso es
+`docker/export-images.sh`.
+
 ---
 
 ## 7. Certificado real

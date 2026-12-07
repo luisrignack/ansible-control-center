@@ -27,12 +27,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Las estaciones apagadas o fuera de red se registran como «Estación
   inaccesible» y muestran `INACCESIBLE` en la consola, en lugar de mezclarse con
   los fallos de credenciales o de verificación.
+- `docker/actualizar-desarrollo.sh`: sube la versión (opcional), reconstruye y
+  redespliega el entorno local, y verifica que la imagen y el contenedor en
+  marcha declaran la versión de `VERSION`.
 
 ### Documentación
 
 - `docs/OPERACION.md`, `docs/REFERENCIA.md` y
   `docs/INFORME_TECNICO_SISTEMA.md` actualizados con el reintento de `sudo` y el
-  diagnóstico de hosts inaccesibles.
+  diagnóstico de hosts inaccesibles; `docs/DOCKER.md`, con el script de
+  actualización del entorno de desarrollo.
 
 ## [0.9.14] — 2026-12-06
 
