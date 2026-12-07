@@ -1,0 +1,25 @@
+{#
+  Perfil de dconf para las estaciones gestionadas por ACC.
+
+  Garantiza que la base de usuario (`user-db:user`) sea siempre la primera:
+  en ella viven los iconos del Dock, su posición, el modo oscuro y el resto de
+  preferencias del usuario. Sin esa línea, GNOME ignora los ajustes del usuario
+  y parece que el escritorio está bloqueado.
+
+  ACC usa su propia base de sistema (`system-db:acc`) para el tapiz, de modo
+  que no activa bloqueos (`locks/`) que otras imágenes hayan dejado en la base
+  `local`. Las líneas ajenas del perfil se conservan.
+
+  Caso especial: una versión anterior de ACC creaba el perfil con solo
+  `system-db:local`. Si el fichero está exactamente así, se descarta esa línea
+  para no reactivar bloqueos ajenos; el resto de casos conserva `local`.
+-#}
+{% set raw = (perfil_actual | default('')).splitlines() | map('trim') | reject('equalto', '') | list %}
+{% set solo_local = raw == ['system-db:local'] %}
+user-db:user
+{% for linea in raw %}
+{% if linea != 'user-db:user' and linea != 'system-db:acc' and not (solo_local and linea == 'system-db:local') %}
+{{ linea }}
+{% endif %}
+{% endfor %}
+system-db:acc

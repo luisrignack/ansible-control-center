@@ -18,7 +18,7 @@
 
     - name: Comprobar la configuración persistente
       ansible.builtin.stat:
-        path: /etc/dconf/db/local.d/00-acc-tapiz
+        path: /etc/dconf/db/acc.d/00-acc-tapiz
       register: _tapiz_config
 
     - name: Publicar el estado del tapiz

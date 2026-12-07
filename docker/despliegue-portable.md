@@ -508,10 +508,14 @@ Vistas útiles de la interfaz (según rol):
   (máximo `ACC_MAX_UPLOAD_BYTES`, 2 MB por defecto) y la tarjeta muestra una
   miniatura de vista previa local. La imagen se valida por
   su firma real, se guarda con permisos `0600` fuera de la raíz web y se
-  borra al terminar el lote. El fondo se publica en
-  `/etc/dconf/db/local.d/00-acc-tapiz` y se aplica a las sesiones GNOME
-  activas: persiste tras reiniciar y al iniciar sesión. No se puede programar
-  (la programación no transporta la imagen) y no soporta Windows.
+  borra al terminar el lote. El fondo se publica en la base propia
+  `/etc/dconf/db/acc.d/00-acc-tapiz` y se aplica a las sesiones GNOME activas:
+  persiste tras reiniciar y al iniciar sesión. El perfil
+  `/etc/dconf/profile/user` se reescribe con `user-db:user` como primera línea
+  (conserva las bases ajenas y retira el keyfile antiguo de `local.d`), para no
+  desactivar los ajustes del usuario ni activar bloqueos de otras imágenes. No
+  se puede programar (la programación no transporta la imagen) y no soporta
+  Windows.
 - **Criticidad y ventanas**: cada grupo del inventario tiene criticidad
   (`low`/`medium`/`high`/`critical`) y, opcionalmente, una ventana en UTC.
   Una ejecución real sobre hosts `critical` fuera de su ventana se bloquea y

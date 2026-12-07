@@ -253,8 +253,12 @@ la imagen subida.
 3. Elige una IP o un grupo del inventario Linux y pulsa **Vista previa** para
    comprobar la URI actual, o **Ejecutar** para aplicar el cambio.
 4. El playbook copia la imagen a `/usr/local/share/backgrounds/acc-tapiz.<ext>`,
-   escribe `/etc/dconf/db/local.d/00-acc-tapiz`, ejecuta `dconf update` y
-   aplica el fondo a las sesiones GNOME activas con `gsettings`.
+   escribe `/etc/dconf/db/acc.d/00-acc-tapiz` (base propia de ACC), ejecuta
+   `dconf update` y aplica el fondo a las sesiones GNOME activas con
+   `gsettings`. Además reescribe `/etc/dconf/profile/user` para que
+   `user-db:user` sea la primera línea y retira el keyfile antiguo de
+   `local.d`, de modo que no se desactiven los ajustes del usuario ni se
+   activen bloqueos de otras imágenes.
 5. La verificación exige que la imagen exista, que la configuración
    persistente contenga la URI y que no haya fallos en las sesiones activas.
 

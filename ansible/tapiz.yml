@@ -10,9 +10,16 @@
 # Persistencia:
 #   * La imagen se copia a /usr/local/share/backgrounds (no a /tmp).
 #   * El valor se publica como predeterminado del sistema en
-#     /etc/dconf/db/local.d/00-acc-tapiz y se compila con `dconf update`.
-#     Así se aplica a cualquier usuario que inicie sesión y sobrevive al
-#     reinicio, aunque el usuario no tenga una sesión activa al ejecutar.
+#     /etc/dconf/db/acc.d/00-acc-tapiz (base propia `acc`) y se compila con
+#     `dconf update`. Así se aplica a cualquier usuario que inicie sesión y
+#     sobrevive al reinicio, aunque el usuario no tenga una sesión activa.
+#   * El perfil /etc/dconf/profile/user se reescribe garantizando que
+#     `user-db:user` sea la primera línea. Sin ella GNOME ignora los ajustes
+#     del usuario (iconos y posición del Dock, modo oscuro…) y el escritorio
+#     parece bloqueado.
+#   * Se usa `system-db:acc` en lugar de `system-db:local` para no activar
+#     bloqueos (`locks/`) ajenos que otras imágenes hayan dejado en `local`.
+#     El keyfile antiguo de `local` se retira al migrar.
 #   * Además se aplica en caliente a las sesiones GNOME activas mediante
 #     gsettings y el bus de sesión de cada usuario.
 #
@@ -28,10 +35,11 @@
     wallpaper_src: ""
     wallpaper_dest: "/usr/local/share/backgrounds/acc-tapiz.png"
     wallpaper_uri: "file:///usr/local/share/backgrounds/acc-tapiz.png"
-    dconf_dir: "/etc/dconf/db/local.d"
+    dconf_dir: "/etc/dconf/db/acc.d"
     dconf_profile_dir: "/etc/dconf/profile"
     dconf_profile: "/etc/dconf/profile/user"
-    dconf_keyfile: "/etc/dconf/db/local.d/00-acc-tapiz"
+    dconf_keyfile: "/etc/dconf/db/acc.d/00-acc-tapiz"
+    dconf_legacy_keyfile: "/etc/dconf/db/local.d/00-acc-tapiz"
 
   tasks:
     - name: Validar la acción solicitada
@@ -114,15 +122,29 @@
         mode: "0644"
       register: _tapiz_copia
 
-    - name: Asegurar que el perfil dconf carga la base local
-      ansible.builtin.lineinfile:
-        path: "{{ dconf_profile }}"
-        line: "system-db:local"
-        create: true
+    - name: Leer el perfil dconf actual
+      ansible.builtin.slurp:
+        src: "{{ dconf_profile }}"
+      register: _tapiz_perfil_actual
+      failed_when: false
+
+    - name: Escribir el perfil dconf con user-db y la base de ACC
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/templates/dconf-profile.j2"
+        dest: "{{ dconf_profile }}"
         owner: root
         group: root
         mode: "0644"
+      vars:
+        perfil_actual: >-
+          {{ (_tapiz_perfil_actual.content | default('')) | b64decode }}
       register: _tapiz_perfil
+
+    - name: Retirar el keyfile antiguo de la base local
+      ansible.builtin.file:
+        path: "{{ dconf_legacy_keyfile }}"
+        state: absent
+      register: _tapiz_legacy
 
     - name: Publicar el fondo como valor predeterminado del sistema
       ansible.builtin.copy:
@@ -199,6 +221,7 @@
         tapiz_cambiado: >-
           {{ (_tapiz_copia.changed | default(false))
              or (_tapiz_perfil.changed | default(false))
+             or (_tapiz_legacy.changed | default(false))
              or (_tapiz_keyfile.changed | default(false))
              or ((_tapiz_sesiones.stdout
                   | regex_findall('TAPIZ_APPLIED_USERS=([0-9]+)')

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from jinja2 import Environment
 
 import app as app_module
 import services.ansible_runner as runner
@@ -28,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PLAYBOOK = ROOT / "ansible" / "tapiz.yml"
 INSPECT_PLAYBOOK = ROOT / "ansible" / "estado_tapiz.yml"
 SESSION_SCRIPT = ROOT / "ansible" / "files" / "aplicar_tapiz_sesiones.sh"
+PROFILE_TEMPLATE = ROOT / "ansible" / "templates" / "dconf-profile.j2"
 
 PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
@@ -312,7 +314,9 @@ def test_wallpaper_playbook_sets_system_default():
 
     assert any("valor predeterminado del sistema" in name for name in names)
     assert any("dconf" in name.lower() for name in names)
-    assert "/etc/dconf/db/local.d/00-acc-tapiz" in serialized
+    assert "/etc/dconf/db/acc.d/00-acc-tapiz" in serialized
+    assert "/etc/dconf/db/local.d/00-acc-tapiz" in serialized  # migración
+    assert "dconf-profile.j2" in serialized
     assert "picture-uri" in serialized
     assert "picture-uri-dark" in serialized
     assert "TAPIZ_VERIFIED" in serialized
@@ -323,8 +327,56 @@ def test_wallpaper_playbook_sets_system_default():
     )
 
 
+def _render_profile(actual: str) -> list[str]:
+    env = Environment(trim_blocks=True)
+    rendered = env.from_string(PROFILE_TEMPLATE.read_text(encoding="utf-8")).render(
+        perfil_actual=actual
+    )
+    return rendered.splitlines()
+
+
+def test_dconf_profile_creates_user_db_first():
+    # Perfil inexistente: debe crear user-db y la base propia de ACC.
+    assert _render_profile("") == ["user-db:user", "system-db:acc"]
+
+
+def test_dconf_profile_preserves_foreign_databases():
+    actual = "user-db:user\nsystem-db:local\n"
+    assert _render_profile(actual) == [
+        "user-db:user",
+        "system-db:local",
+        "system-db:acc",
+    ]
+
+
+def test_dconf_profile_repairs_only_local_created_by_acc():
+    # Una versión anterior creaba el perfil con solo system-db:local.
+    assert _render_profile("system-db:local\n") == [
+        "user-db:user",
+        "system-db:acc",
+    ]
+
+
+def test_dconf_profile_moves_user_db_to_the_top_without_duplicates():
+    actual = "system-db:acc\nuser-db:user\nsystem-db:site\n"
+    assert _render_profile(actual) == [
+        "user-db:user",
+        "system-db:site",
+        "system-db:acc",
+    ]
+
+
+def test_dconf_profile_ignores_blank_lines():
+    assert _render_profile("\n  user-db:user  \n\nsystem-db:local\n") == [
+        "user-db:user",
+        "system-db:local",
+        "system-db:acc",
+    ]
+
+
 def test_wallpaper_inspect_playbook_is_read_only():
     serialized = INSPECT_PLAYBOOK.read_text(encoding="utf-8")
     assert "TAPIZ_STATE_B64" in serialized
+    assert "/etc/dconf/db/acc.d/00-acc-tapiz" in serialized
     assert "dconf update" not in serialized
     assert "ansible.builtin.copy" not in serialized

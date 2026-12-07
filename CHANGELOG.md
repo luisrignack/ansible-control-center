@@ -6,6 +6,32 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.13] — 2026-12-06
+
+### Corregido
+
+- **El tapiz ya no desactiva los ajustes del usuario**: el playbook escribe el
+  perfil `/etc/dconf/profile/user` garantizando que `user-db:user` sea la
+  primera línea. Una versión anterior podía crear el perfil con solo
+  `system-db:local`, lo que hacía que GNOME ignorara las preferencias del
+  usuario (iconos y posición del Dock, modo oscuro) y pareciera que estaban
+  bloqueadas.
+- **Base dconf propia**: el tapiz se publica en
+  `/etc/dconf/db/acc.d/00-acc-tapiz` (`system-db:acc`) en lugar de
+  `/etc/dconf/db/local.d/00-acc-tapiz`, para no activar bloqueos (`locks/`)
+  que otras imágenes hayan dejado en la base `local`. El keyfile antiguo se
+  retira al migrar y las líneas ajenas del perfil se conservan.
+- Si el perfil contenía únicamente `system-db:local` (caso creado por la
+  versión anterior de ACC), esa línea se descarta para restaurar los ajustes
+  del usuario.
+
+### Pruebas
+
+- Renderizado del perfil dconf para perfil inexistente, perfil estándar,
+  perfil roto con solo `local`, orden de `user-db:user` y deduplicación de
+  bases.
+- La inspección (`estado_tapiz.yml`) comprueba la nueva ruta de la base `acc`.
+
 ## [0.9.12] — 2026-12-06
 
 ### Añadido

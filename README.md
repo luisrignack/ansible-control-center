@@ -36,8 +36,8 @@ El procedimiento completo está en [AGENTS.md](AGENTS.md).
 Fases **P0–P4, P4.1, P4.2 y bloque de operación continua** completadas,
 junto con las correcciones de alta prioridad del
 [análisis profundo 2026-11-06](docs/ANALISIS_PROFUNDO_2026-11-06.md).
-Suite de pruebas: **617 tests en verde y 1 integración SSH opcional omitida
-por defecto** (618 recopilados). Incluye empaquetado Docker con Nginx y TLS.
+Suite de pruebas: **622 tests en verde y 1 integración SSH opcional omitida
+por defecto** (623 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 | Fase | Contenido |
 |---|---|
@@ -56,11 +56,11 @@ por defecto** (618 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.12`) y los tags de Docker:
+de Git (`v0.9.13`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.12` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.13` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -155,10 +155,13 @@ conserva una copia de `VERSION`.
   real (PNG, JPEG, WebP, GIF o BMP; SVG rechazado), miniatura de vista previa
   local antes de enviar, almacenamiento privado
   `0600` fuera de la raíz web y borrado al terminar el lote. El playbook copia
-  la imagen, publica el fondo como valor predeterminado del sistema en
-  `/etc/dconf/db/local.d/00-acc-tapiz` y lo aplica a las sesiones GNOME
-  activas: el tapiz se conserva tras reiniciar y al iniciar sesión. La tarjeta
-  incluye su informe PDF de errores.
+  la imagen, publica el fondo como valor predeterminado del sistema en su
+  propia base `/etc/dconf/db/acc.d/00-acc-tapiz` y lo aplica a las sesiones
+  GNOME activas: el tapiz se conserva tras reiniciar y al iniciar sesión. El
+  perfil `/etc/dconf/profile/user` se reescribe garantizando `user-db:user`
+  como primera línea, para no desactivar los ajustes del usuario (Dock, modo
+  oscuro), y se retira el keyfile antiguo de `local.d` para no activar bloqueos
+  ajenos. La tarjeta incluye su informe PDF de errores.
 - **Actualización del sistema (Linux/apt)**: actualiza el índice y aplica
   `apt-get upgrade` (`upgrade: safe`) sin eliminar paquetes ni reiniciar. Usa
   `DEBIAN_FRONTEND=noninteractive`, `force-confdef`/`force-confold` y un
