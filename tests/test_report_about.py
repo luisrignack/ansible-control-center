@@ -528,10 +528,12 @@ def test_linux_playbook_fetches_backup_and_checks_persistence():
     assert persist_task["failed_when"] is False
 
     repair_task = next(t for t in tasks if "Reparar /etc/timezone" in t["name"])
-    assert repair_task["ansible.builtin.command"]["argv"][:2] == [
-        "timedatectl",
-        "set-timezone",
-    ]
+    # ``timedatectl set-timezone`` no reescribe /etc/timezone cuando la zona
+    # activa ya coincide, así que la reparación escribe el fichero.
+    copia = repair_task["ansible.builtin.copy"]
+    assert copia["dest"] == "/etc/timezone"
+    assert copia["content"] == "{{ valor }}\n"
+    assert "ansible.builtin.command" not in repair_task
     assert any("_hora_tz_persistida.stdout" in cond for cond in repair_task["when"])
 
     final_task = next(

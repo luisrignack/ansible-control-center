@@ -480,8 +480,10 @@ Síntomas: error de ping, `Permission denied`, `sshpass` ausente, timeout.
 ### 4.3. `failure` por playbook o verificación
 
 El aviso «/etc/timezone no coincidía con la zona activa» indica que el cambio
-se omitió (la zona ya era la pedida) pero el fichero estaba desincronizado: el
-playbook lo repara reaplicando la zona y continúa; no requiere intervención.
+se omitió (la zona ya era la pedida) pero el fichero estaba desincronizado. El
+playbook escribe `/etc/timezone` con la zona pedida y continúa; no requiere
+intervención. No sirve reaplicar `timedatectl set-timezone`: si la zona activa
+ya coincide, systemd devuelve 0 sin tocar el fichero.
 
 - `HORA_VERIFIED=false`: el estado final no coincide con el objetivo.
 - Comprueba `before_state`/`after_state` y el campo `error`.

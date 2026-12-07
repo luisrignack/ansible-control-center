@@ -6,6 +6,17 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.16] — 2026-12-07
+
+### Corregido
+
+- **La reparación de `/etc/timezone` no corregía la deriva**: `timedatectl
+  set-timezone` devuelve 0 sin reescribir el fichero cuando la zona activa ya
+  coincide, así que el host seguía fallando en «Verificar /etc/timezone tras la
+  reparación». Ahora la reparación escribe el fichero con la zona pedida y el
+  playbook termina correctamente (comprobado en 172.17.152.101, que estaba en
+  `America/Caracas` con `/etc/timezone` en `America/Havana`).
+
 ## [0.9.15] — 2026-12-07
 
 ### Corregido

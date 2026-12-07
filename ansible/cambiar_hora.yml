@@ -149,15 +149,22 @@
         - accion == 'TZ'
         - _hora_tz_file.stat.exists
 
+    # ``timedatectl set-timezone`` es idempotente y, cuando la zona activa ya
+    # coincide, devuelve 0 sin reescribir /etc/timezone: la tarea se omite y la
+    # deriva nunca se repara. Aquí se escribe el fichero directamente, que es
+    # el único modo de corregirlo sin cambiar la zona activa.
     - name: Reparar /etc/timezone desincronizado con la zona activa
-      ansible.builtin.command:
-        argv: [timedatectl, set-timezone, "{{ valor }}"]
+      ansible.builtin.copy:
+        content: "{{ valor }}\n"
+        dest: /etc/timezone
+        owner: root
+        group: root
+        mode: "0644"
       when:
         - accion == 'TZ'
         - _hora_tz_file.stat.exists
         - (_hora_tz_persistida.stdout | default('') | trim) != valor
       register: _hora_tz_reparacion
-      changed_when: _hora_tz_reparacion.rc == 0
 
     - name: Avisar de la reparación de /etc/timezone
       ansible.builtin.set_fact:
