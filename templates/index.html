@@ -323,17 +323,27 @@
                     {% if 'PASSWORD' in selected_task.actions %}
                     <!-- Usuario del sistema al que se cambia la contraseña -->
                     <div class="col-md-6 d-none" id="passwordUserField">
-                        <label for="targetUser" class="form-label fw-medium">
+                        <label for="targetUserChoice" class="form-label fw-medium">
                             <i class="bi bi-person-gear me-2"></i> Usuario del sistema
                         </label>
-                        <input type="text" class="form-control" id="targetUser" name="target_user"
+                        <select class="form-select" id="targetUserChoice"
+                            aria-label="Usuario del sistema">
+                            <option value="{{ os_password_default_user }}">
+                                {{ os_password_default_user }}
+                            </option>
+                            <option value="root">root</option>
+                            <option value="__other__">otro</option>
+                        </select>
+                        <input type="text" class="form-control mt-2 d-none" id="targetUser"
+                            name="target_user"
                             value="{{ prefill.get('target_user') or os_password_default_user }}"
                             placeholder="{{ os_password_default_user }}"
                             pattern="[a-z_][a-z0-9_.-]{0,31}"
                             autocomplete="off" spellcheck="false">
                         <div class="form-text">
-                            Usuario local cuya contraseña se cambiará. Por defecto
-                            <code>{{ os_password_default_user }}</code>.
+                            Usuario local cuya contraseña se cambiará. Elige
+                            <code>{{ os_password_default_user }}</code>, <code>root</code>
+                            o «otro» para escribir un nombre distinto.
                         </div>
                     </div>
 
@@ -373,13 +383,34 @@
                                 </div>
                             </div>
                         </div>
+                        {% if current_user.has_role('admin') %}
+                        <div class="d-none mt-3" id="vaultAddField">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" value="1"
+                                    id="addToVault" name="add_to_vault">
+                                <label class="form-check-label" for="addToVault">
+                                    Añadir la nueva contraseña al vault
+                                    <span class="text-secondary" id="vaultAddHint">
+                                        ({{ password_count }} → {{ password_count + 1 }})
+                                    </span>
+                                </label>
+                            </div>
+                            <div class="form-text">
+                                Se guardará cifrada con la contraseña maestra y solo si el
+                                cambio termina bien en al menos una estación. Si la
+                                contraseña ya estaba en el vault, no se duplica. No está
+                                disponible al programar la operación.
+                            </div>
+                        </div>
+                        {% endif %}
                         <div class="form-text">
                             Mínimo {{ os_password_min_length }} caracteres. Debe repetirse
                             igual para evitar errores de escritura. La contraseña se envía
                             al host por un canal privado. En una ejecución inmediata
                             <strong>no se guarda</strong> en la base de datos ni en el
-                            historial; al programar, se guarda cifrada y solo se descifra
-                            al ejecutar. La vista previa no necesita contraseña.
+                            historial, salvo que marques «Añadir al vault»; al programar,
+                            se guarda cifrada y solo se descifra al ejecutar. La vista
+                            previa no necesita contraseña.
                         </div>
                     </div>
                     {% endif %}
@@ -732,6 +763,7 @@
                     <dt class="col-4">Valor</dt><dd class="col-8"><code id="confirmValue">—</code></dd>
                     <dt class="col-4">NTP</dt><dd class="col-8" id="confirmNtp">—</dd>
                     <dt class="col-4">Modo</dt><dd class="col-8" id="confirmMode">—</dd>
+                    <dt class="col-4">Vault</dt><dd class="col-8" id="confirmVault">—</dd>
                 </dl>
                 <div class="alert alert-warning mt-3 mb-0 small">
                     Un rango CIDR o inicio-fin se expande a todos sus hosts. Revisa
@@ -760,7 +792,9 @@
     'dry_run': dry_run,
     'max_hosts': max_hosts,
     'max_upload_bytes': max_upload_bytes,
-    'os_password_min_length': os_password_min_length
+    'os_password_default_user': os_password_default_user,
+    'os_password_min_length': os_password_min_length,
+    'password_count': password_count
 } | tojson }}
 </script>
 <script src="{{ url_for('static', filename='js/panel.js') }}"

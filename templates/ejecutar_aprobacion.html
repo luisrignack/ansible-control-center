@@ -33,6 +33,11 @@
             <dd class="col-sm-9">{{ req.approver }}{% if req.note %} — {{ req.note }}{% endif %}</dd>
             <dt class="col-sm-3">Válida hasta</dt>
             <dd class="col-sm-9">{{ (req.deadline or '—')[:16] }} UTC</dd>
+            {% if adds_to_vault %}
+            <dt class="col-sm-3">Vault</dt>
+            <dd class="col-sm-9">Añadir la nueva contraseña al vault si el cambio
+                termina bien en al menos una estación.</dd>
+            {% endif %}
         </dl>
     </div>
 </div>
@@ -45,7 +50,7 @@
         <form method="post" action="{{ url_for('ejecutar_aprobacion', request_id=req.id) }}" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-            {% if uses_vault %}
+            {% if uses_vault or adds_to_vault %}
             <div class="mb-3">
                 <label class="form-label" for="master_password">Contraseña maestra del Vault</label>
                 <div class="password-field">
@@ -60,7 +65,7 @@
                         <i class="bi bi-eye" aria-hidden="true"></i>
                     </button>
                 </div>
-                <div class="form-text">Se usa para leer las credenciales del vault; no se guarda.</div>
+                <div class="form-text">Se usa para leer las credenciales del vault y, si la solicitud lo pide, para guardar la nueva contraseña; no se guarda.</div>
             </div>
             {% endif %}
 

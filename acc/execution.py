@@ -297,6 +297,7 @@ def handle_execution(default_mode: str = "execute", form_data=None, files=None):
             wallpaper_name=form.get("wallpaper_name", ""),
             min_free_gb=form.get("min_free_gb"),
             new_password=form.get("new_password", ""),
+            add_to_vault=form.get("add_to_vault", False),
             owner_user_id=_current_owner_id(),
         )
     except JobQueueFull as exc:
@@ -1231,6 +1232,7 @@ def execute_with_progress(
     wallpaper_name: str = "",
     min_free_gb: float | None = None,
     new_password: str = "",
+    add_to_vault: bool = False,
     owner_user_id: int = 0,
 ) -> None:
     """Ejecuta una vista previa o un lote completo sobre todos los hosts.
@@ -1533,6 +1535,37 @@ def execute_with_progress(
         }:
             overall_result = "error"
         _append_log(log_lines, _batch_message(batch))
+        # Alta explícita en el vault: solo después de un cambio real y con al
+        # menos una estación actualizada. Un fallo del vault no invalida el
+        # cambio de contraseña ya aplicado; se informa como aviso.
+        if (
+            add_to_vault
+            and mode == "execute"
+            and ac == "PASSWORD"
+            and vl == OS_PASSWORD_DEFAULT_USER
+            and not batch_dry_run
+            and new_password
+            and batch is not None
+            and batch.success_count > 0
+        ):
+            vault_ok, vault_message = VaultManager.encrypt_passwords(
+                [new_password],
+                master_password=mpw,
+                origin="manual",
+                append=True,
+                db_path=db_path,
+            )
+            if vault_ok:
+                log_lines.append(f"Vault: {vault_message}")
+            else:
+                logger.warning(
+                    "No se pudo añadir la contraseña al vault: %s",
+                    vault_message,
+                )
+                log_lines.append(
+                    "Aviso: no se pudo añadir la contraseña al vault "
+                    f"({vault_message})"
+                )
         # Notificación opcional por correo del cierre del lote (best-effort:
         # un fallo de SMTP no afecta el resultado ya persistido).
         try:

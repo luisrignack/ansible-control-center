@@ -56,11 +56,11 @@ por defecto** (623 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.13`) y los tags de Docker:
+de Git (`v0.9.14`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.13` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.14` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -174,13 +174,17 @@ conserva una copia de `VERSION`.
   afectadas se listan con IP, nombre y motivo en el informe general. El
   informe de migración se descarga aparte.
 - **Contraseña administrativa (Linux)**: cambia la contraseña de un usuario
-  local existente (por defecto `ladmin`, editable en el formulario). La nueva
-  contraseña se escribe dos veces para evitar errores, se envía al host por
-  `stdin` a `chpasswd` con `no_log` y **no se guarda** en SQLite, en el
-  historial, en la consola, en los informes ni en el vault. La vista previa
-  solo comprueba que el usuario exista; la ejecución real exige la contraseña
-  y la doble aprobación de otro administrador. La tarjeta no es programable
-  porque el secreto no se persiste.
+  local existente mediante un selector `ladmin` / `root` / «otro» (nombre
+  manual). La nueva contraseña se escribe dos veces para evitar errores, se
+  envía al host por `stdin` a `chpasswd` con `no_log` y **no se guarda** en
+  SQLite, en el historial, en la consola ni en los informes. Si el usuario es
+  `ladmin`, un administrador puede marcar el alta de la nueva contraseña en el
+  vault; solo se aplica tras un cambio correcto en al menos una estación y
+  nunca se duplica. La vista previa solo comprueba que el usuario exista; la
+  ejecución real exige la contraseña y la doble aprobación de otro
+  administrador. La tarjeta se puede programar (con la contraseña cifrada en
+  la programación), pero el alta en el vault solo está disponible en la
+  ejecución manual o aprobada.
 - **Firewall (Linux)**: activa o desactiva el firewall de la estación y
   permite añadir una IP o red de confianza (IPv4, IPv6 o CIDR). Detecta
   automáticamente **ufw** (Debian/Ubuntu) o **firewalld**; tras añadir una

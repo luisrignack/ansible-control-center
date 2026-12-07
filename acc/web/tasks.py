@@ -67,6 +67,7 @@ from models.ops import (
     HostGroup,
     Schedule,
 )
+from models.password import PasswordRecord
 from models.user import AuthEvent
 from services import modules_panel, task_catalog
 from services.host_locks import list_active_locks
@@ -588,6 +589,11 @@ def task_view(task_id):
         lock["host"]
         for lock in list_active_locks(limit=20, db_path=runtime.get_db_path())
     ]
+    password_count = (
+        PasswordRecord.get_password_count(db_path=runtime.get_db_path())
+        if "PASSWORD" in (task.get("actions") or [])
+        else 0
+    )
     return render_template(
         "index.html",
         locked_hosts=locked_hosts,
@@ -606,6 +612,7 @@ def task_view(task_id):
         os_password_default_user=OS_PASSWORD_DEFAULT_USER,
         os_password_min_length=OS_PASSWORD_MIN_LENGTH,
         os_password_max_length=OS_PASSWORD_MAX_LENGTH,
+        password_count=password_count,
     )
 
 

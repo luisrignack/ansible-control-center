@@ -319,35 +319,49 @@ Un lote con estaciones correctas y estaciones con atención queda en estado
 
 La tarjeta **Contraseña administrativa** (`contrasena`) cambia la contraseña
 de un usuario local en estaciones Linux. Solo la puede lanzar un
-administrador y **no se puede programar**: la contraseña no se persiste en
-ningún sitio, por lo que no hay forma segura de transportarla a una ejecución
-desatendida.
+administrador. También puede programarse: en ese caso la contraseña nueva se
+guarda cifrada con la programación y solo se descifra al disparar el lote; el
+alta en el vault no está disponible al programar.
 
 1. Abre `/tarea/contrasena`, elige la acción **Cambiar contraseña de usuario
    (PASSWORD)**.
-2. Escribe el **usuario del sistema** al que se cambiará la contraseña. El
-   campo propone `ACC_OS_PASSWORD_DEFAULT_USER` (`ladmin` por defecto) y
-   admite cualquier usuario local existente con nombre válido.
+2. Elige el **usuario del sistema**: `ladmin` (por defecto), `root` u
+   **otro**. Con «otro» se escribe un nombre local válido
+   (`^[a-z_][a-z0-9_.-]{0,31}$`).
 3. Escribe la **nueva contraseña** y **repítela**. El servidor exige que
    coincidan y que tengan al menos `ACC_OS_PASSWORD_MIN_LENGTH` caracteres
    (8 por defecto). La contraseña no se recorta ni se muestra en errores.
 4. **Vista previa** no pide contraseña: solo comprueba que el usuario exista
    y muestra su estado. Si el usuario no existe, la estación se reporta como
    fallo.
-5. **Ejecutar** exige la contraseña. La tarea es destructiva, así que otro
+5. Si el usuario efectivo es `ladmin`, un administrador puede marcar
+   **Añadir la nueva contraseña al vault**. La casilla muestra el contador
+   actual (`5 → 6`).
+   - Con origen «Contraseñas guardadas en el sistema» se reutiliza la
+     contraseña maestra que ya se escribe en el formulario.
+   - Con archivo temporal se pide la contraseña maestra al marcar la casilla.
+   - El alta se ejecuta **después** del cambio y solo si al menos una estación
+     terminó correctamente. Si la contraseña ya estaba, no se duplica. Un
+     fallo al escribir el vault se muestra como aviso y no invalida el cambio.
+   - No está disponible en vista previa, en DRY RUN ni en programaciones.
+6. **Ejecutar** exige la contraseña. La tarea es destructiva, así que otro
    administrador debe aprobarla antes de que se aplique. La solicitud queda
    **pendiente de aprobación** durante `ACC_APPROVAL_REQUEST_TTL_HOURS` (24 h).
    Cuando se apruebe, entra en **Mis solicitudes**, donde el solicitante la
    ejecuta durante `ACC_APPROVAL_TTL_MINUTES` (24 h por defecto; 30 min en el
-   compose incluido) sin repetir el formulario:
-   solo vuelve a escribir la contraseña nueva, porque el secreto no se guarda
-   ni en los parámetros ni en el payload de la aprobación.
+   compose incluido) sin repetir el formulario: solo vuelve a escribir la
+   contraseña nueva, porque el secreto no se guarda ni en los parámetros ni en
+   el payload de la aprobación. Si la solicitud aprobada incluye el alta en el
+   vault, también se pide la contraseña maestra.
 
 **Seguridad del secreto.** La contraseña se envía al playbook dentro del
 fichero temporal de variables (`0600`) y se entrega a `chpasswd` por `stdin`
 con `no_log: true`. No se guarda en SQLite, en el historial, en la consola, en
-los marcadores de estado, en los informes PDF ni en el vault. Los parámetros
-de aprobación solo contienen el usuario objetivo y los datos de la operación.
+los marcadores de estado ni en los informes PDF. Solo se guarda en el vault si
+marcas explícitamente **Añadir la nueva contraseña al vault** y el cambio
+termina bien en al menos una estación. Los parámetros de aprobación solo
+contienen el usuario objetivo, el flag de vault y los datos de la operación;
+nunca la contraseña nueva ni la maestra.
 
 **Resultado.** El playbook publica `PASSWORD_BEFORE_B64` y
 `PASSWORD_STATE_B64` (usuario, existencia, UID, shell y estado de
@@ -853,12 +867,14 @@ Decisiones:
   usuarios.
 - La verificación exige que `passwd -S` devuelva `P` (contraseña activa). Si
   no se puede verificar, el host se reporta como fallo.
-- La contraseña no se guarda: no hay historial de contraseñas ni
-  reprogramación segura. Para rotaciones periódicas, usa el gestor de secretos
-  corporativo y ejecuta la tarjeta manualmente.
+- La contraseña no se guarda por defecto. Con usuario `ladmin` se puede marcar
+  el alta en el vault; el resto de usuarios no se persisten. Las
+  programaciones guardan la contraseña nueva cifrada para poder ejecutarse
+  desatendidas, pero no ofrecen el alta en el vault.
 - Al ser destructiva, requiere la aprobación de un administrador distinto del
-  ejecutor. El aprobador autoriza el usuario objetivo, no el valor del
-  secreto; el ejecutor debe reescribir la contraseña después de la aprobación.
+  ejecutor. El aprobador autoriza el usuario objetivo y el alta opcional en el
+  vault, no el valor del secreto; el ejecutor debe reescribir la contraseña
+  después de la aprobación.
 
 ### 8.8. Logs
 

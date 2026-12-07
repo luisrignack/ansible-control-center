@@ -10,6 +10,7 @@ from datetime import datetime
 from typing import Any
 
 from flask import request
+from flask_login import current_user
 
 from acc import runtime
 from acc.runtime import (
@@ -503,6 +504,7 @@ def _read_operation_form(submitted, default_mode: str) -> dict[str, Any]:
         "target_user_raw": submitted.get("target_user", ""),
         "new_password": submitted.get("new_password", ""),
         "new_password_confirm": submitted.get("new_password_confirm", ""),
+        "add_to_vault": _form_bool("add_to_vault", submitted),
         "sync_rtc": _form_bool("sync_rtc", submitted),
         "force": _form_bool("force", submitted),
     }
@@ -620,6 +622,7 @@ def _parse_operation_form(
     target_user_raw = values["target_user_raw"]
     new_password = values["new_password"]
     new_password_confirm = values["new_password_confirm"]
+    add_to_vault = values["add_to_vault"]
     sync_rtc = values["sync_rtc"]
     force = values["force"]
 
@@ -714,6 +717,47 @@ def _parse_operation_form(
     else:
         ntp_servers = []
         min_free_gb = float(APT_MIN_FREE_GB)
+
+    if add_to_vault:
+        # Alta explícita en el vault: solo para la contraseña de ``ladmin`` en
+        # una ejecución real y por parte de un administrador. La contraseña
+        # maestra ya es obligatoria con origen ``stored``; con un archivo
+        # temporal hay que pedirla porque sin ella no se puede escribir.
+        if not current_user.has_role("admin"):
+            errors.append("Solo un administrador puede añadir contraseñas al vault.")
+        if action != "PASSWORD":
+            errors.append(
+                "Solo el cambio de contraseña puede añadir la nueva "
+                "contraseña al vault."
+            )
+        elif validated is not None and validated["value"] != OS_PASSWORD_DEFAULT_USER:
+            errors.append(
+                "Solo la contraseña del usuario "
+                f"'{OS_PASSWORD_DEFAULT_USER}' puede añadirse al vault."
+            )
+        if mode != "execute":
+            errors.append("La vista previa no puede añadir contraseñas al vault.")
+        if runtime.is_dry_run():
+            errors.append("El modo DRY RUN no puede añadir contraseñas al vault.")
+        if origin == "temporal":
+            if not master_password:
+                errors.append(
+                    "La contraseña maestra del vault es obligatoria para "
+                    "añadir la nueva contraseña."
+                )
+            else:
+                try:
+                    vault_path = get_vault_file()
+                except RuntimeError as exc:
+                    errors.append(str(exc))
+                else:
+                    if vault_path and os.path.exists(vault_path):
+                        valid, message = VaultManager.validate_master_password(
+                            vault_file=vault_path,
+                            test_password=master_password,
+                        )
+                        if not valid:
+                            errors.append(message or "Contraseña maestra incorrecta.")
 
     if action == "TIME":
         if time_mode not in {"utc", "local"}:
@@ -824,6 +868,7 @@ def _parse_operation_form(
             "value": value,
             "target_user": value if action == "PASSWORD" else "",
             "new_password": new_password if action == "PASSWORD" else "",
+            "add_to_vault": add_to_vault if action == "PASSWORD" else False,
             "mode": mode,
             "time_mode": time_mode,
             "time_zone": time_zone,

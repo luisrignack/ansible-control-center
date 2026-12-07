@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import base64
 import json
+import threading
+import types
 from pathlib import Path
 
 import pytest
@@ -12,7 +14,7 @@ import yaml
 
 import app as app_module
 import services.ansible_runner as runner
-from acc import runtime
+from acc import execution, operations, runtime
 from models.user import User
 from services.task_catalog import get_task
 
@@ -345,9 +347,14 @@ def test_password_form_renders_user_and_confirmation_fields(client):
     assert response.status_code == 200
     assert "Cambiar contraseña de usuario (PASSWORD)" in body
     assert 'id="targetUser"' in body
+    assert 'id="targetUserChoice"' in body
+    assert 'value="root"' in body
+    assert 'value="__other__"' in body
     assert 'name="target_user"' in body
     assert 'name="new_password"' in body
     assert 'name="new_password_confirm"' in body
+    assert 'name="add_to_vault"' in body
+    assert 'id="vaultAddField"' in body
     assert 'value="ladmin"' in body
     assert "Repetir contraseña" in body
     assert "no se guarda" in body
@@ -358,3 +365,203 @@ def test_password_card_is_shown_in_catalog(client):
     body = client.get("/tareas").get_data(as_text=True)
     assert "Contraseña administrativa" in body
     assert "Operativa" in body or "Abrir tarea" in body
+
+
+# ---------------------------------------------------------------------------
+# Alta de la nueva contraseña en el vault
+# ---------------------------------------------------------------------------
+class _FakeUpload:
+    filename = "passwords.txt"
+
+    def read(self, _size: int) -> bytes:
+        return b"clave-candidata\n"
+
+
+class _FakeUser:
+    def __init__(self, admin: bool = True) -> None:
+        self.admin = admin
+
+    def has_role(self, *roles: str) -> bool:
+        return self.admin and "admin" in roles
+
+
+def _password_form(**overrides):
+    data = {
+        "task": "contrasena",
+        "target_mode": "manual",
+        "target_ip": "10.0.0.10",
+        "admin_user": "root",
+        "password_origin": "temporal",
+        "master_password": "vault-master",
+        "action": "PASSWORD",
+        "target_user": "ladmin",
+        "new_password": NEW_PASSWORD,
+        "new_password_confirm": NEW_PASSWORD,
+        "mode": "execute",
+        "add_to_vault": "1",
+    }
+    data.update(overrides)
+    return data
+
+
+def _parse_password_form(monkeypatch, tmp_path, **overrides):
+    monkeypatch.setattr(operations, "current_user", _FakeUser())
+    monkeypatch.setattr(operations.runtime, "is_dry_run", lambda: False)
+    monkeypatch.setattr(
+        operations, "get_vault_file", lambda: str(tmp_path / "passwords_vault.yml")
+    )
+    return operations._parse_operation_form(
+        default_mode="execute",
+        form_data=_password_form(**overrides),
+        files={"password_file": _FakeUpload()},
+    )
+
+
+def test_add_to_vault_is_accepted_for_ladmin(monkeypatch, tmp_path):
+    form, errors = _parse_password_form(monkeypatch, tmp_path)
+
+    assert errors == []
+    assert form is not None
+    assert form["add_to_vault"] is True
+    assert form["target_user"] == "ladmin"
+
+
+def test_add_to_vault_rejects_other_users(monkeypatch, tmp_path):
+    _, errors = _parse_password_form(monkeypatch, tmp_path, target_user="root")
+
+    assert any("ladmin" in error for error in errors)
+
+
+def test_add_to_vault_requires_admin(monkeypatch, tmp_path):
+    monkeypatch.setattr(operations, "current_user", _FakeUser(admin=False))
+    monkeypatch.setattr(operations.runtime, "is_dry_run", lambda: False)
+
+    _, errors = operations._parse_operation_form(
+        default_mode="execute",
+        form_data=_password_form(),
+        files={"password_file": _FakeUpload()},
+    )
+
+    assert any("administrador" in error.lower() for error in errors)
+
+
+def test_add_to_vault_requires_master_password_with_temporal_file(
+    monkeypatch, tmp_path
+):
+    _, errors = _parse_password_form(monkeypatch, tmp_path, master_password="")
+
+    assert any("maestra" in error.lower() for error in errors)
+
+
+def test_add_to_vault_is_rejected_in_preview(monkeypatch, tmp_path):
+    _, errors = _parse_password_form(monkeypatch, tmp_path, mode="preview")
+
+    assert any("vista previa" in error.lower() for error in errors)
+
+
+def test_add_to_vault_is_not_persisted_in_approval_params():
+    params = app_module._approval_params(
+        {
+            "task_id": "contrasena",
+            "value": "ladmin",
+            "add_to_vault": True,
+            "new_password": NEW_PASSWORD,
+            "master_password": "vault-secret",
+        }
+    )
+
+    assert params == {"task_id": "contrasena", "value": "ladmin", "add_to_vault": True}
+    assert NEW_PASSWORD not in json.dumps(params)
+
+
+def _fake_batch(success_count: int):
+    return types.SimpleNamespace(
+        status="success" if success_count else "failure",
+        success_count=success_count,
+        failure_count=0 if success_count else 1,
+        skipped_count=0,
+        error_count=0,
+        attention_count=0,
+        dry_run=False,
+    )
+
+
+def _run_password_batch(monkeypatch, success_count: int):
+    captured: dict = {}
+
+    monkeypatch.setattr(execution, "is_dry_run", lambda: False)
+    monkeypatch.setattr(execution, "HOST_KEY_CHECKING", False)
+    monkeypatch.setattr(
+        execution,
+        "_resolve_batch_targets",
+        lambda *_args, **_kwargs: types.SimpleNamespace(
+            hosts=["10.0.0.10"],
+            display="10.0.0.10",
+            connection="ssh",
+            private_key="",
+            notes=[],
+            missing_group=False,
+        ),
+    )
+    monkeypatch.setattr(execution, "update_task", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(
+        execution.ExecutionBatch, "create_batch", lambda **_kwargs: None
+    )
+    monkeypatch.setattr(
+        execution.ExecutionBatch,
+        "finish_batch",
+        lambda **_kwargs: _fake_batch(success_count),
+    )
+    monkeypatch.setattr(
+        execution.ExecutionBatch,
+        "get_host_results",
+        lambda *_args, **_kwargs: [],
+    )
+    monkeypatch.setattr(execution, "_run_apply_batch", lambda **_kwargs: "success")
+    monkeypatch.setattr(
+        execution, "release_batch_locks", lambda *_args, **_kwargs: None
+    )
+    monkeypatch.setattr(
+        execution.notifier, "notify_batch_result", lambda *_args, **_kwargs: None
+    )
+    monkeypatch.setattr(
+        execution.VaultManager,
+        "encrypt_passwords",
+        staticmethod(
+            lambda passwords, **kwargs: captured.update(
+                {"passwords": passwords, **kwargs}
+            )
+            or (True, "Vault actualizado: 6 contraseña(s) en total (1 nueva(s)).")
+        ),
+    )
+
+    execution.execute_with_progress(
+        "tid-1",
+        "10.0.0.10",
+        "root",
+        "temporal",
+        "",
+        "PASSWORD",
+        "ladmin",
+        ["clave-candidata"],
+        mode="execute",
+        task_id="contrasena",
+        new_password=NEW_PASSWORD,
+        add_to_vault=True,
+        cancel_event=threading.Event(),
+    )
+    return captured
+
+
+def test_password_batch_adds_the_new_password_to_the_vault(monkeypatch):
+    captured = _run_password_batch(monkeypatch, success_count=1)
+
+    assert captured["passwords"] == [NEW_PASSWORD]
+    assert captured["append"] is True
+    assert captured["origin"] == "manual"
+
+
+def test_password_batch_does_not_touch_the_vault_without_success(monkeypatch):
+    captured = _run_password_batch(monkeypatch, success_count=0)
+
+    assert captured == {}

@@ -6,6 +6,40 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.14] — 2026-12-06
+
+### Añadido
+
+- **Selector de usuario y alta en el vault** en la tarjeta «Contraseña
+  administrativa»: se elige `ladmin`, `root` u «otro» (nombre manual) y, si el
+  usuario efectivo es `ladmin`, aparece la casilla **Añadir la nueva
+  contraseña al vault** con el contador actual (`5 → 6`).
+- La contraseña solo se añade tras un cambio real y correcto en al menos una
+  estación. Si ya existía en el vault no se duplica. Un fallo al escribir el
+  vault se registra como aviso y no invalida el cambio de contraseña.
+- La contraseña maestra se reutiliza si el origen es el vault; con archivo
+  temporal se pide al marcar la casilla. El alta exige rol admin y no está
+  disponible en vista previa, DRY RUN ni programaciones.
+
+### Seguridad
+
+- El flag `add_to_vault` viaja en la solicitud de aprobación, pero la
+  contraseña nueva y la maestra siguen excluidas de los parámetros y del
+  payload persistido. La pantalla de ejecución de una solicitud pide la
+  contraseña maestra si la operación aprobada va a escribir en el vault.
+
+### Pruebas
+
+- Cobertura del selector, del alta solo para `ladmin`, del rol admin, de la
+  contraseña maestra con archivo temporal, del rechazo en vista previa y DRY
+  RUN, y del alta en el vault únicamente cuando el lote tiene algún éxito.
+
+### Documentación
+
+- `docs/OPERACION.md` actualizado con el selector de usuario, la casilla del
+  vault y el comportamiento en ejecución manual, aprobaciones y
+  programaciones.
+
 ## [0.9.13] — 2026-12-06
 
 ### Corregido

@@ -122,6 +122,7 @@ def ejecutar_aprobacion(request_id):
             needs_password=req.params.get("action") == "PASSWORD",
             uses_vault=req.params.get("origin", "stored") == "stored",
             uses_file=req.params.get("origin") == "temporal",
+            adds_to_vault=bool(req.params.get("add_to_vault")),
             approval_ttl_minutes=APPROVAL_TTL_MINUTES,
         )
     # Reenvío: mismos parámetros de la solicitud aprobada (el hash coincide),

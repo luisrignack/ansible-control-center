@@ -14,6 +14,8 @@
     const maxHosts = config.max_hosts || 1;
     const maxUploadBytes = config.max_upload_bytes || 0;
     const osPasswordMinLength = config.os_password_min_length || 8;
+    const osPasswordDefaultUser = config.os_password_default_user || 'ladmin';
+    const passwordCount = config.password_count || 0;
 
 // Modo «Ejecutar ahora» / «Programar»: oculta los botones de ejecución y
 // muestra los campos de programación sin duplicar el formulario.
@@ -94,9 +96,9 @@ function actionDisplayValue() {
         return 'Actualización segura (' + aptThresholdText() + ')';
     }
     if (action && action.value === 'PASSWORD') {
-        const user = document.getElementById('targetUser');
-        const userText = (user && user.value.trim()) || '—';
-        return 'Cambio de contraseña de ' + userText;
+        const userText = effectiveTargetUser() || '—';
+        const vaultText = vaultAddRequested() ? ' · añadir al vault' : '';
+        return 'Cambio de contraseña de ' + userText + vaultText;
     }
     if (action && action.value === 'FIREWALL') {
         return firewallSummaryText();
@@ -172,6 +174,55 @@ function validatePasswordFields(event) {
         return false;
     }
     return true;
+}
+
+function effectiveTargetUser() {
+    const choice = document.getElementById('targetUserChoice');
+    const input = document.getElementById('targetUser');
+    if (choice) {
+        if (choice.value === '__other__') {
+            return input ? input.value.trim() : '';
+        }
+        return choice.value;
+    }
+    return input ? input.value.trim() : '';
+}
+
+function vaultAddRequested() {
+    const checkbox = document.getElementById('addToVault');
+    return Boolean(checkbox && checkbox.checked);
+}
+
+function updateVaultAddVisibility() {
+    const field = document.getElementById('vaultAddField');
+    if (!field) return;
+    const action = document.getElementById('action');
+    const intentSchedule = document.getElementById('intentSchedule');
+    const scheduling = Boolean(intentSchedule && intentSchedule.checked);
+    const show = !scheduling
+        && !dryRunEnabled
+        && Boolean(action && action.value === 'PASSWORD')
+        && effectiveTargetUser() === osPasswordDefaultUser;
+    field.classList.toggle('d-none', !show);
+    const checkbox = document.getElementById('addToVault');
+    if (!show && checkbox) checkbox.checked = false;
+    updateSummary();
+}
+
+function syncTargetUserChoice() {
+    const choice = document.getElementById('targetUserChoice');
+    const input = document.getElementById('targetUser');
+    if (!choice || !input) return;
+    const isOther = choice.value === '__other__';
+    input.classList.toggle('d-none', !isOther);
+    if (!isOther) input.value = choice.value;
+    updateVaultAddVisibility();
+    updateSummary();
+}
+
+function vaultConfirmText() {
+    if (!vaultAddRequested()) return 'No se modifica';
+    return 'Añadir la nueva contraseña al vault (actual: ' + passwordCount + ')';
 }
 
 const WALLPAPER_PREVIEW_TYPES = {
@@ -549,8 +600,9 @@ function updateSummary() {
     } else if (action && action.value === 'APT') {
         value = 'Actualización segura · ' + aptThresholdText();
     } else if (action && action.value === 'PASSWORD') {
-        const user = document.getElementById('targetUser');
-        value = 'Cambio de contraseña de ' + ((user && user.value.trim()) || '—');
+        const userText = effectiveTargetUser() || '—';
+        value = 'Cambio de contraseña de ' + userText;
+        if (vaultAddRequested()) value += ' · añadir al vault';
     } else if (action && action.value === 'FIREWALL') {
         value = firewallSummaryText();
     }
@@ -589,13 +641,14 @@ function updateSummary() {
 
 function updatePasswordFields(origin) {
     const stored = origin === 'stored';
+    const needMaster = stored || vaultAddRequested();
     const masterField = document.getElementById('masterPasswordField');
     const masterInput = masterField.querySelector('input');
     const fileField = document.getElementById('temporalFileField');
     const fileInput = document.getElementById('passwordFile');
 
-    masterField.classList.toggle('d-none', !stored);
-    if (masterInput) masterInput.required = stored;
+    masterField.classList.toggle('d-none', !needMaster);
+    if (masterInput) masterInput.required = needMaster;
 
     fileField.classList.toggle('d-none', stored);
     if (fileInput) fileInput.required = !stored;
@@ -739,6 +792,7 @@ execForm.addEventListener('submit', (event) => {
         document.getElementById('confirmMode').textContent = dryRunEnabled
             ? 'DRY RUN (simulación, sin cambios reales)'
             : 'Ejecución real';
+        document.getElementById('confirmVault').textContent = vaultConfirmText();
         confirmModal.show();
         return;
     }
@@ -792,6 +846,7 @@ execForm.addEventListener('submit', (event) => {
     document.getElementById('confirmMode').textContent = dryRunEnabled
         ? 'DRY RUN (simulación, sin cambios reales)'
         : 'Ejecución real';
+    document.getElementById('confirmVault').textContent = vaultConfirmText();
 
     confirmModal.show();
 });
@@ -807,6 +862,47 @@ document.addEventListener('DOMContentLoaded', () => {
     const actionSelect = document.getElementById('action');
     const originSelect = document.getElementById('passwordOrigin');
     const ntpSelect = document.getElementById('ntpPolicy');
+    const targetChoice = document.getElementById('targetUserChoice');
+    const targetInput = document.getElementById('targetUser');
+    if (targetChoice && targetInput) {
+        const initialUser = (prefill.target_user || osPasswordDefaultUser).trim();
+        if (initialUser === osPasswordDefaultUser || initialUser === 'root') {
+            targetChoice.value = initialUser;
+        } else {
+            targetChoice.value = '__other__';
+            targetInput.value = initialUser;
+        }
+        targetChoice.addEventListener('change', syncTargetUserChoice);
+        targetInput.addEventListener('input', () => {
+            updateVaultAddVisibility();
+            updateSummary();
+        });
+        syncTargetUserChoice();
+    }
+
+    const vaultCheckbox = document.getElementById('addToVault');
+    if (vaultCheckbox) {
+        vaultCheckbox.addEventListener('change', () => {
+            updatePasswordFields(originSelect.value);
+            updateSummary();
+        });
+    }
+    for (const id of ['intentNow', 'intentSchedule']) {
+        const intent = document.getElementById(id);
+        if (intent) {
+            intent.addEventListener('change', () => {
+                updateVaultAddVisibility();
+                updatePasswordFields(originSelect.value);
+            });
+        }
+    }
+    const planificarBtn = document.getElementById('planificarBtn');
+    if (planificarBtn) {
+        planificarBtn.addEventListener('click', () => {
+            updateVaultAddVisibility();
+            updatePasswordFields(originSelect.value);
+        });
+    }
 
     updateValueField(actionSelect.value, prefill.value || '');
     updatePasswordFields(originSelect.value);
@@ -815,6 +911,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateTargetModeFields();
     updateWallpaperPreview();
     updateFirewallFields();
+    updateVaultAddVisibility();
 
     originSelect.addEventListener('change', (event) => {
         updatePasswordFields(event.target.value);
@@ -824,6 +921,8 @@ document.addEventListener('DOMContentLoaded', () => {
         updateValueField(event.target.value, '');
         updateTimeModeField(event.target.value);
         updateWallpaperPreview();
+        updateVaultAddVisibility();
+        updatePasswordFields(originSelect.value);
     });
 
     const wallpaperInput = document.getElementById('wallpaperFile');
