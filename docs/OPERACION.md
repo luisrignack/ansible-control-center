@@ -934,6 +934,47 @@ sqlite3 /var/lib/ansible-control-center/acc.db \
      FROM schedules;"
 ```
 
+### 8.11. Servidor de producción (Docker)
+
+El despliegue de producción es el stack Docker de la aplicación + Nginx:
+
+| Dato | Valor |
+|---|---|
+| Host | `srv-ansible` (`172.29.65.40`) |
+| Usuario SSH | `rootmca` |
+| Docker | requiere `sudo` (el usuario no está en el grupo `docker`) |
+| Contenedores | `hora-admin-app-1`, `hora-admin-nginx-1` |
+| Datos | volúmenes `hora-admin_acc_data`, `_logs`, `_secrets`, `_ssh` |
+
+La contraseña **no se guarda en el repositorio** (regla del proyecto): se
+entrega por el canal habitual del área de operaciones y se usa en el momento
+(`ssh`, `sudo` y `docker login`).
+
+Comprobar la versión en marcha:
+
+```bash
+ssh rootmca@172.29.65.40
+sudo docker ps                                   # imagen :0.9.x de cada contenedor
+sudo docker exec hora-admin-app-1 cat /app/VERSION
+curl -sk https://127.0.0.1/healthz               # {"database":"ok","status":"ok"}
+```
+
+Actualizar a una versión nueva (imágenes ya construidas y etiquetadas):
+
+```bash
+# Copiar el paquete o cargar las imágenes en el servidor
+docker load -i ansible-control-center-images.tar
+# Fijar la versión exacta en .env.docker junto al docker-compose.yml
+sed -i 's/^ACC_IMAGE_TAG=.*/ACC_IMAGE_TAG=0.9.15/' .env.docker
+docker compose --env-file .env.docker up -d --no-build
+```
+
+Es el mismo esquema que genera `docker/export-images.sh` en
+`dist/hora-admin-despliegue/imagenes/`: la carpeta de despliegue debe
+regenerarse con la versión nueva antes de copiarla al servidor. Si el
+servidor está dentro de la red corporativa, las imágenes base del espejo
+interno se documentan en `DOCKER.md` §2.1.
+
 ---
 
 ## 9. Seguridad operativa

@@ -36,6 +36,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Documentación
 
+- `docs/DOCKER.md` §2.1 explica el acceso a imágenes según la red: espejo
+  interno `nexus.etecsa.cu:5000` dentro de la red corporativa `172.17.x.x` y
+  Docker Hub directo fuera de ella. `.env.docker.example` recoge las dos
+  variantes comentadas.
+- `docs/OPERACION.md` §8.11 documenta el servidor de producción (`srv-ansible`,
+  `172.29.65.40`), la comprobación de versión y el procedimiento de actualización
+  con `docker load` + `docker compose up -d --no-build`. Las contraseñas no se
+  guardan en el repositorio.
 - `docs/OPERACION.md`, `docs/REFERENCIA.md` y
   `docs/INFORME_TECNICO_SISTEMA.md` actualizados con el reintento de `sudo` y el
   diagnóstico de hosts inaccesibles; `docs/DOCKER.md`, con el script de

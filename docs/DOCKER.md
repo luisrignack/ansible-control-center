@@ -48,22 +48,45 @@ manualmente.
 > `https://host:<puerto>`: la redirección de HTTP a HTTPS no incluye el puerto
 > no estándar.
 
-### 2.1 Construir con un registro de imágenes interno
+### 2.1 Imágenes base según la ubicación de la red
 
-En redes sin salida a Docker Hub, las imágenes base se piden a un registro
-interno sin modificar los Dockerfile:
+Las imágenes base se piden a Docker Hub o al espejo corporativo según dónde
+esté el equipo; los Dockerfile no cambian.
+
+| Ubicación del equipo | Acceso a imágenes | Configuración |
+|---|---|---|
+| Red corporativa `etecsa.cu` (`172.17.x.x`) | Espejo interno `nexus.etecsa.cu:5000`; Docker Hub no resuelve | `PYTHON_IMAGE` y `NGINX_IMAGE` al espejo |
+| Fuera de la red (WiFi con Internet) | Docker Hub directo | Variables sin definir o comentadas |
 
 ```bash
-# .env.docker
+# .env.docker — solo dentro de la red corporativa
 PYTHON_IMAGE=nexus.etecsa.cu:5000/library/python:3.12-slim
 NGINX_IMAGE=nexus.etecsa.cu:5000/library/nginx:1.27-alpine
 ```
 
 `docker compose --env-file .env.docker build` usa esas referencias en el
 `FROM`. Sin las variables se mantiene `python:3.12-slim` y
-`nginx:1.27-alpine`. El `apt-get` del Dockerfile sigue necesitando acceso a
-los repositorios de Debian (o `APT_MIRROR` a un proxy interno) y `pip`
-resuelve con `vendor/wheels`, `PIP_INDEX_URL` o su caché local.
+`nginx:1.27-alpine`.
+
+Notas del espejo corporativo:
+
+- `nexus.etecsa.cu` resuelve a `172.29.33.21` solo dentro de la red. El
+  registro de imágenes es el puerto **5000** (el `:8443` es la interfaz de
+  Nexus), no el 80/443.
+- Usa el nombre `nexus.etecsa.cu:5000`, no la IP: el certificado solo tiene
+  `DNS:nexus.etecsa.cu` y la conexión por IP falla con «certificate doesn't
+  contain any IP SANs».
+- Es un proxy de Docker Hub: el catálogo aparece vacío y las imágenes se
+  descargan bajo demanda (`docker pull nexus.etecsa.cu:5000/library/python:3.12-slim`).
+- Requiere `docker login nexus.etecsa.cu:5000` con la cuenta que entregue el
+  área de infraestructura. **La contraseña no se guarda en el repositorio**;
+  Docker la conserva en `~/.docker/config.json` del equipo.
+- Fuera de la red corporativa el espejo no es alcanzable: comenta o borra esas
+  variables para volver a Docker Hub.
+
+El `apt-get` del Dockerfile sigue necesitando acceso a los repositorios de
+Debian (o `APT_MIRROR` a un proxy interno) y `pip` resuelve con
+`vendor/wheels`, `PIP_INDEX_URL` o su caché local.
 
 > `APP_VERSION` y `APP_COMMIT` se escriben en las etiquetas OCI, que van antes
 > del `apt-get`/`apk`: cada subida de versión invalida esas capas y obliga a
