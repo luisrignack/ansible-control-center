@@ -975,6 +975,20 @@ regenerarse con la versión nueva antes de copiarla al servidor. Si el
 servidor está dentro de la red corporativa, las imágenes base del espejo
 interno se documentan en `DOCKER.md` §2.1.
 
+Antes de cambiar de versión conviene dejar una etiqueta de rollback y copia
+de la configuración (despliegue del 2026-12-07 a 0.9.15):
+
+```bash
+TS=$(date +%Y%m%d-%H%M%S)
+sudo cp .env.docker .env.docker.bak-$TS
+sudo docker tag ansible-control-center:0.9.14 ansible-control-center:rollback-$TS
+sudo docker tag ansible-control-center-nginx:0.9.14 ansible-control-center-nginx:rollback-$TS
+# ... actualizar ...
+# Volver atrás: fijar ACC_IMAGE_TAG con la versión anterior y recrear
+sed -i 's/^ACC_IMAGE_TAG=.*/ACC_IMAGE_TAG=0.9.14/' .env.docker
+docker compose --env-file .env.docker up -d --no-build
+```
+
 ---
 
 ## 9. Seguridad operativa
