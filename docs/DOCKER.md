@@ -65,6 +65,12 @@ NGINX_IMAGE=nexus.etecsa.cu:5000/library/nginx:1.27-alpine
 los repositorios de Debian (o `APT_MIRROR` a un proxy interno) y `pip`
 resuelve con `vendor/wheels`, `PIP_INDEX_URL` o su caché local.
 
+> `APP_VERSION` y `APP_COMMIT` se escriben en las etiquetas OCI, que van antes
+> del `apt-get`/`apk`: cada subida de versión invalida esas capas y obliga a
+> descargar paquetes. En una red sin repositorios Debian/Alpine, reutiliza una
+> imagen ya construida (`docker/export-images.sh --no-build` o
+> `docker tag`) en lugar de reconstruirla.
+
 ### Certificado autofirmado
 
 El contenedor de Nginx genera el certificado en el primer arranque dentro de
