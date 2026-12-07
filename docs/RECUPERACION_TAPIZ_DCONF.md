@@ -129,12 +129,28 @@ cat /etc/dconf/profile/user
 Debe empezar por `user-db:user` y terminar por `system-db:acc`. Si la estación
 tenía otras líneas, como `system-db:site`, siguen presentes.
 
-### 4.3. Retirar el keyfile antiguo y recompilar
+### 4.3. Mover el keyfile del tapiz y recompilar
+
+No borres el keyfile: contigo se iría el fondo que la estación ya tenía. Pása-
+lo a la base `acc` que acabas de activar en el perfil y retira el original:
 
 ```bash
+sudo mkdir -p /etc/dconf/db/acc.d
+sudo install -m 0644 -o root -g root \
+  /etc/dconf/db/local.d/00-acc-tapiz \
+  /etc/dconf/db/acc.d/00-acc-tapiz
 sudo rm -f /etc/dconf/db/local.d/00-acc-tapiz
 sudo dconf update
 ```
+
+Comprueba que el tapiz sigue publicado desde la base nueva:
+
+```bash
+dconf read /org/gnome/desktop/background/picture-uri
+```
+
+Si la estación nunca recibió el tapiz, el `install` fallará; en ese caso omite
+las dos primeras órdenes y ejecuta solo `rm -f` y `dconf update`.
 
 `dconf update` recompila las bases del sistema. No borra los bloqueos que haya
 en `local.d/locks/`; solo deja de usar la base `local` si el perfil estaba en
@@ -163,6 +179,21 @@ gsettings get org.gnome.shell favorite-apps
 gsettings get org.gnome.shell.extensions.dash-to-dock dock-position
 gsettings get org.gnome.desktop.interface color-scheme
 ```
+
+Si la sesión sigue abierta y quieres comprobarlo por SSH sin pedir al usuario
+que lo haga, usa su bus de sesión (sustituye el UID y el usuario):
+
+```bash
+U=usuario; UID_U=$(id -u "$U")
+sudo -u "$U" env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$UID_U/bus" \
+  gsettings writable org.gnome.desktop.interface color-scheme
+sudo -u "$U" env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$UID_U/bus" \
+  gsettings get org.gnome.shell.extensions.dash-to-dock dock-position
+```
+
+`writable` debe devolver `true`. Si devuelve `false`, hay un fichero de
+bloqueo en `*/locks/` (§6). Si `favorite-apps` sale vacío aunque el usuario
+tenía iconos, el perfil sigue sin `user-db:user`.
 
 Comprueba también en la interfaz:
 
@@ -242,7 +273,7 @@ fallo sin afectar a las demás.
 [ ] Copiar /etc/dconf/profile/user
 [ ] Comprobar que user-db:user es la primera línea
 [ ] Ejecutar el tapiz con ACC 0.9.13 o aplicar el bloque de reparación
-[ ] Borrar /etc/dconf/db/local.d/00-acc-tapiz
+[ ] Mover /etc/dconf/db/local.d/00-acc-tapiz a /etc/dconf/db/acc.d/
 [ ] Ejecutar dconf update
 [ ] Cerrar sesión y volver a entrar
 [ ] Verificar iconos, posición del Dock y modo oscuro
