@@ -451,9 +451,15 @@ Alternativa manual, si prefieres no usar el script:
 
 ```bash
 VERSION="$(cat VERSION)"
-ACC_IMAGE_TAG="$VERSION" APP_VERSION="$VERSION" \
-  APP_COMMIT="$(git rev-parse --short=12 HEAD)" \
-  docker compose --env-file .env.docker build
+REVISION="$(git rev-parse HEAD)"
+docker build -f Dockerfile \
+  --label org.opencontainers.image.version="$VERSION" \
+  --label org.opencontainers.image.revision="$REVISION" \
+  -t "ansible-control-center:$VERSION" .
+docker build -f docker/nginx/Dockerfile \
+  --label org.opencontainers.image.version="$VERSION" \
+  --label org.opencontainers.image.revision="$REVISION" \
+  -t "ansible-control-center-nginx:$VERSION" docker/nginx
 docker tag "ansible-control-center:$VERSION" ansible-control-center:latest
 docker save \
   "ansible-control-center:$VERSION" ansible-control-center:latest \
@@ -475,8 +481,11 @@ etiqueta cada release así:
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
 
-El `Dockerfile` recibe `APP_VERSION` y `APP_COMMIT` como build args y los
-guarda en labels OCI. `ACC_BUILD_COMMIT` queda disponible para `/sistema?tab=acerca-de`.
+La versión y el commit se aplican como labels OCI (`--label`), no como build
+args: un build arg cambia el entorno de la capa de `apt`/`apk` y cada versión
+obligaría a descargar paquetes, lo que impide reconstruir sin Internet. El
+commit llega al contenedor como `ACC_BUILD_COMMIT` (definido en
+`docker-compose.yml`), que alimenta `/sistema?tab=acerca-de`.
 El paquete offline fija `ACC_IMAGE_TAG` a la versión exacta en
 `.env.docker.example`; no lo cambies por `latest` en producción.
 

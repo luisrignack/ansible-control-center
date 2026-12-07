@@ -129,11 +129,35 @@ MAJOR_MINOR="${VERSION%.*}"
 APP_IMAGE="$APP_IMAGE_NAME:$VERSION"
 NGINX_IMAGE="$NGINX_IMAGE_NAME:$VERSION"
 
-# Compose usa ACC_IMAGE_TAG para etiquetar la imagen exacta; los build args
-# alimentan las labels OCI que verificamos al final.
-export APP_VERSION="$VERSION"
+# Compose usa ACC_IMAGE_TAG para arrancar la imagen exacta y recibe el commit
+# en ejecución (ACC_BUILD_COMMIT) para la página Acerca de.
 export APP_COMMIT="$GIT_COMMIT"
 export ACC_IMAGE_TAG="$VERSION"
+
+GIT_SHA="$(git rev-parse HEAD 2>/dev/null || printf '')"
+[ -n "$GIT_SHA" ] || GIT_SHA="$GIT_COMMIT"
+
+# Valor de una clave del .env local sin evaluar el fichero completo: puede
+# contener contraseñas con caracteres especiales.
+env_value() {
+  grep -m1 "^$1=" "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true
+}
+
+# Las imágenes base y los espejos de apt/pip se pasan como build args. La
+# versión y el commit NO: un build arg cambia el entorno de la capa de
+# apt/apk, así que cada versión obligaría a descargar paquetes y rompería la
+# reconstrucción sin Internet. Se aplican como labels OCI, que no invalidan
+# esas capas.
+app_args=()
+nginx_args=()
+for key in APT_MIRROR PIP_INDEX_URL PIP_TRUSTED_HOST; do
+  value="$(env_value "$key")"
+  [ -n "$value" ] && app_args+=(--build-arg "$key=$value")
+done
+python_image="$(env_value PYTHON_IMAGE)"
+nginx_base="$(env_value NGINX_IMAGE)"
+[ -n "$python_image" ] && app_args+=(--build-arg "PYTHON_IMAGE=$python_image")
+[ -n "$nginx_base" ] && nginx_args+=(--build-arg "NGINX_IMAGE=$nginx_base")
 
 # ---------------------------------------------------------------------------
 # 3. Imágenes
@@ -148,7 +172,16 @@ if [ "$BUILD_MODE" = "never" ]; then
   log "Usando las imágenes locales $VERSION."
 else
   log "Construyendo imágenes $VERSION desde HEAD ($GIT_COMMIT) ..."
-  "${COMPOSE[@]}" --env-file "$ENV_FILE" build
+  docker build -f Dockerfile \
+    "${app_args[@]}" \
+    --label org.opencontainers.image.version="$VERSION" \
+    --label org.opencontainers.image.revision="$GIT_SHA" \
+    -t "$APP_IMAGE" .
+  docker build -f docker/nginx/Dockerfile \
+    "${nginx_args[@]}" \
+    --label org.opencontainers.image.version="$VERSION" \
+    --label org.opencontainers.image.revision="$GIT_SHA" \
+    -t "$NGINX_IMAGE" docker/nginx
 fi
 
 tag_release() {

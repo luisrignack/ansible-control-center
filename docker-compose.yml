@@ -25,6 +25,9 @@ services:
       ACC_DATA_DIR: /data
       ACC_SECRETS_DIR: /secrets
       ACC_LOG_DIR: /logs
+      # Commit que muestra «Acerca de»; se inyecta en ejecución para no meterlo
+      # como build arg, que invalidaría la caché de apt/apk.
+      ACC_BUILD_COMMIT: "${APP_COMMIT:-}"
       # En producción exige allowlist, clave de sesión y verificación SSH.
       ACC_ENV: "${ACC_ENV:-production}"
       # Rol del proceso: con ACC_ROLE=web el scheduler se ejecuta aparte con

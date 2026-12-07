@@ -95,16 +95,48 @@ have_images() {
     && docker image inspect "$NGINX_IMAGE" >/dev/null 2>&1
 }
 
-# Los argumentos de build alimentan las labels OCI de las imágenes. Compose
-# también usa ACC_IMAGE_TAG para etiquetar directamente la versión exacta.
-export APP_VERSION="$VERSION"
+# Compose usa ACC_IMAGE_TAG para etiquetar directamente la versión exacta y
+# recibe el commit en ejecución para la página Acerca de.
 export APP_COMMIT="$GIT_COMMIT"
 export ACC_IMAGE_TAG="$VERSION"
+
+env_value() {
+  grep -m1 "^$1=" .env.docker 2>/dev/null | cut -d= -f2- || true
+}
+
+# La versión y el commit se aplican como labels OCI, nunca como build args:
+# un build arg cambia el entorno de la capa de apt/apk y obliga a descargar
+# paquetes, lo que impide empaquetar sin Internet.
+app_args=()
+nginx_args=()
+for key in APT_MIRROR PIP_INDEX_URL PIP_TRUSTED_HOST; do
+  value="$(env_value "$key")"
+  [ -n "$value" ] && app_args+=(--build-arg "$key=$value")
+done
+python_image="$(env_value PYTHON_IMAGE)"
+nginx_base="$(env_value NGINX_IMAGE)"
+[ -n "$python_image" ] && app_args+=(--build-arg "PYTHON_IMAGE=$python_image")
+[ -n "$nginx_base" ] && nginx_args+=(--build-arg "NGINX_IMAGE=$nginx_base")
+
+build_images() {
+  local pull_args=("$@")
+  docker build -f Dockerfile "${pull_args[@]}" "${app_args[@]}" \
+    --label org.opencontainers.image.version="$VERSION" \
+    --label org.opencontainers.image.revision="$GIT_SHA" \
+    -t "$APP_IMAGE" .
+  docker build -f docker/nginx/Dockerfile "${pull_args[@]}" "${nginx_args[@]}" \
+    --label org.opencontainers.image.version="$VERSION" \
+    --label org.opencontainers.image.revision="$GIT_SHA" \
+    -t "$NGINX_IMAGE" docker/nginx
+}
+
+GIT_SHA="$(git rev-parse HEAD 2>/dev/null || printf '')"
+[ -n "$GIT_SHA" ] || GIT_SHA="$GIT_COMMIT"
 
 case "$BUILD_MODE" in
   force)
     log "Construyendo imágenes $VERSION con --pull ..."
-    "${COMPOSE[@]}" "${ENV_FILE_ARGS[@]}" build --pull
+    build_images --pull
     ;;
   never)
     if ! have_images; then
@@ -121,7 +153,7 @@ case "$BUILD_MODE" in
     ;;
   auto)
     log "Construyendo imágenes $VERSION desde HEAD ($GIT_COMMIT) ..."
-    "${COMPOSE[@]}" "${ENV_FILE_ARGS[@]}" build
+    build_images
     ;;
 esac
 
