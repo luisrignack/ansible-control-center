@@ -185,7 +185,7 @@ flask --app app scheduler [--once]
 | `ansible_environment()` | Entorno de Ansible sin secretos |
 | `run_ansible_playbook(host, user, action, value, password, playbook_path, timeout, line_callback)` | Ruta legacy; ejecuta el playbook de cambio |
 | `inspect_host(host, user, password, timeout, line_callback)` | Ejecuta `estado_hora.yml`; devuelve `state` |
-| `apply_host(host, user, action, value, password, time_mode, ntp_policy, ntp_servers, sync_rtc, force, tolerance, timeout, line_callback)` | Aplica y verifica; devuelve `before_state`, `after_state`, `changed`, `verified`, `warnings`, `deviation` |
+| `apply_host(host, user, action, value, password, time_mode, ntp_policy, ntp_servers, sync_rtc, force, tolerance, timeout, line_callback, become_passwords)` | Aplica y verifica; devuelve `before_state`, `after_state`, `changed`, `verified`, `warnings`, `deviation`. `become_passwords` son candidatas de contraseña de `sudo` si difieren de la de SSH |
 | `run_playbook_simple(...)` | Compatibilidad |
 
 `line_callback` es opcional. Si se pasa, `_invoke_playbook` usa

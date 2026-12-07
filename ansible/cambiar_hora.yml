@@ -135,21 +135,56 @@
       changed_when: _hora_tz_cambio.rc == 0
 
     # ``timedatectl set-timezone`` escribe /etc/timezone y el symlink de
-    # /etc/localtime: ambos sobreviven al reinicio. Si por alguna deriba se
-    # pierdiera la escritura de /etc/timezone, el fallo aparece aquí.
+    # /etc/localtime: ambos sobreviven al reinicio. Pero ``timedatectl`` puede
+    # devolver ya la zona pedida mientras /etc/timezone quedó desincronizado
+    # por una escritura anterior fallida: en ese caso la tarea de cambio se
+    # omite y el fichero nunca se repara. Esta comprobación detecta esa deriva,
+    # la corrige y la reporta como aviso en lugar de abortar el playbook.
     - name: Comprobar que /etc/timezone persiste con la zona aplicada
       ansible.builtin.command: "cat /etc/timezone"
       changed_when: false
+      failed_when: false
       register: _hora_tz_persistida
-      failed_when: (_hora_tz_persistida.stdout | trim) != valor
       when:
         - accion == 'TZ'
         - _hora_tz_file.stat.exists
 
+    - name: Reparar /etc/timezone desincronizado con la zona activa
+      ansible.builtin.command:
+        argv: [timedatectl, set-timezone, "{{ valor }}"]
+      when:
+        - accion == 'TZ'
+        - _hora_tz_file.stat.exists
+        - (_hora_tz_persistida.stdout | default('') | trim) != valor
+      register: _hora_tz_reparacion
+      changed_when: _hora_tz_reparacion.rc == 0
+
+    - name: Avisar de la reparación de /etc/timezone
+      ansible.builtin.set_fact:
+        hora_advertencias: "{{ hora_advertencias + [_hora_aviso_tz] }}"
+      vars:
+        _hora_aviso_tz: >-
+          /etc/timezone no coincidía con la zona activa
+          ({{ _hora_tz_persistida.stdout | default('') | trim }}); se
+          reaplicó {{ valor }} para repararlo.
+      when: _hora_tz_reparacion is defined and _hora_tz_reparacion.changed
+
+    - name: Verificar /etc/timezone tras la reparación
+      ansible.builtin.command: "cat /etc/timezone"
+      changed_when: false
+      register: _hora_tz_final
+      failed_when: (_hora_tz_final.stdout | trim) != valor
+      when: _hora_tz_reparacion is defined and _hora_tz_reparacion.changed
+
     - name: Registrar el cambio de zona horaria
       ansible.builtin.set_fact:
-        hora_cambios: "{{ hora_cambios + ['timezone'] }}"
-      when: _hora_tz_cambio is defined and _hora_tz_cambio.changed
+        # ``timezone`` se registra una sola vez aunque el cambio y la
+        # reparación se ejecuten en el mismo host.
+        hora_cambios: "{{ hora_cambios + (['timezone'] if 'timezone' not in hora_cambios else []) }}"
+      when:
+        - accion == 'TZ'
+        - (_hora_tz_cambio is defined and _hora_tz_cambio.changed) or
+          (_hora_tz_reparacion is defined and _hora_tz_reparacion.changed)
 
     # ------------------------------------------------------------------
     # NTP

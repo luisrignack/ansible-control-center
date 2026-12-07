@@ -98,6 +98,72 @@ def test_legacy_playbook_requires_verification(monkeypatch):
         assert result["error"]
 
 
+def test_apply_host_retries_with_other_sudo_password(monkeypatch):
+    """Una contraseña de ``sudo`` distinta de la de SSH no pierde el host."""
+    monkeypatch.setattr(ansible_runner, "DRY_RUN", False)
+    seen = []
+
+    def fake_invoke(**kwargs):
+        seen.append(kwargs["become_password"])
+        if len(seen) == 1:
+            return subprocess.CompletedProcess(
+                ["ansible-playbook"],
+                2,
+                stdout="fatal: [10.0.0.5]: FAILED! => Incorrect sudo password\n",
+                stderr="",
+            )
+        return subprocess.CompletedProcess(
+            ["ansible-playbook"],
+            0,
+            stdout=(
+                "HORA_BEFORE_B64=e30=\nHORA_STATE_B64=e30=\n"
+                "HORA_CHANGED=true\nHORA_VERIFIED=true\n"
+                "HORA_ERRORS_B64=\nHORA_WARNINGS_B64=\n"
+            ),
+            stderr="",
+        )
+
+    monkeypatch.setattr(ansible_runner, "_invoke_playbook", fake_invoke)
+    result = ansible_runner.apply_host(
+        "10.0.0.5",
+        "admin",
+        "TZ",
+        "America/Havana",
+        password="clave-ssh",
+        become_passwords=["clave-ssh", "clave-sudo"],
+    )
+
+    assert result["success"] is True, result
+    assert seen == ["clave-ssh", "clave-sudo"]
+
+
+def test_apply_host_does_not_retry_on_other_errors(monkeypatch):
+    monkeypatch.setattr(ansible_runner, "DRY_RUN", False)
+    seen = []
+
+    def fake_invoke(**kwargs):
+        seen.append(kwargs["become_password"])
+        return subprocess.CompletedProcess(
+            ["ansible-playbook"],
+            2,
+            stdout="fatal: [10.0.0.5]: FAILED! => timeout connecting\n",
+            stderr="",
+        )
+
+    monkeypatch.setattr(ansible_runner, "_invoke_playbook", fake_invoke)
+    result = ansible_runner.apply_host(
+        "10.0.0.5",
+        "admin",
+        "TZ",
+        "America/Havana",
+        password="clave-ssh",
+        become_passwords=["clave-sudo"],
+    )
+
+    assert result["success"] is False
+    assert seen == ["clave-ssh"]
+
+
 def test_missing_password_fails_without_invoking_ansible(monkeypatch):
     monkeypatch.setattr(ansible_runner, "DRY_RUN", False)
 

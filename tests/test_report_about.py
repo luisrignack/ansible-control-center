@@ -523,3 +523,20 @@ def test_linux_playbook_fetches_backup_and_checks_persistence():
     persist_task = next(t for t in tasks if "/etc/timezone persiste" in t["name"])
     assert "failed_when" in persist_task
     assert persist_task["when"][-1] == "_hora_tz_file.stat.exists"
+    # La comprobación no puede fallar por sí sola: una zona ya correcta con
+    # /etc/timezone desincronizado se repara (y se avisa) antes de abortar.
+    assert persist_task["failed_when"] is False
+
+    repair_task = next(t for t in tasks if "Reparar /etc/timezone" in t["name"])
+    assert repair_task["ansible.builtin.command"]["argv"][:2] == [
+        "timedatectl",
+        "set-timezone",
+    ]
+    assert any("_hora_tz_persistida.stdout" in cond for cond in repair_task["when"])
+
+    final_task = next(
+        t for t in tasks if "Verificar /etc/timezone tras la reparación" in t["name"]
+    )
+    assert (
+        final_task["failed_when"].strip() == "(_hora_tz_final.stdout | trim) != valor"
+    )

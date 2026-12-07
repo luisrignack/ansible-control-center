@@ -470,10 +470,18 @@ Síntomas: error de ping, `Permission denied`, `sshpass` ausente, timeout.
 - Comprueba conectividad y puerto 22 desde el servidor.
 - Revisa `known_hosts` si `HOST_KEY_CHECKING=1` (primer acceso falla).
 - Confirma que la contraseña está en el vault y que la maestra es correcta.
-- Recuerda que el usuario debe poder usar `sudo`; hoy se reutiliza la misma
-  contraseña para SSH y `become`.
+- Si el host aparece como `INACCESIBLE` en la consola, el problema es de red
+  (estación apagada, fuera de rango o puerto cerrado), no de credenciales.
+- Recuerda que el usuario debe poder usar `sudo`. Se prueba primero la misma
+  contraseña que autenticó SSH y, si Ansible responde `Incorrect sudo password`
+  o `Missing sudo password`, se reintenta con el resto de candidatas del vault
+  hasta que una funcione.
 
 ### 4.3. `failure` por playbook o verificación
+
+El aviso «/etc/timezone no coincidía con la zona activa» indica que el cambio
+se omitió (la zona ya era la pedida) pero el fichero estaba desincronizado: el
+playbook lo repara reaplicando la zona y continúa; no requiere intervención.
 
 - `HORA_VERIFIED=false`: el estado final no coincide con el objetivo.
 - Comprueba `before_state`/`after_state` y el campo `error`.

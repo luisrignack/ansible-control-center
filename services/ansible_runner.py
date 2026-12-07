@@ -62,6 +62,15 @@ _BEFORE_B64_RE = re.compile(r"HORA_BEFORE_B64=([A-Za-z0-9+/=]+)")
 _STATE_JSON_RE = re.compile(r"HORA_STATE=(\{.*\})")
 _BEFORE_JSON_RE = re.compile(r"HORA_BEFORE=(\{.*\})")
 
+# Mensajes con los que Ansible/OpenSSH indican que el problema es la
+# contraseña de ``sudo``, no la de la conexión. Solo estos fallos se reintentan
+# con otra candidata como contraseña de ``sudo``.
+_SUDO_PASSWORD_MARKERS = (
+    "incorrect sudo password",
+    "missing sudo password",
+    "sudo: a password is required",
+)
+
 
 def _result(host: str, success: bool, **extra: Any) -> dict[str, Any]:
     result: dict[str, Any] = {
@@ -144,6 +153,7 @@ def _invoke_playbook(
     cancel_event: threading.Event | None = None,
     private_key: str | None = None,
     connection: str | None = None,
+    become_password: str | None = None,
 ) -> subprocess.CompletedProcess:
     """Ejecuta ``ansible-playbook`` con las credenciales en un fichero 0600.
 
@@ -154,7 +164,9 @@ def _invoke_playbook(
     path = str(playbook_path)
     payload = dict(extra_vars)
     payload["ansible_password"] = password
-    payload["ansible_become_password"] = password
+    # ``sudo`` puede exigir una contraseña distinta de la de SSH. Si no se
+    # indica otra, se mantiene el comportamiento anterior (la misma).
+    payload["ansible_become_password"] = become_password or password
     if private_key:
         # La clave se pasa por variables de conexión, no por línea de
         # comandos, para que no aparezca en ``ps`` ni en el historial.
@@ -350,6 +362,17 @@ def _missing_playbook(host: str, path: str) -> dict[str, Any]:
 
 def _playbook_error(host: str, path: str, process: subprocess.CompletedProcess) -> str:
     return process.stderr.strip() or process.stdout.strip() or "El playbook falló."
+
+
+def _sudo_password_rejected(process: subprocess.CompletedProcess) -> bool:
+    """Indica si el playbook falló por una contraseña de ``sudo`` incorrecta.
+
+    Se inspeccionan los mensajes conocidos de Ansible y OpenSSH; con un límite
+    de intentos ya agotado el mensaje suele ser ``Missing sudo password`` y con
+    una contraseña equivocada ``Incorrect sudo password``.
+    """
+    text = f"{process.stdout or ''}\n{process.stderr or ''}".lower()
+    return any(marker in text for marker in _SUDO_PASSWORD_MARKERS)
 
 
 def run_ansible_playbook(
@@ -956,6 +979,7 @@ def apply_host(
     target_epoch: int | None = None,
     cancel_event: threading.Event | None = None,
     connection: str | None = None,
+    become_passwords: list[str] | None = None,
     backup_dir: str | None = None,
     wallpaper_path: str | None = None,
     wallpaper_uri: str = "",
@@ -969,6 +993,12 @@ def apply_host(
     ``verified``, ``warnings`` y ``deviation``. La verificación se considera
     parte del éxito: un playbook que termina pero no deja el estado esperado
     se reporta como fallo.
+
+    ``become_passwords`` permite probar contraseñas de ``sudo`` distintas de
+    la que autentica la conexión SSH: se intenta primero la misma y, si Ansible
+    responde que la contraseña de ``sudo`` es incorrecta, se reintenta con cada
+    candidata hasta que una funcione. Un reintento por ``sudo`` no ha ejecutado
+    ninguna tarea con privilegios, así que es seguro.
 
     Con ``connection == "winrm"`` aplica el playbook de Windows (equivalente).
     Con ``action == "APT"`` actualiza paquetes de forma segura y puede devolver
@@ -1129,43 +1159,72 @@ def apply_host(
         os.makedirs(backup_dir, exist_ok=True)
         extra_vars["acc_backup_dir"] = backup_dir
 
-    try:
-        process = _invoke_playbook(
-            host=host,
-            user=user,
-            password=password,
-            playbook_path=path,
-            extra_vars=extra_vars,
-            timeout=timeout,
-            line_callback=line_callback,
-            cancel_event=cancel_event,
-            private_key=private_key,
-            connection=connection,
-        )
-    except FileNotFoundError:
+    # Contraseñas de ``sudo`` a probar: la que autenticó la conexión y, si es
+    # distinta, el resto de candidatas del vault. En Windows no hay ``become``.
+    sudo_passwords: list[str] = [password]
+    if connection != "winrm":
+        for candidate in become_passwords or []:
+            if candidate and candidate not in sudo_passwords:
+                sudo_passwords.append(candidate)
+
+    process: subprocess.CompletedProcess | None = None
+    for attempt, sudo_password in enumerate(sudo_passwords):
+        try:
+            process = _invoke_playbook(
+                host=host,
+                user=user,
+                password=password,
+                playbook_path=path,
+                extra_vars=extra_vars,
+                timeout=timeout,
+                line_callback=line_callback,
+                cancel_event=cancel_event,
+                private_key=private_key,
+                connection=connection,
+                become_password=sudo_password,
+            )
+        except FileNotFoundError:
+            return _result(
+                host,
+                False,
+                error="ansible-playbook no encontrado. Verifica la instalación de Ansible.",
+                playbook_path=path,
+            )
+        except JobCancelled:
+            return _result(
+                host,
+                False,
+                error="Operación cancelada por el usuario.",
+                playbook_path=path,
+            )
+        except subprocess.TimeoutExpired:
+            return _result(
+                host,
+                False,
+                error=(
+                    "Timeout al ejecutar el playbook "
+                    f"({timeout or PLAYBOOK_TIMEOUT}s)."
+                ),
+                playbook_path=path,
+            )
+        except Exception as exc:  # pragma: no cover - salvaguarda
+            logger.exception("Error aplicando el playbook en %s", host)
+            return _result(host, False, error=str(exc), playbook_path=path)
+
+        if process.returncode == 0 or not _sudo_password_rejected(process):
+            break
+        pending = len(sudo_passwords) - attempt - 1
+        if pending:
+            _emit_line(
+                line_callback,
+                "[ACC] La contraseña de sudo no coincide; se prueba otra "
+                f"candidata como contraseña de sudo ({pending} restante(s)).",
+            )
+
+    if process is None:  # pragma: no cover - la lista nunca está vacía
         return _result(
-            host,
-            False,
-            error="ansible-playbook no encontrado. Verifica la instalación de Ansible.",
-            playbook_path=path,
+            host, False, error="No se ejecutó el playbook.", playbook_path=path
         )
-    except JobCancelled:
-        return _result(
-            host,
-            False,
-            error="Operación cancelada por el usuario.",
-            playbook_path=path,
-        )
-    except subprocess.TimeoutExpired:
-        return _result(
-            host,
-            False,
-            error=f"Timeout al ejecutar el playbook ({timeout or PLAYBOOK_TIMEOUT}s).",
-            playbook_path=path,
-        )
-    except Exception as exc:  # pragma: no cover - salvaguarda
-        logger.exception("Error aplicando el playbook en %s", host)
-        return _result(host, False, error=str(exc), playbook_path=path)
 
     if is_wallpaper:
         before_state = _decode_state(process.stdout, "TAPIZ_BEFORE")

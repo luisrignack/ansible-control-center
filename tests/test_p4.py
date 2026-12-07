@@ -254,6 +254,31 @@ def test_execution_processes_all_hosts_and_retries_passwords(client, monkeypatch
     assert b"10.0.0.3" in detail.data
 
 
+def test_unreachable_host_is_distinguished_from_bad_credentials(client, monkeypatch):
+    """Un host apagado no debe parecer un fallo de credenciales ni de cambio."""
+    _login(client)
+    monkeypatch.setattr(acc_execution, "resolve_target", lambda _target: ["10.0.0.90"])
+    monkeypatch.setattr(
+        acc_execution,
+        "test_ansible_ping",
+        lambda **_kwargs: {"success": False, "error": "Connection timed out"},
+    )
+
+    task_id = _start_execution(client, "execute")
+    status = _wait_for_task(client, task_id)
+
+    batch = ExecutionBatch.get_batch(status["batch_id"], db_path=runtime.get_db_path())
+    assert batch is not None
+    assert batch.failure_count == 1
+    host = ExecutionBatch.get_host_results(
+        batch.batch_id, db_path=runtime.get_db_path()
+    )[0]
+    assert host.error.startswith("Estación inaccesible: ")
+    # La consola identifica el motivo y recuerda qué se estaba aplicando.
+    assert any("INACCESIBLE" in line for line in status["console"])
+    assert any(line.startswith("Acción TZ = ") for line in status["console"])
+
+
 def test_preview_inspects_without_applying_changes(client, monkeypatch):
     _login(client)
     db_path = runtime.get_db_path()

@@ -664,6 +664,10 @@ def _run_apply_batch(
     """
     total = len(hosts)
     console_lines: list[str] = []
+    # El resumen del lote debe decir qué se pidió: sin la acción y el valor, la
+    # consola y el log no permiten saber qué zona u hora se estaba aplicando.
+    _append_console(console_lines, tid, f"Acción {action} = {value} en {total} host(s)")
+    _append_log(log_lines, f"Acción {action}={value}")
     outcome = "completed"
     state_lock = threading.Lock()
     completed_hosts = 0
@@ -785,6 +789,7 @@ def _run_apply_batch(
                 warnings = ""
                 last_auth_error = ""
                 last_apply_error = ""
+                unreachable = False
                 attention = False
                 attention_kind = ""
                 attention_reason = ""
@@ -851,6 +856,7 @@ def _run_apply_batch(
                                 "Error de conexión; no se prueban más contraseñas",
                                 host=host,
                             )
+                            unreachable = True
                             break
                         continue
 
@@ -891,6 +897,9 @@ def _run_apply_batch(
                             cancel_event=cancel_event,
                             private_key=private_key or None,
                             connection=connection or "ssh",
+                            # ``sudo`` puede usar otra contraseña que SSH: si
+                            # falla, se reintenta con el resto de candidatas.
+                            become_passwords=candidates,
                             backup_dir=str(TIMEZONE_BACKUP_DIR / str(batch_id)),
                             wallpaper_path=wallpaper_path,
                             wallpaper_uri=wallpaper_uri,
@@ -1020,6 +1029,11 @@ def _run_apply_batch(
                     last_apply_error,
                     last_auth_error,
                 )
+                if unreachable and not success and not attention:
+                    # Una estación apagada o fuera de red no es un fallo de
+                    # credenciales: el historial y el informe PDF deben poder
+                    # distinguirlo sin interpretar el texto del error.
+                    error = f"Estación inaccesible: {last_auth_error or 'sin conexión'}"
 
                 ExecutionBatch.add_host_result(
                     batch_id=batch_id,
@@ -1063,7 +1077,9 @@ def _run_apply_batch(
                 status_word = (
                     "ATENCIÓN"
                     if result_type == "attention"
-                    else ("OK" if success else "FALLO")
+                    else (
+                        "OK" if success else ("INACCESIBLE" if unreachable else "FALLO")
+                    )
                 )
                 _append_log(
                     log_lines,
