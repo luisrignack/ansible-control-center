@@ -1,4 +1,8 @@
-FROM python:3.12-slim
+# Imagen base configurable: en redes sin salida a Docker Hub se apunta a un
+# registro interno (por ejemplo nexus.etecsa.cu:5000/library/python:3.12-slim)
+# con PYTHON_IMAGE, sin tocar el Dockerfile.
+ARG PYTHON_IMAGE=python:3.12-slim
+FROM ${PYTHON_IMAGE}
 
 ARG APP_VERSION=0.0.0
 ARG APP_COMMIT=

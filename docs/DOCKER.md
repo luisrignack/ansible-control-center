@@ -48,6 +48,23 @@ manualmente.
 > `https://host:<puerto>`: la redirección de HTTP a HTTPS no incluye el puerto
 > no estándar.
 
+### 2.1 Construir con un registro de imágenes interno
+
+En redes sin salida a Docker Hub, las imágenes base se piden a un registro
+interno sin modificar los Dockerfile:
+
+```bash
+# .env.docker
+PYTHON_IMAGE=nexus.etecsa.cu:5000/library/python:3.12-slim
+NGINX_IMAGE=nexus.etecsa.cu:5000/library/nginx:1.27-alpine
+```
+
+`docker compose --env-file .env.docker build` usa esas referencias en el
+`FROM`. Sin las variables se mantiene `python:3.12-slim` y
+`nginx:1.27-alpine`. El `apt-get` del Dockerfile sigue necesitando acceso a
+los repositorios de Debian (o `APT_MIRROR` a un proxy interno) y `pip`
+resuelve con `vendor/wheels`, `PIP_INDEX_URL` o su caché local.
+
 ### Certificado autofirmado
 
 El contenedor de Nginx genera el certificado en el primer arranque dentro de

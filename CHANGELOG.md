@@ -30,6 +30,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - `docker/actualizar-desarrollo.sh`: sube la versión (opcional), reconstruye y
   redespliega el entorno local, y verifica que la imagen y el contenedor en
   marcha declaran la versión de `VERSION`.
+- **Imagen base configurable**: `PYTHON_IMAGE` y `NGINX_IMAGE` permiten
+  construir con un registro interno (p. ej. `nexus.etecsa.cu:5000`) en redes sin
+  salida a Docker Hub, sin editar los Dockerfile.
 
 ### Documentación
 

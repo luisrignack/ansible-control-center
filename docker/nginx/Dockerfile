@@ -1,4 +1,8 @@
-FROM nginx:1.27-alpine
+# Imagen base configurable: en redes sin salida a Docker Hub se apunta a un
+# registro interno (por ejemplo nexus.etecsa.cu:5000/library/nginx:1.27-alpine)
+# con NGINX_IMAGE, sin tocar el Dockerfile.
+ARG NGINX_IMAGE=nginx:1.27-alpine
+FROM ${NGINX_IMAGE}
 
 ARG APP_VERSION=0.0.0
 ARG APP_COMMIT=
