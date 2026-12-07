@@ -32,6 +32,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   bases.
 - La inspección (`estado_tapiz.yml`) comprueba la nueva ruta de la base `acc`.
 
+### Documentación
+
+- Nueva guía [RECUPERACION_TAPIZ_DCONF](docs/RECUPERACION_TAPIZ_DCONF.md) con
+  los pasos para recuperar una estación afectada, la reparación manual por SSH,
+  la verificación y el tratamiento de bloqueos persistentes.
+
 ## [0.9.12] — 2026-12-06
 
 ### Añadido

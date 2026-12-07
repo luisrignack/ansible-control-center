@@ -10,6 +10,7 @@
 | [ARQUITECTURA](ARQUITECTURA.md) | Componentes, flujos, modelo de concurrencia y decisiones de diseño |
 | [REFERENCIA](REFERENCIA.md) | Rutas, servicios, modelos, esquema SQLite, variables y playbooks |
 | [OPERACION](OPERACION.md) | Runbook: lotes, fallos, rollback, retención y mantenimiento |
+| [RECUPERACION_TAPIZ_DCONF](RECUPERACION_TAPIZ_DCONF.md) | Recuperar una estación con el Dock, los iconos o el modo oscuro bloqueados tras aplicar el tapiz |
 | [ANSIBLE_REDES](ANSIBLE_REDES.md) | Operaciones de Ansible sobre switches, routers, firewalls y otros equipos de red: conexiones, colecciones, catálogo, ejemplos y diseño para ACC |
 | [RENDIMIENTO](RENDIMIENTO.md) | SLO, métricas de latencia por ruta y por lote, y cómo interpretarlas |
 | [ANALISIS_Y_RECOMENDACIONES](ANALISIS_Y_RECOMENDACIONES.md) | Análisis profundo por aspecto, riesgos y roadmap |

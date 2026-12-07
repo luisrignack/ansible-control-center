@@ -1072,6 +1072,7 @@ Módulos:
 - [Arquitectura y flujos](docs/ARQUITECTURA.md)
 - [Referencia técnica](docs/REFERENCIA.md)
 - [Operación y runbook](docs/OPERACION.md)
+- [Recuperar una estación tras el tapiz](docs/RECUPERACION_TAPIZ_DCONF.md)
 - [Ansible sobre equipos de red](docs/ANSIBLE_REDES.md)
 - [Rendimiento y SLO](docs/RENDIMIENTO.md)
 - [Análisis profundo y recomendaciones](docs/ANALISIS_Y_RECOMENDACIONES.md)

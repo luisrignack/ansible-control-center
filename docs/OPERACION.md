@@ -269,6 +269,10 @@ fecha/hora, estado y causa del error. No hay soporte para Windows ni para
 escritorios distintos de GNOME; en esos casos la estación se reporta como
 fallida con la causa correspondiente.
 
+Si tras aplicar el tapiz una estación aparece con el Dock, los iconos o el modo
+oscuro bloqueados, sigue la guía
+[RECUPERACION_TAPIZ_DCONF](RECUPERACION_TAPIZ_DCONF.md).
+
 ### 2.8. Actualización segura del sistema (APT)
 
 La tarjeta **Actualización del sistema** (`apt-upgrade`) aplica
