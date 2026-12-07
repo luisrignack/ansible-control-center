@@ -39,11 +39,13 @@
 
         <nav class="nav" aria-label="Secciones">
             <div class="nav-label">Operación</div>
+            {% if not ui_hide_panel %}
             <a class="nav-item {% if endpoint in ['panel', 'panel_alias'] %}is-active{% endif %}"
                href="{{ url_for('panel') }}"
                {% if endpoint in ['panel', 'panel_alias'] %}aria-current="page"{% endif %}>
                 <i class="bi bi-grid icon" aria-hidden="true"></i> Panel
             </a>
+            {% endif %}
             <a class="nav-item {% if endpoint in ['tareas', 'task_view'] %}is-active{% endif %}"
                href="{{ url_for('tareas') }}"
                {% if endpoint in ['tareas', 'task_view'] %}aria-current="page"{% endif %}>
@@ -266,9 +268,11 @@
         </div>
         <ul class="palette-list" id="paletteList">
             <li class="palette-group">Ir a</li>
+            {% if not ui_hide_panel %}
             <li class="palette-item" data-href="{{ url_for('panel') }}">
                 <i class="bi bi-grid" aria-hidden="true"></i> Panel <span class="hint">Inicio</span>
             </li>
+            {% endif %}
             <li class="palette-item" data-href="{{ url_for('tareas') }}">
                 <i class="bi bi-list-task" aria-hidden="true"></i> Tareas <span class="hint">Catálogo</span>
             </li>

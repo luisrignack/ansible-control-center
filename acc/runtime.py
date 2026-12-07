@@ -45,6 +45,7 @@ logger = logging.getLogger("acc")
 # Ajuste de interfaz (feature flag) expuesto como estado de proceso: así una
 # sola asignación controla las rutas y el contexto de las plantillas.
 UI_CONFIG_PANEL = config.UI_CONFIG_PANEL
+UI_HIDE_PANEL = config.UI_HIDE_PANEL
 
 
 _db_path_cache: str | None = None

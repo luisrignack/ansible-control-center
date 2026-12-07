@@ -20,6 +20,7 @@ from acc.security import (
     _is_safe_redirect,
     _rate_limited_response,
 )
+from acc.web.hooks import home_url
 from config import (
     LOGIN_LOCKOUT_MINUTES,
     LOGIN_LOCKOUT_THRESHOLD,
@@ -95,7 +96,7 @@ def _finish_session_login(user: User, client_ip: str, event: str, detail: str):
     login_user(user, remember=bool(request.form.get("remember")))
     next_url = request.args.get("next") or request.form.get("next")
     return redirect(
-        next_url if next_url and _is_safe_redirect(next_url) else url_for("panel")
+        next_url if next_url and _is_safe_redirect(next_url) else home_url()
     )
 
 
@@ -260,7 +261,7 @@ def _try_ldap_login(
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for("panel"))
+        return redirect(home_url())
 
     if request.method == "POST":
         client_ip = _client_ip()

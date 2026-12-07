@@ -56,11 +56,11 @@ por defecto** (634 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.16`) y los tags de Docker:
+de Git (`v0.9.17`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.16` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.17` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -508,6 +508,7 @@ una `ACC_SECRET_KEY` aleatoria.
 | `ACC_REQUEST_METRICS` | `1` | Activa la instrumentación de latencia por ruta |
 | `ACC_REQUEST_METRICS_WINDOW` | `500` | Muestras por endpoint para p50/p95 (50–10.000) |
 | `ACC_SLOW_REQUEST_MS` | `1000` | Umbral para registrar una petición lenta en el log |
+| `ACC_UI_HIDE_PANEL` | `0` | Oculta el acceso al **Panel** en el menú lateral y en el buscador; el login pasa a **Tareas**. La ruta `/panel` sigue existiendo y con `0` todo vuelve a mostrarse |
 | `ACC_UI_CONFIG_PANEL` | `1` | Permite ocultar tarjetas del catálogo y usar la pestaña **Tareas → Ocultas**. Con `0` todas las tarjetas se muestran siempre y `/modulos` desaparece |
 | `ACC_HISTORY_DAYS` | `180` | Retención del historial de lotes (días) |
 | `ACC_AUTH_EVENT_DAYS` | `365` | Retención de eventos de autenticación (días) |

@@ -78,6 +78,9 @@ services:
       # Menú Configuración con pestañas y panel de Módulos. Con 0 se recupera
       # el menú anterior sin tocar la base de datos (reversión de interfaz).
       ACC_UI_CONFIG_PANEL: "${ACC_UI_CONFIG_PANEL:-1}"
+      # Oculta el acceso al Panel en la interfaz; la ruta /panel sigue
+      # existiendo. Con 1 el menú, el buscador y el login apuntan a Tareas.
+      ACC_UI_HIDE_PANEL: "${ACC_UI_HIDE_PANEL:-0}"
       # Autenticación corporativa LDAPS (los valores reales, incluida la
       # contraseña del bind, viven en .env.docker o en un secret).
       ACC_LDAP_ENABLED: "${ACC_LDAP_ENABLED:-0}"

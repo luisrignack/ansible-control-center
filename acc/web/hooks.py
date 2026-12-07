@@ -6,7 +6,7 @@ import logging
 import secrets
 import time
 
-from flask import g, request
+from flask import g, request, url_for
 from flask_login import current_user
 
 from acc import runtime
@@ -47,6 +47,11 @@ app = RouteRegistry()
 
 
 _METRICS_SKIP_ENDPOINTS = {"static", "healthz", "progress_sse"}
+
+
+def home_url() -> str:
+    """Destino de inicio; Tareas cuando el Panel está oculto por configuración."""
+    return url_for("tareas" if runtime.UI_HIDE_PANEL else "panel")
 
 
 @app.before_request
@@ -120,6 +125,7 @@ def _security_context():
         "status_labels": STATUS_LABELS,
         "host_result_labels": HOST_RESULT_LABELS,
         "ui_config_panel": runtime.UI_CONFIG_PANEL,
+        "ui_hide_panel": runtime.UI_HIDE_PANEL,
         "pending_approvals": pending_approvals,
         "palette_tasks": palette_tasks,
     }

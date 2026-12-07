@@ -39,6 +39,7 @@ from acc.task_state import (
     _queue_snapshot,
 )
 from acc.version import __version__
+from acc.web.hooks import home_url
 from config import (
     ADMIN_PASSWORD_MIN_LENGTH,
     ENVIRONMENT,
@@ -645,7 +646,7 @@ def update_dry_run():
             if _wants_json():
                 return jsonify({"success": False, "message": message}), 400
             flash(message, "danger")
-            return redirect(url_for("panel"))
+            return redirect(home_url())
 
     if _active_task_count():
         message = (
@@ -655,7 +656,7 @@ def update_dry_run():
         if _wants_json():
             return jsonify({"success": False, "message": message}), 409
         flash(message, "warning")
-        return redirect(url_for("panel"))
+        return redirect(home_url())
 
     try:
         persist_dry_run(enabled)
@@ -666,7 +667,7 @@ def update_dry_run():
         if _wants_json():
             return jsonify({"success": False, "message": message}), 500
         flash(message, "danger")
-        return redirect(url_for("panel"))
+        return redirect(home_url())
 
     message = (
         "Modo simulación activado: no se aplicarán cambios en los equipos."
@@ -698,7 +699,7 @@ def update_dry_run():
 
     flash(message, "info")
     target = request.form.get("next", "")
-    return redirect(target if _is_safe_redirect(target) else url_for("panel"))
+    return redirect(target if _is_safe_redirect(target) else home_url())
 
 
 def register(flask_app) -> None:

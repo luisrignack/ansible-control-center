@@ -517,6 +517,11 @@ KNOWN_HOSTS_FILE = os.environ.get("ACC_KNOWN_HOSTS_FILE", "").strip()
 # mostrarse siempre: es la vía de reversión sin tocar la base de datos.
 UI_CONFIG_PANEL = _env_bool("ACC_UI_CONFIG_PANEL", True)
 
+# Oculta el acceso al Panel en la interfaz sin eliminar la ruta. Con 1 el
+# menú lateral y el buscador dejan de mostrarlo y el login pasa a Tareas; la
+# vista sigue accesible por URL y se recupera poniendo la variable a 0.
+UI_HIDE_PANEL = _env_bool("ACC_UI_HIDE_PANEL", False)
+
 # Límites de seguridad
 MAX_HOSTS = _env_int("ACC_MAX_HOSTS", 256, minimum=1, maximum=4096)
 MAX_PASSWORDS = _env_int("ACC_MAX_PASSWORDS", 200, minimum=1, maximum=1000)

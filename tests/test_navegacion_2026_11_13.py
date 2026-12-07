@@ -114,6 +114,22 @@ def test_operador_no_ve_administracion(client):
     assert client.get("/sistema").status_code == 403
 
 
+def test_panel_oculto_quita_el_acceso_y_lleva_a_tareas(client, monkeypatch):
+    monkeypatch.setattr(runtime, "UI_HIDE_PANEL", True)
+    response = _login(client)
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/tareas")
+    body = client.get("/tareas").get_data(as_text=True)
+    assert 'href="/panel"' not in body
+    assert 'data-href="/panel"' not in body
+
+
+def test_panel_oculto_mantiene_la_ruta_accesible(client, monkeypatch):
+    monkeypatch.setattr(runtime, "UI_HIDE_PANEL", True)
+    _login(client)
+    assert client.get("/").status_code == 200
+
+
 def test_programar_preselecciona_la_intencion(client):
     _login(client)
     body = client.get("/tarea/zona-todas?mode=schedule").get_data(as_text=True)

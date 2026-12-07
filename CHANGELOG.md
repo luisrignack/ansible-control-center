@@ -6,6 +6,17 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.17] — 2026-12-07
+
+### Añadido
+
+- **Opción `ACC_UI_HIDE_PANEL`**: oculta el acceso al **Panel** en el menú
+  lateral y en el buscador de comandos, y hace que el inicio de sesión (y los
+  mensajes que redirigían al Panel) lleven a **Tareas**. No elimina nada: la
+  ruta `/panel` sigue respondiendo a enlaces guardados y con `0` la interfaz
+  vuelve a mostrarla. Pensada para desarrollo; en producción queda en `0` por
+  defecto.
+
 ## [0.9.16] — 2026-12-07
 
 ### Corregido
