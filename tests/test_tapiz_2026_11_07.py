@@ -97,7 +97,6 @@ def test_tapiz_form_renders_image_upload(client):
     assert 'name="wallpaper_file"' in body
     assert 'accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"' in body
     assert 'value="WALLPAPER"' in body
-    assert "Informe" in body or "informe" in body
 
 
 def test_tapiz_form_renders_local_preview(client):

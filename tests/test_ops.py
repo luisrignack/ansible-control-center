@@ -1451,8 +1451,7 @@ def test_task_page_offers_scheduling_only_to_admin_on_schedulable_tasks(client):
     _login(client)
     for task_id in ("zona-todas", "apt-upgrade", "contrasena", "tapiz", "firewall"):
         body = client.get(f"/tarea/{task_id}").get_data(as_text=True)
-        assert "Planificar esta operación" in body
-        assert "Crear programación" in body
+        assert 'id="intentSchedule"' in body
 
     User.create_or_update(
         "operador",
@@ -1463,7 +1462,7 @@ def test_task_page_offers_scheduling_only_to_admin_on_schedulable_tasks(client):
     _post(client, "/logout")
     _login(client, "operador", "operador-clave-456")
     body = client.get("/tarea/zona-todas").get_data(as_text=True)
-    assert "Planificar esta operación" not in body
+    assert 'id="intentSchedule"' not in body
 
 
 def test_launch_scheduled_disables_invalid_stored_params(client):

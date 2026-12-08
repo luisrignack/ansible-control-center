@@ -320,13 +320,15 @@ def test_report_requires_login(client):
 
 
 # ---------------------------------------------------------------------------
-# Botón en la vista de tarea
+# Acceso al informe desde la tarjeta del catálogo
 # ---------------------------------------------------------------------------
-def test_task_view_has_download_report_button(client):
+def test_catalog_card_has_download_report_link(client):
+    """El informe se descarga desde la tarjeta, no desde la vista de la tarea."""
     _login(client)
-    response = client.get("/tarea/zona-todas")
+    response = client.get("/tareas")
     assert response.status_code == 200
-    assert "Descargar informe" in response.get_data(as_text=True)
+    body = response.get_data(as_text=True)
+    assert 'href="/tarea/zona-todas/informe.pdf"' in body
 
 
 # ---------------------------------------------------------------------------

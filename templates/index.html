@@ -74,7 +74,7 @@
     </div>
 </div>
 {% else %}
-<div class="grid grid-main">
+<div class="grid">
     <div class="card fade-in" id="config">
         <div class="card-header">
             <h2 class="card-title"><i class="bi bi-sliders" aria-hidden="true"></i> Formulario de configuración</h2>
@@ -684,64 +684,6 @@
             </form>
         </div>
     </div>
-
-    {% if current_user.has_role('admin') and selected_task.schedulable|default(true) %}
-    <aside class="card summary fade-in" aria-label="Programación de la operación">
-        <div class="summary-head">
-            <strong><i class="bi bi-calendar2-plus" aria-hidden="true"></i> Programación</strong>
-            <span class="badge bg-secondary">Opcional</span>
-        </div>
-        <div class="summary-body">
-            <div class="sum-note">
-                <strong>Ejecútalo más tarde</strong>
-                Guarda esta misma operación para que se ejecute sola, una vez o de
-                forma diaria/semanal. Se valida contra la ventana de mantenimiento
-                del grupo.
-            </div>
-        </div>
-        <div class="sum-actions">
-            <button type="button" class="btn btn-secondary" id="planificarBtn">
-                <i class="bi bi-calendar2-plus" aria-hidden="true"></i>
-                Planificar esta operación
-            </button>
-            <a class="btn btn-secondary" href="{{ url_for('programaciones') }}">
-                <i class="bi bi-list-check" aria-hidden="true"></i> Ver programaciones
-            </a>
-        </div>
-    </aside>
-    {% endif %}
-
-    <aside class="card summary fade-in" aria-label="Resumen de la operación">
-        <div class="summary-head">
-            <strong><i class="bi bi-clipboard-check" aria-hidden="true"></i> Resumen</strong>
-            <span class="badge badge-accent" id="sumRisk">Listo</span>
-        </div>
-        <div class="summary-body">
-            <div class="sum-row"><span class="k">Destinos</span><span class="v" id="sumTarget">—</span></div>
-            <div class="sum-row"><span class="k">Operación</span><span class="v" id="sumAction">—</span></div>
-            <div class="sum-row"><span class="k">Valor</span><span class="v" id="sumValue">—</span></div>
-            <div class="sum-row"><span class="k">NTP</span><span class="v" id="sumNtp">—</span></div>
-            <div class="sum-row"><span class="k">Credenciales</span><span class="v" id="sumCreds">—</span></div>
-            <div class="sum-row"><span class="k">Modo</span><span class="v" id="sumMode">—</span></div>
-        </div>
-        <div class="summary-body">
-            <div class="sum-note">
-                <strong>Vista previa primero</strong>
-                Inspecciona cada host y revisa su estado antes de aplicar el cambio.
-                Un rango CIDR o un rango inicio-fin se expande a todos sus hosts.
-            </div>
-        </div>
-        <div class="sum-actions">
-            <a class="btn btn-secondary" href="{{ url_for('task_report_pdf', task_id=selected_task.id) }}">
-                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Descargar informe
-            </a>
-            {% if 'APT' in selected_task.actions %}
-            <a class="btn btn-secondary" href="{{ url_for('task_migration_pdf', task_id=selected_task.id) }}">
-                <i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i> Informe de migración
-            </a>
-            {% endif %}
-        </div>
-    </aside>
 </div>
 {% endif %}
 

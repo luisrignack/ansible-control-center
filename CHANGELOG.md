@@ -6,6 +6,16 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.18] — 2026-12-07
+
+### Cambiado
+
+- **La tarjeta de tarea ya no muestra los recuadros laterales «Resumen» ni
+  «Programación»**: el formulario de configuración pasa a ocupar todo el
+  ancho. Programar sigue disponible en el propio formulario («Programar» →
+  «Crear programación») y los informes PDF se descargan desde las tarjetas del
+  catálogo.
+
 ## [0.9.17] — 2026-12-07
 
 ### Añadido
