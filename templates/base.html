@@ -96,26 +96,6 @@
             </a>
             {% endif %}
         </nav>
-
-        <div class="sidebar-footer">
-            <div class="health-mini">
-                <div class="health-mini-top">
-                    <strong>Salud del sistema</strong>
-                    <span>{{ 'Simulación' if dry_run else 'Operativo' }}</span>
-                </div>
-                <div class="health-dots" aria-hidden="true">
-                    <span></span><span></span><span></span><span></span>
-                    <span class="{% if dry_run %}warn{% endif %}"></span>
-                </div>
-                <span class="small">
-                    {% if dry_run %}
-                        Los cambios no se aplican a los hosts.
-                    {% else %}
-                        Ejecución real · CSRF y CSP activos.
-                    {% endif %}
-                </span>
-            </div>
-        </div>
     </aside>
 
     <div class="app-main">
@@ -137,39 +117,6 @@
                     <span>Buscar o ejecutar…</span>
                     <kbd>⌘K</kbd>
                 </button>
-                {% if current_user.has_role('admin') %}
-                <form class="mode-switch-form{% if not dry_run %} is-live{% endif %}" id="dryRunForm" method="post"
-                      action="{{ url_for('update_dry_run') }}">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="hidden" name="next" value="{{ request.full_path }}">
-                    <input type="hidden" name="dry_run_form" value="1">
-                    <label class="mode-switch" for="dryRunToggle"
-                           title="Activa o desactiva la simulación de Ansible">
-                        <span class="mode-switch-label">Simulación</span>
-                        <input class="mode-switch-input" id="dryRunToggle"
-                               name="enabled" type="checkbox" role="switch"
-                               value="1" data-csrf="{{ csrf_token() }}"
-                               aria-checked="{{ 'true' if dry_run else 'false' }}"
-                               aria-describedby="dryRunState"
-                               {% if dry_run %}checked{% endif %}>
-                        <span class="mode-switch-track" aria-hidden="true">
-                            <span class="mode-switch-thumb"></span>
-                        </span>
-                        <span class="mode-switch-state" id="dryRunState" aria-live="polite">
-                            {{ 'Activada' if dry_run else 'Desactivada' }}
-                        </span>
-                    </label>
-                </form>
-                {% else %}
-                <span class="badge {{ 'bg-warning' if dry_run else 'bg-success' }} hide-sm"
-                      title="Solo un administrador puede cambiar este modo">
-                    {% if dry_run %}
-                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Simulación
-                    {% else %}
-                    <i class="bi bi-check-circle" aria-hidden="true"></i> Ejecución real
-                    {% endif %}
-                </span>
-                {% endif %}
                 <div class="topbar-divider hide-sm" aria-hidden="true"></div>
                 <button class="icon-btn" id="themeBtn" type="button"
                         aria-label="Cambiar tema" title="Cambiar tema">

@@ -209,13 +209,16 @@ def test_form_without_marker_is_rejected(client):
     assert app_module.is_dry_run() is True
 
 
-def test_switch_visible_only_for_admins(client):
+def test_simulation_switch_and_health_widget_are_removed_from_shell(client):
     _login(client, "admin", "admin-password-123")
     admin_page = client.get("/tareas").get_data(as_text=True)
-    assert 'id="dryRunToggle"' in admin_page
-    assert 'role="switch"' in admin_page
+    assert 'id="dryRunToggle"' not in admin_page
+    assert 'id="dryRunForm"' not in admin_page
+    assert "Salud del sistema" not in admin_page
+    assert "health-mini" not in admin_page
 
     _logout(client)
     _login(client, "operator", "operator-password-123")
     operator_page = client.get("/tareas").get_data(as_text=True)
     assert 'id="dryRunToggle"' not in operator_page
+    assert "Salud del sistema" not in operator_page

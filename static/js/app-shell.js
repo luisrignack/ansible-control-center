@@ -1,7 +1,7 @@
 /*
  * Comportamiento común del shell: modales fuera del stacking context, campos
  * de contraseña maestra, confirmaciones data-confirm, tema, menú de usuario,
- * paleta de comandos, interruptor de simulación y visibilidad de contraseñas.
+ * paleta de comandos y visibilidad de contraseñas.
  *
  * Se carga como fichero estático para que la CSP basada en nonce no dependa
  * de bloques inline (auditoría A6).
@@ -303,72 +303,6 @@
         paintSelection();
     }
 
-    // Interruptor de simulación: solo se envía al servidor al cambiarlo.
-    const dryRunForm = document.getElementById('dryRunForm');
-    const dryRunToggle = document.getElementById('dryRunToggle');
-    const dryRunState = document.getElementById('dryRunState');
-
-    if (dryRunForm && dryRunToggle) {
-        let previous = dryRunToggle.checked;
-
-        function setState(enabled) {
-            dryRunToggle.setAttribute('aria-checked', enabled ? 'true' : 'false');
-            if (dryRunState) {
-                dryRunState.textContent = enabled ? 'Activada' : 'Desactivada';
-            }
-            dryRunForm.classList.toggle('is-live', !enabled);
-        }
-
-        dryRunToggle.addEventListener('change', function () {
-            if (dryRunToggle.checked === previous) return;
-            if (!dryRunToggle.checked && !window.confirm(
-                'Vas a desactivar la simulación. Las próximas operaciones se ' +
-                'aplicarán realmente sobre los equipos. ¿Continuar?'
-            )) {
-                dryRunToggle.checked = previous;
-                setState(previous);
-                return;
-            }
-            setState(dryRunToggle.checked);
-            dryRunForm.requestSubmit();
-        });
-
-        dryRunForm.addEventListener('submit', function (event) {
-            event.preventDefault();
-            const enabled = dryRunToggle.checked;
-            dryRunToggle.disabled = true;
-            fetch(dryRunForm.action, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRFToken': dryRunToggle.dataset.csrf || ''
-                },
-                body: JSON.stringify({ enabled: enabled })
-            }).then(function (response) {
-                return response.json().catch(function () { return {}; })
-                    .then(function (data) {
-                        if (!response.ok) {
-                            throw new Error(data.message ||
-                                'No se pudo cambiar el modo.');
-                        }
-                        return data;
-                    });
-            }).then(function () {
-                window.location.reload();
-            }).catch(function (error) {
-                dryRunToggle.checked = previous;
-                dryRunToggle.disabled = false;
-                setState(previous);
-                window.alert(error.message || 'No se pudo cambiar el modo.');
-            });
-        });
-    }
-})();
-
-(function () {
     // Delegación: funciona también con modales que se mueven a <body>.
     document.addEventListener('click', function (event) {
         const target = event.target instanceof Element ? event.target : null;

@@ -56,11 +56,11 @@ por defecto** (643 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.21`) y los tags de Docker:
+de Git (`v0.9.22`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.21` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.22` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -115,9 +115,9 @@ conserva una copia de `VERSION`.
   resumen y un UUID de operación evita lotes duplicados por doble clic.
 - **DRY RUN** activo por defecto (`ACC_DRY_RUN=1`), visible en el panel,
   la página de progreso, el detalle del lote y el historial, y persistido en
-  cada lote. Un administrador puede activarlo o desactivarlo desde el
-  interruptor **Simulación** de la barra superior; el cambio se guarda en
-  SQLite y sobrevive a los reinicios.
+  cada lote. Un administrador puede activarlo o desactivarlo desde
+  **Sistema → Ajustes**; el cambio se guarda en SQLite y sobrevive a los
+  reinicios.
 - **Inventario persistente**: grupos con nombre, descripción y una lista de
   IPs, rangos `inicio-fin` o CIDR. Permite ejecutar contra un grupo sin repetir
   el rango: las entradas se expanden a hosts individuales al lanzar el lote.
@@ -649,7 +649,7 @@ Estas variables las lee `gunicorn.conf.py`, no `config.py`:
 Con `ACC_DRY_RUN=1` el playbook de cambio no se ejecuta: se simula el
 resultado y el lote queda marcado como simulación. La vista previa sí
 inspecciona los hosts de verdad (solo lectura). Para ejecutar de verdad, un
-administrador desactiva el interruptor **Simulación** de la barra superior
+administrador desactiva **Modo simulación** en **Sistema → Ajustes**
 (o define `ACC_DRY_RUN=0` y reinicia el servicio si aún no hay valor guardado).
 
 ### Acciones
@@ -1063,7 +1063,7 @@ Módulos:
 - `test_cli_admin.py`: `init-admin` aplica el rol solicitado a cuentas
   existentes.
 - `test_report_about.py`: informe PDF y página de diagnóstico.
-- `test_dry_run_switch.py`: persistencia del interruptor de simulación.
+- `test_dry_run_switch.py`: persistencia del modo simulación.
 - `test_mejoras_2026_11_06_parte2.py`: validador único manual/programado,
   ownership de cancelación, retención periódica y persistencia agrupada.
 - `test_tapiz_2026_11_07.py`: firmas de imagen, almacenamiento privado,

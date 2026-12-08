@@ -6,6 +6,16 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.22] — 2026-12-08
+
+### Cambiado
+
+- **La barra superior ya no muestra el interruptor de simulación.** El modo
+  DRY RUN sigue disponible, pero se activa o desactiva desde
+  **Sistema → Ajustes**. Se elimina también el indicador de simulación de la
+  barra superior para dejar el encabezado más limpio.
+- **Eliminado el recuadro «Salud del sistema» del pie de la barra lateral.**
+
 ## [0.9.21] — 2026-12-08
 
 ### Cambiado

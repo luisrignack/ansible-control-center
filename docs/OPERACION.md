@@ -3,9 +3,9 @@
 Guía práctica para operar, diagnosticar y mantener Ansible Control Center en producción.
 Complementa [ARQUITECTURA](ARQUITECTURA.md) y [REFERENCIA](REFERENCIA.md).
 
-> **Antes de operar sobre equipos reales:** confirma que el interruptor
-> **Simulación** está desactivado (o `ACC_DRY_RUN=0` si aún no hay valor
-> guardado), que el host está en `known_hosts` y que tienes
+> **Antes de operar sobre equipos reales:** confirma que el **Modo simulación**
+> está desactivado en **Sistema → Ajustes** (o `ACC_DRY_RUN=0` si aún no hay
+> valor guardado), que el host está en `known_hosts` y que tienes
 > autorización explícita. La interfaz muestra un banner de simulación, el lote
 > guarda `dry_run` y el historial separa hosts reales de simulados. La vista
 > previa ejecuta una inspección real de solo lectura incluso en DRY RUN.
@@ -94,7 +94,7 @@ y deriva el estado global:
 
 ### 2.1. Antes de ejecutar
 
-- [ ] Interruptor **Simulación** desactivado si el cambio debe ser real.
+- [ ] **Modo simulación** desactivado en **Sistema → Ajustes** si el cambio debe ser real.
 - [ ] Hosts accesibles por SSH y presentes en `known_hosts`.
 - [ ] Usuario con `sudo`/`become` y contraseña correcta en el vault o `.txt`.
 - [ ] Objetivo dentro del rango permitido (`MAX_HOSTS`, `MIN_CIDR_PREFIX`) y,
@@ -533,8 +533,8 @@ sudo -u ansible-control-center .venv/bin/flask --app app reconcile-batches
 Con `ACC_DRY_RUN=1` el resultado del cambio se simula: no se toca el
 host. El panel y el detalle muestran el badge `DRY RUN`, el lote guarda
 `dry_run` y el historial separa los hosts simulados de los reales. El modo se
-captura al arrancar el lote, así que un cambio del interruptor no mezcla hosts
-simulados y reales dentro de la misma ejecución; además, el interruptor se
+captura al arrancar el lote, así que un cambio del modo no mezcla hosts
+simulados y reales dentro de la misma ejecución; además, el cambio se
 rechaza con 409 mientras haya tareas en cola o en ejecución. Aun así,
 **comprueba el modo antes de dar un cambio por real**: el estado `success` de
 un lote simulado no significa que la hora se haya aplicado.
