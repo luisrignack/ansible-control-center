@@ -68,6 +68,19 @@ def _pinned_host_count(pinned: str) -> int:
     return 1
 
 
+def target_host_count(value: str) -> int:
+    """Número de hosts individuales que representa una entrada del inventario.
+
+    Acepta la forma fijada de una IP, un rango ``inicio-fin`` o un CIDR. Se usa
+    solo para mostrar el tamaño del grupo; la expansión real la hace
+    :func:`resolve_target` al ejecutar.
+    """
+    text = str(value or "").strip()
+    if not text:
+        return 0
+    return _pinned_host_count(text)
+
+
 def _effective_limits(max_hosts: int | None, min_prefix: int | None) -> tuple[int, int]:
     """Completa los límites con los valores de configuración."""
     if max_hosts is None or min_prefix is None:

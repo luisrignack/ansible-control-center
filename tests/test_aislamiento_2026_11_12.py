@@ -130,7 +130,7 @@ def test_operator_manages_own_groups_and_cannot_touch_foreign_groups(client):
         {"action": "add_host", "group_id": own.id, "address": "10.0.0.9"},
         follow_redirects=True,
     )
-    assert "Host añadido al grupo" in response.get_data(as_text=True)
+    assert "añadido al grupo" in response.get_data(as_text=True)
 
     body = client.get("/inventario").get_data(as_text=True)
     assert "Grupo de operador" in body

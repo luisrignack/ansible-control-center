@@ -36,8 +36,8 @@ El procedimiento completo está en [AGENTS.md](AGENTS.md).
 Fases **P0–P4, P4.1, P4.2 y bloque de operación continua** completadas,
 junto con las correcciones de alta prioridad del
 [análisis profundo 2026-11-06](docs/ANALISIS_PROFUNDO_2026-11-06.md).
-Suite de pruebas: **640 tests en verde y 1 integración SSH opcional omitida
-por defecto** (641 recopilados). Incluye empaquetado Docker con Nginx y TLS.
+Suite de pruebas: **642 tests en verde y 1 integración SSH opcional omitida
+por defecto** (643 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 | Fase | Contenido |
 |---|---|
@@ -56,11 +56,11 @@ por defecto** (641 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.20`) y los tags de Docker:
+de Git (`v0.9.21`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.20` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.21` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -118,13 +118,14 @@ conserva una copia de `VERSION`.
   cada lote. Un administrador puede activarlo o desactivarlo desde el
   interruptor **Simulación** de la barra superior; el cambio se guarda en
   SQLite y sobrevive a los reinicios.
-- **Inventario persistente**: grupos Linux/Windows con hosts y etiquetas;
-  permite ejecutar contra un grupo sin repetir el rango. Cada grupo Linux
-  puede tener una clave privada SSH propia (se guarda en `ACC_DATA_DIR` con
-  permisos `0600`). Los grupos tienen **criticidad** (`low`/`medium`/`high`/
-  `critical`) y una **ventana de mantenimiento** en UTC (días ISO 1–7, con
-  soporte de ventana nocturna); cada host puede heredar o sobrescribir la
-  criticidad del grupo.
+- **Inventario persistente**: grupos con nombre, descripción y una lista de
+  IPs, rangos `inicio-fin` o CIDR. Permite ejecutar contra un grupo sin repetir
+  el rango: las entradas se expanden a hosts individuales al lanzar el lote.
+  Cada grupo Linux puede tener una clave privada SSH propia (se guarda en
+  `ACC_DATA_DIR` con permisos `0600`). La interfaz mantiene el inventario
+  deliberadamente simple: plataforma, criticidad y ventana de mantenimiento
+  siguen en el modelo/BD por compatibilidad, pero ya no se piden al crear el
+  grupo.
 - **Programaciones**: ejecuciones únicas, diarias o semanales contra una IP o
   un grupo del inventario. La contraseña maestra del vault se guarda cifrada
   con Fernet (`0600`) y las programaciones aplican las mismas validaciones
@@ -794,11 +795,13 @@ actualización por política (migración o espacio) y guarda en `after_state`
 
 ### Inventario y operación
 
-- `host_groups`: grupos Linux/Windows del inventario, con etiqueta, ruta de
-  clave SSH opcional, criticidad y ventana de mantenimiento (días UTC,
-  inicio, fin y nota).
-- `inventory_hosts`: hosts de cada grupo (dirección, etiqueta, alta y
-  criticidad propia opcional; vacío = hereda del grupo).
+- `host_groups`: grupos del inventario, con nombre, descripción y ruta de
+  clave SSH opcional. Conserva columnas heredadas de criticidad y ventana de
+  mantenimiento para no romper instalaciones existentes; la interfaz actual no
+  las configura.
+- `inventory_hosts`: entradas de cada grupo: una IP, un rango inclusivo
+  `inicio-fin` o un CIDR. La expansión a hosts individuales se hace al
+  ejecutar; `criticality` se conserva como dato heredado opcional.
 - `schedules`: programaciones (`run_at`, recurrencia, `params` JSON con la
   contraseña maestra cifrada, último resultado y error, y reserva
   `claimed_at`/`claimed_by` para que solo un proceso lance cada vencimiento).

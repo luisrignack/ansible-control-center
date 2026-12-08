@@ -143,17 +143,24 @@ inspección, queda como `error` y el resto continúa.
 
 ### 2.4. Criticidad y ventanas de mantenimiento
 
-Cada grupo del inventario tiene una criticidad (`low`, `medium`, `high` o
-`critical`) y, opcionalmente, una ventana en **UTC**. Los hosts pueden
-sobrescribir la criticidad del grupo; si el campo queda vacío, heredan.
+> **Interfaz simplificada.** Desde la versión 0.9.21 el formulario de
+> `/inventario` solo pide **nombre**, **descripción** y una lista de **IPs o
+> rangos**. Ya no expone plataforma, criticidad ni ventana de mantenimiento.
+> Los grupos nuevos se crean como Linux/SSH, con criticidad `medium` y sin
+> ventana. Las columnas siguen en el modelo y la base de datos para no romper
+> instalaciones que ya tuvieran grupos clasificados; si existen, la política se
+> sigue evaluando al ejecutar.
+
+El modelo conserva la criticidad (`low`, `medium`, `high` o `critical`) y,
+opcionalmente, una ventana en **UTC**. Los hosts pueden sobrescribir la
+criticidad del grupo; si el campo queda vacío, heredan.
 
 - **Ventana**: días ISO (`1`=lunes … `7`=domingo), hora de inicio y hora de
   fin. Si `inicio > fin` la ventana cruza medianoche (p. ej. `22:00–06:00`).
 - **Bloqueo**: solo los hosts `critical` bloquean una ejecución real fuera de
   la ventana. Los hosts `high` generan aviso; `low`/`medium` no bloquean.
 - **Sin ventana**: un grupo `critical` sin ventana avisa pero no bloquea, para
-  no romper despliegues existentes. Configura la ventana antes de clasificar
-  hosts como críticos en producción.
+  no romper despliegues existentes.
 - **Vista previa y DRY RUN**: nunca se bloquean; permiten comprobar el estado
   sin modificar nada.
 - **Excepción**: solo un administrador puede autorizarla, con un motivo de al
@@ -164,9 +171,8 @@ sobrescribir la criticidad del grupo; si el campo queda vacío, heredan.
   ventana, se posponen hasta la próxima apertura conservando la programación
   activa y dejando el motivo en `last_error`.
 
-La política se configura desde `/inventario` (tarjeta de cada grupo y selector
-por host). El formulario de ejecución muestra la criticidad y la ventana del
-grupo seleccionado antes de enviar.
+El formulario de ejecución sigue mostrando la criticidad y la ventana del
+grupo seleccionado antes de enviar, si el grupo las tuviera configuradas.
 
 Cada tarjeta del inventario incluye **Programaciones**, que abre el listado
 filtrado por ese grupo. La vista `/programaciones` muestra únicamente las

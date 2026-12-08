@@ -159,6 +159,34 @@ def test_group_add_host_via_web(client):
     assert "añadido al grupo" in response.get_data(as_text=True)
 
 
+def test_inventory_accepts_ip_range_and_cidr(client):
+    _login(client)
+    db_path = runtime.get_db_path()
+    group = HostGroup.create("Rangos", db_path=db_path)
+
+    host, error = InventoryHost.add(group.id, "10.42.0.10-10.42.0.12", db_path=db_path)
+    assert error is None
+    assert host.address == "10.42.0.10-10.42.0.12"
+
+    cidr, error = InventoryHost.add(group.id, "10.42.1.0/30", db_path=db_path)
+    assert error is None
+    assert cidr.address == "10.42.1.0/30"
+
+    inverted, error = InventoryHost.add(
+        group.id, "10.42.0.20-10.42.0.10", db_path=db_path
+    )
+    assert inverted is None
+    assert error
+
+    invalid, error = InventoryHost.add(group.id, "10.42.0.300", db_path=db_path)
+    assert invalid is None
+    assert error
+
+    hostname, error = InventoryHost.add(group.id, "servidor.local", db_path=db_path)
+    assert hostname is None
+    assert error
+
+
 def test_inventory_post_requires_admin(client):
     _login(client, "admin", "admin-password-123")
     groups = HostGroup.all(db_path=runtime.get_db_path())
@@ -217,6 +245,48 @@ def test_execution_with_inventory_group(operator_client, monkeypatch):
     # El lote aunque hosts cambien no rompe: los hosts se leen en caliente.
     results = ExecutionBatch.get_host_results(batch.batch_id, db_path=db_path)
     assert len(results) == 2
+
+
+def test_execution_with_inventory_range_expands_hosts(operator_client, monkeypatch):
+    client = operator_client
+    _login(client)
+    db_path = runtime.get_db_path()
+    group = HostGroup.create("Rango", db_path=db_path)
+    InventoryHost.add(group.id, "10.42.0.20-10.42.0.22", db_path=db_path)
+
+    seen_hosts = []
+    monkeypatch.setattr(
+        acc_execution,
+        "test_ansible_ping",
+        lambda **kwargs: {"success": True, "error": ""},
+    )
+
+    def fake_apply(host, password=None, **kwargs):
+        seen_hosts.append(host)
+        return _ok(host, password)
+
+    monkeypatch.setattr(acc_execution, "apply_host", fake_apply)
+
+    response = _post(
+        client,
+        "/tareas",
+        data={
+            "target_mode": "group",
+            "target_group": group.id,
+            "admin_user": "root",
+            "password_origin": "temporal",
+            "action": "TZ",
+            "value": "UTC",
+            "mode": "execute",
+            "password_file": (__import__("io").BytesIO(b"clave\n"), "p.txt"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 302, response.data
+    task_id = response.headers["Location"].rstrip("/").split("/")[-1]
+    status = _wait_for_task(client, task_id)
+    assert status["overall_result"] == "success", status
+    assert sorted(seen_hosts) == ["10.42.0.20", "10.42.0.21", "10.42.0.22"]
 
 
 def test_execution_with_empty_inventory_group_fails(operator_client, client):
@@ -1477,17 +1547,24 @@ def test_schedule_edit_requires_admin(client):
     assert response.status_code == 403
 
 
-def test_inventory_shows_window_help_and_schedule_shortcut(client):
+def test_inventory_is_simplified_and_supports_ip_ranges(client):
     db_path = runtime.get_db_path()
     group = HostGroup.create("Oficina", db_path=db_path)
+    InventoryHost.add(group.id, "10.0.0.10-10.0.0.12", db_path=db_path)
     _login(client)
 
     body = client.get("/inventario").get_data(as_text=True)
 
-    assert "Política de mantenimiento" in body
-    assert "Días permitidos (UTC)" in body
-    assert "Inicio (UTC)" in body
-    assert "Fin (UTC)" in body
+    # La interfaz ya no expone plataforma, criticidad ni ventana.
+    assert "Plataforma" not in body
+    assert "Criticidad" not in body
+    assert "Política de mantenimiento" not in body
+    assert "Días permitidos (UTC)" not in body
+    assert "data-ip-target" in body
+    assert "IP o rango" in body
+    # Cada entrada añadida conserva su icono de borrado.
+    assert "10.0.0.10-10.0.0.12" in body
+    assert 'aria-label="Quitar host 10.0.0.10-10.0.0.12"' in body
     assert f"/programaciones?group={group.id}" in body
     assert "0 programación(es)" in body
 

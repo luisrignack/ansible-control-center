@@ -6,6 +6,21 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.21] — 2026-12-08
+
+### Cambiado
+
+- **Inventario más simple: nombre, descripción e IPs o rangos.** El alta de
+  grupos ya no solicita plataforma, criticidad ni ventana de mantenimiento.
+  Cada grupo muestra una lista de IPs, rangos `inicio-fin` o CIDR, y cada
+  entrada conserva su icono de borrado.
+- **El campo de dirección usa una máscara y validación en el navegador.** Solo
+  admite dígitos, puntos, guiones y barras; al enviar valida una IPv4, un rango
+  inclusivo o un CIDR. El servidor vuelve a validar con `pin_target`.
+- **Los rangos del inventario se expanden al ejecutar.** Un lote contra un
+  grupo convierte cada entrada en hosts individuales, con el límite global de
+  `ACC_MAX_HOSTS` y las comprobaciones de allowlist de siempre.
+
 ## [0.9.20] — 2026-12-07
 
 ### Cambiado

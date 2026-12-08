@@ -477,15 +477,15 @@ class InventoryHost:
         db_path: str | None = None,
         criticality: str = "",
     ) -> tuple[InventoryHost | None, str | None]:
-        """Añade un host validando su formato IPv4.
+        """Añade una IP, un rango inclusivo o un CIDR al grupo.
 
-        Devuelve ``(host, error)``. La validación de formato es la misma que
-        espera el objetivo manual: IPv4 literal; la comprobación de allowlist
-        se hace al ejecutar, con la allowlist del momento.
+        Devuelve ``(host, error)``. Se guarda la forma ya fijada por
+        :func:`pin_target` (una IP literal, ``inicio-fin`` o ``red/prefijo``)
+        y la expansión a hosts individuales se hace al ejecutar el lote. La
+        allowlist y los rangos prohibidos se comprueban aquí y de nuevo en la
+        ejecución, con la configuración vigente en cada momento.
         """
-        import ipaddress as _ip
-
-        from services.host_resolver import pin_target
+        from services.host_resolver import pin_target, validate_ip_format
 
         if db_path is None:
             db_path = _default_db_path()
@@ -493,15 +493,12 @@ class InventoryHost:
         if group is None:
             return None, "El grupo no existe."
         address = (address or "").strip()
-        try:
-            import ipaddress as _ipaddr
-
-            _ipaddr.IPv4Address(address)
-        except ValueError:
-            return None, f"Dirección inválida: {address or '(vacía)'}"
-        pinned, error = pin_target(address, max_hosts=1)
+        # Solo IPv4: el inventario y Ansible para Windows/Linux usan IPv4.
+        if not validate_ip_format(address) or ":" in address:
+            return None, f"IP o rango inválido: {address or '(vacío)'}"
+        pinned, error = pin_target(address)
         if error or not pinned:
-            return None, error or f"Dirección inválida: {address}"
+            return None, error or f"IP o rango inválido: {address}"
         try:
             criticality = normalize_criticality_override(criticality)
         except ValueError as exc:
@@ -516,7 +513,7 @@ class InventoryHost:
                     """,
                     (
                         int(group_id),
-                        str(_ip.ip_address(pinned)),
+                        pinned,
                         (label or "").strip()[:80],
                         _now(),
                         criticality,

@@ -1197,11 +1197,21 @@ def _resolve_batch_targets(
         ]
     hosts: list[str] = []
     for address in candidates:
-        pinned, error = pin_target(address)
-        if error or not pinned:
-            notes.append(f"Descartado {address}: " + (error or "dirección inválida"))
+        remaining = MAX_HOSTS - len(hosts)
+        if remaining <= 0:
+            notes.append(
+                f"Se alcanzó el máximo de {MAX_HOSTS} hosts; "
+                "se ignoran las entradas restantes."
+            )
+            break
+        expanded = resolve_target(address, max_hosts=remaining)
+        if not expanded:
+            _pinned, error = pin_target(address, max_hosts=remaining)
+            notes.append(f"Descartado {address}: " + (error or "IP o rango inválido"))
             continue
-        hosts.append(pinned)
+        for final_address in expanded:
+            if final_address not in hosts:
+                hosts.append(final_address)
     if group.ssh_key_path:
         if os.path.exists(group.ssh_key_path):
             private_key = group.ssh_key_path
