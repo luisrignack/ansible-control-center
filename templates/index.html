@@ -88,7 +88,7 @@
                 <input type="hidden" name="task" value="{{ selected_task.id }}">
                 <div class="row g-3">
                     <!-- Momento de ejecución: ahora o programado -->
-                    {% if current_user.has_role('admin') and selected_task.schedulable|default(true) %}
+                    {% if current_user.has_role('admin') and task_schedulable(selected_task) %}
                     <div class="col-12">
                         <label class="form-label fw-medium d-block">
                             <i class="bi bi-clock-history me-2"></i> ¿Cuándo ejecutar?
@@ -112,7 +112,7 @@
                     </div>
                     {% endif %}
 
-                    {% if current_user.has_role('admin') and selected_task.schedulable|default(true) %}
+                    {% if current_user.has_role('admin') and task_schedulable(selected_task) %}
                     <div class="col-12 d-none" id="scheduleFields">
                         <div class="row g-3 border rounded-3 p-3 mx-0">
                             <div class="col-md-4">

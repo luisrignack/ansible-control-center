@@ -483,6 +483,13 @@ APPROVAL_TTL_MINUTES = _env_int(
     "ACC_APPROVAL_TTL_MINUTES", 1440, minimum=1, maximum=10080
 )
 
+# Programaciones de tareas destructivas. Por defecto se rechazan: la doble
+# aprobación de la ejecución manual no existe en un disparo desatendido, así
+# que una tarea destructiva (p. ej. el cambio de contraseña) no debe quedar
+# programada sin un control humano externo. Actívalo solo si ese control
+# existe y está documentado.
+ALLOW_DESTRUCTIVE_SCHEDULES = _env_bool("ACC_ALLOW_DESTRUCTIVE_SCHEDULES", False)
+
 # ---------------------------------------------------------------------------
 # Parámetros de ejecución
 # ---------------------------------------------------------------------------

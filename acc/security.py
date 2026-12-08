@@ -41,7 +41,7 @@ def _current_owner_id() -> int:
     """Identificador estable del usuario actual para la propiedad de filas."""
     if not _authenticated():
         return 0
-    raw = str(current_user.get_id() or "")
+    raw = str(current_user.get_id() or "").split(":", 1)[0]
     return int(raw) if raw.isdigit() else 0
 
 

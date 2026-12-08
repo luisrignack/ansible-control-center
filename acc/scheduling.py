@@ -48,11 +48,16 @@ logger = logging.getLogger("acc")
 
 
 def _schedulable_tasks() -> dict[str, dict[str, Any]]:
-    """Tareas activas que admiten ejecución desatendida."""
+    """Tareas activas que admiten ejecución desatendida.
+
+    Una tarea destructiva solo entra si ``ACC_ALLOW_DESTRUCTIVE_SCHEDULES``
+    está activo; la doble aprobación manual no puede aplicarse en un disparo
+    automático.
+    """
     return {
         task["id"]: task
         for task in task_catalog.TASK_CATALOG
-        if task.get("status") == "active" and task.get("schedulable", True)
+        if task.get("status") == "active" and task_catalog.task_schedulable(task)
     }
 
 
@@ -79,6 +84,20 @@ def _validate_schedule_form(
     task_id = form.get("task_id", "").strip()
     run_at_raw = form.get("run_at", "").strip()
     recurrence = form.get("recurrence", "once").strip().lower() or "once"
+    declared_task = task_catalog.get_task(task_id)
+    if declared_task is not None and not task_catalog.task_schedulable(declared_task):
+        return (
+            None,
+            [
+                (
+                    f"La tarea '{declared_task['name']}' es destructiva y no se "
+                    "puede programar sin supervisión. Define "
+                    "ACC_ALLOW_DESTRUCTIVE_SCHEDULES=1 solo si existe un "
+                    "control externo que revise cada disparo."
+                )
+            ],
+            warnings,
+        )
     if task_id not in tasks:
         return None, ["Selecciona una tarea activa del catálogo."], warnings
     task = tasks[task_id]
@@ -485,6 +504,18 @@ def launch_scheduled(schedule, params: dict[str, Any]) -> bool:
     ejecución según la recurrencia (una vez se desactiva tras el disparo).
     """
     db_path = runtime.get_db_path()
+    scheduled_task = task_catalog.get_task(schedule["task_id"])
+    if scheduled_task is not None and not task_catalog.task_schedulable(scheduled_task):
+        Schedule.mark_run(
+            schedule["id"],
+            error=(
+                "La tarea es destructiva y las programaciones destructivas "
+                "están deshabilitadas (ACC_ALLOW_DESTRUCTIVE_SCHEDULES=0)."
+            ),
+            disable=True,
+            db_path=db_path,
+        )
+        return False
     master_password = scheduler.decrypt_secret(params.get("master_password_enc", ""))
     if not master_password:
         Schedule.mark_run(
@@ -522,7 +553,7 @@ def launch_scheduled(schedule, params: dict[str, Any]) -> bool:
     ):
         target_group = HostGroup.get(params["target_group_id"], db_path=db_path)
     validated, errors = _validate_scheduled_params(
-        task_catalog.get_task(schedule["task_id"]),
+        scheduled_task,
         params.get("admin_user", ""),
         params.get("action", "TZ"),
         params.get("value", ""),

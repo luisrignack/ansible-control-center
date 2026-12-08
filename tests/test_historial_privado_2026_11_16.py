@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 import app as app_module
+import config
 from acc import runtime
 from acc.scheduling import _schedule_owner_id
 from models import db as db_module
@@ -316,6 +317,7 @@ def test_stats_se_acotan_al_usuario(entorno):
 
 
 def test_lote_programado_hereda_dueno_de_la_programacion(entorno, monkeypatch):
+    monkeypatch.setattr(config, "ALLOW_DESTRUCTIVE_SCHEDULES", True)
     db_path = entorno["db_path"]
     alice_id = _user_id(db_path, "alice")
     schedule = Schedule.create(

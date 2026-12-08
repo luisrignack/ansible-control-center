@@ -135,7 +135,7 @@ local (una cuenta LDAPS no puede cambiar el acceso del que depende).
 | Ruta | Campos | Descripción |
 |---|---|---|
 | `/usuarios/crear` | `username`, `password`, `password_confirm`, `role`, `active` | Alta de cuenta local; el nombre no puede existir ya |
-| `/usuarios/password` | `username`, `password`, `password_confirm` | Cambia la contraseña local y limpia el bloqueo |
+| `/usuarios/password` | `username`, `password`, `password_confirm` | Cambia la contraseña local, limpia el bloqueo e incrementa `session_version` (invalida sesiones y cookies «remember» previas) |
 | `/usuarios/eliminar` | `username`, `confirm_username` | Borra una cuenta local; sus programaciones y grupos pasan al admin actual |
 | `/usuarios/rol` | `username`, `role`, `next_username` | Asigna `viewer`, `operator` o `admin` |
 | `/usuarios/estado` | `username`, `active` | Activa o desactiva sin borrar datos |

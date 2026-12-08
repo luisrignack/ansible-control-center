@@ -2,10 +2,12 @@
 
 ## 1. Visión general
 
-Ansible Control Center es una aplicación Flask que orquesta Ansible para cambiar la hora,
-la zona horaria, NTP y el RTC de equipos Ubuntu. El proceso web atiende la
-interfaz, valida formularios y lanza trabajos en hilos; Ansible se ejecuta como
-subproceso contra un host cada vez.
+Ansible Control Center es una aplicación Flask que orquesta Ansible para
+cambiar la hora, la zona horaria, NTP y el RTC de equipos Linux (Ubuntu) y
+Windows (WinRM), además de tapices, actualizaciones y otras tareas del
+catálogo. El proceso web atiende la interfaz, valida formularios y encola
+trabajos en hilos; un lote procesa varios hosts en paralelo con los límites
+`ACC_BATCH_HOST_CONCURRENCY` y `ACC_GLOBAL_HOST_CONCURRENCY`.
 
 ```
 Navegador
@@ -21,7 +23,7 @@ Flask (app.py → acc.bootstrap.create_app)
    │      ├── services/vault_manager.py
    │      ├── services/password_tester.py
    │      └── services/ansible_runner.py
-   │               └── ansible-playbook ──SSH──► Hosts Ubuntu
+   │               └── ansible-playbook ──SSH/WinRM──► Hosts Linux/Windows
    └── SQLite (usuarios, vault-hashes, lotes, resultados)
 ```
 

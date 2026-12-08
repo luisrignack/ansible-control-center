@@ -78,6 +78,7 @@ class User(UserMixin):
         failed_attempts: int = 0,
         locked_until: str | None = None,
         auth_source: str = "local",
+        session_version: int = 0,
     ):
         self.id = id
         self.username = username
@@ -91,6 +92,13 @@ class User(UserMixin):
         # ``ldaps`` (creada al primer login corporativo exitoso, sin
         # contraseña local; el rol lo asigna el admin en /usuarios).
         self.auth_source = auth_source if auth_source in ("local", "ldaps") else "local"
+        # Versión de la credencial. Se incluye en ``get_id`` para que un cambio
+        # de contraseña invalide las sesiones y cookies «remember» anteriores.
+        self.session_version = int(session_version or 0)
+
+    def get_id(self) -> str:  # Flask-Login
+        """Identificador de sesión ligado a la versión de la contraseña."""
+        return f"{self.id}:{self.session_version}"
 
     @property
     def is_active(self) -> bool:  # Flask-Login
@@ -226,6 +234,11 @@ class User(UserMixin):
                 VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT(username) DO UPDATE SET
                     password_hash = excluded.password_hash,
+                    session_version = CASE
+                        WHEN users.auth_source = 'local'
+                        THEN users.session_version + 1
+                        ELSE users.session_version
+                    END,
                     is_active = excluded.is_active,
                     failed_attempts = 0,
                     locked_until = NULL
@@ -309,7 +322,7 @@ class User(UserMixin):
 
     _SELECT = (
         "SELECT id, username, password_hash, is_active, created_at, role, "
-        "failed_attempts, locked_until, auth_source FROM users "
+        "failed_attempts, locked_until, auth_source, session_version FROM users "
     )
 
     @classmethod
@@ -393,7 +406,8 @@ class User(UserMixin):
             raise ValueError("La contraseña es obligatoria.")
         with get_connection(db_path) as conn:
             conn.execute(
-                "UPDATE users SET password_hash = ?, failed_attempts = 0, "
+                "UPDATE users SET password_hash = ?, session_version = "
+                "session_version + 1, failed_attempts = 0, "
                 "locked_until = NULL WHERE id = ?",
                 (generate_password_hash(password), user.id),
             )

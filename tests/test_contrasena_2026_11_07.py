@@ -16,7 +16,7 @@ import app as app_module
 import services.ansible_runner as runner
 from acc import execution, operations, runtime
 from models.user import User
-from services.task_catalog import get_task
+from services.task_catalog import get_task, task_schedulable
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAYBOOK = ROOT / "ansible" / "contrasena.yml"
@@ -69,7 +69,7 @@ def _login(client):
 # ---------------------------------------------------------------------------
 # Catálogo
 # ---------------------------------------------------------------------------
-def test_password_card_is_active_admin_only_and_schedulable():
+def test_password_card_is_active_admin_only_and_destructive():
     task = get_task("contrasena")
     assert task is not None
     assert task["status"] == "active"
@@ -77,8 +77,18 @@ def test_password_card_is_active_admin_only_and_schedulable():
     assert task["platforms"] == ["linux"]
     assert task["min_role"] == "admin"
     assert task["destructive"] is True
+    # Declarativamente admite programación, pero la política por defecto la
+    # bloquea: una tarea destructiva no se ejecuta desatendida sin control.
     assert task["schedulable"] is True
+    assert task_schedulable(task) is False
     assert task["playbook"] == "contrasena.yml"
+
+
+def test_password_card_can_schedule_with_explicit_flag(monkeypatch):
+    import config
+
+    monkeypatch.setattr(config, "ALLOW_DESTRUCTIVE_SCHEDULES", True)
+    assert task_schedulable(get_task("contrasena")) is True
 
 
 def test_password_schedule_requires_the_new_password():

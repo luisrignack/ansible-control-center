@@ -36,8 +36,8 @@ El procedimiento completo está en [AGENTS.md](AGENTS.md).
 Fases **P0–P4, P4.1, P4.2 y bloque de operación continua** completadas,
 junto con las correcciones de alta prioridad del
 [análisis profundo 2026-11-06](docs/ANALISIS_PROFUNDO_2026-11-06.md).
-Suite de pruebas: **635 tests en verde y 1 integración SSH opcional omitida
-por defecto** (636 recopilados). Incluye empaquetado Docker con Nginx y TLS.
+Suite de pruebas: **639 tests en verde y 1 integración SSH opcional omitida
+por defecto** (640 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 | Fase | Contenido |
 |---|---|
@@ -56,11 +56,11 @@ por defecto** (636 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.18`) y los tags de Docker:
+de Git (`v0.9.19`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.18` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.19` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -103,6 +103,9 @@ conserva una copia de `VERSION`.
 - **Sesiones acotadas**: cookie permanente de 8 h por defecto, “recordarme”
   limitado a 7 días y cookies `HttpOnly`/`SameSite=Lax` (y `Secure` con
   `ACC_COOKIE_SECURE=1`).
+- **Rotación de contraseña efectiva**: cambiar la contraseña incrementa
+  `session_version` e invalida las sesiones y cookies «remember» emitidas
+  antes, incluidas las del propio usuario.
 - **Hashes con pepper**: los hashes de contraseñas candidatas usan
   HMAC-SHA256 con un pepper persistido en `DATA_DIR`, con compatibilidad de
   lectura para hashes heredados.
@@ -182,9 +185,10 @@ conserva una copia de `VERSION`.
   vault; solo se aplica tras un cambio correcto en al menos una estación y
   nunca se duplica. La vista previa solo comprueba que el usuario exista; la
   ejecución real exige la contraseña y la doble aprobación de otro
-  administrador. La tarjeta se puede programar (con la contraseña cifrada en
-  la programación), pero el alta en el vault solo está disponible en la
-  ejecución manual o aprobada.
+  administrador. La tarjeta **no se puede programar por defecto**: una tarea
+  destructiva requiere `ACC_ALLOW_DESTRUCTIVE_SCHEDULES=1` y un control humano
+  externo que revise cada disparo; el alta en el vault solo está disponible en
+  la ejecución manual o aprobada.
 - **Firewall (Linux)**: activa o desactiva el firewall de la estación y
   permite añadir una IP o red de confianza (IPv4, IPv6 o CIDR). Detecta
   automáticamente **ufw** (Debian/Ubuntu) o **firewalld**; tras añadir una
@@ -583,6 +587,7 @@ lote, en lugar de enviar la contraseña en claro.
 |---|---|---|
 | `ACC_APPROVAL_REQUEST_TTL_HOURS` | `24` | Plazo de una solicitud pendiente de decisión |
 | `ACC_APPROVAL_TTL_MINUTES` | `1440` | Validez de una aprobación ya concedida (24 h). El compose incluido usa `30` |
+| `ACC_ALLOW_DESTRUCTIVE_SCHEDULES` | `0` | Permite programar tareas `destructive`. Con `0` se rechazan al crear/editar y el disparo desactiva las existentes; actívalo solo con un control humano externo |
 
 ### Logging
 
@@ -683,7 +688,9 @@ administrador desactiva el interruptor **Simulación** de la barra superior
   parámetros y del payload de aprobación: al ejecutar desde **Mis
   solicitudes** hay que volver a escribirlo. También queda excluido del
   historial, de la consola y de los informes.
-  La tarjeta **no admite programación**: el secreto no se persiste.
+  La tarjeta **no se puede programar por defecto**: es destructiva y el
+  secreto no se persiste; solo se habilita con
+  `ACC_ALLOW_DESTRUCTIVE_SCHEDULES=1`.
 
 ### Políticas NTP
 
@@ -809,7 +816,7 @@ actualización por política (migración o espacio) y guarda en `after_state`
 `users`, `passwords`, `executions`, `execution_summaries`. El historial
 principal es el lote; `executions` se conserva por compatibilidad.
 
-Esquema actual: `PRAGMA user_version = 15`.
+Esquema actual: `PRAGMA user_version = 22`.
 
 ---
 

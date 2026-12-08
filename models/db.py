@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 # Versión de esquema actual. Se guarda en ``PRAGMA user_version``.
-SCHEMA_VERSION = 21
+SCHEMA_VERSION = 22
 
 
 def _secure_sqlite_files(path: str) -> None:
@@ -812,6 +812,21 @@ def _migrate_v21(conn: sqlite3.Connection, backfill: bool = True) -> None:
         previous = current
 
 
+def _migrate_v22(conn: sqlite3.Connection) -> None:
+    """Añade la versión de sesión por usuario.
+
+    ``session_version`` se incluye en el identificador de Flask-Login: al
+    cambiar la contraseña se incrementa y las sesiones y cookies «remember»
+    emitidas antes dejan de validar en ``load_user``.
+    """
+    _ensure_column(
+        conn,
+        "users",
+        "session_version",
+        "session_version INTEGER NOT NULL DEFAULT 0",
+    )
+
+
 def init_schema(db_path: str) -> None:
     """Crea o migra el esquema de forma idempotente y no destructiva.
 
@@ -854,6 +869,7 @@ def init_schema(db_path: str) -> None:
         _migrate_v19(conn)
         _migrate_v20(conn, backfill=version < 20)
         _migrate_v21(conn, backfill=version < 21)
+        _migrate_v22(conn)
         # No se rebaja la versión de una base creada por una versión más nueva.
         if version < SCHEMA_VERSION:
             conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")

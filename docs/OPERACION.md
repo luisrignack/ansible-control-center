@@ -319,9 +319,12 @@ Un lote con estaciones correctas y estaciones con atención queda en estado
 
 La tarjeta **Contraseña administrativa** (`contrasena`) cambia la contraseña
 de un usuario local en estaciones Linux. Solo la puede lanzar un
-administrador. También puede programarse: en ese caso la contraseña nueva se
-guarda cifrada con la programación y solo se descifra al disparar el lote; el
-alta en el vault no está disponible al programar.
+administrador. **No se puede programar por defecto**: es destructiva y la
+doble aprobación manual no existe en un disparo desatendido. Si se habilita
+`ACC_ALLOW_DESTRUCTIVE_SCHEDULES=1` (solo con un control humano externo que
+revise cada disparo), la contraseña nueva se guarda cifrada con la
+programación y solo se descifra al disparar el lote; el alta en el vault no
+está disponible al programar.
 
 1. Abre `/tarea/contrasena`, elige la acción **Cambiar contraseña de usuario
    (PASSWORD)**.
@@ -769,7 +772,9 @@ sudo systemctl start ansible-control-center
 ```
 
 `init-db` es idempotente y aplica migraciones no destructivas. El esquema
-actual es `PRAGMA user_version = 19`.
+actual es `PRAGMA user_version = 22`. La migración v22 añade
+`users.session_version`: las sesiones y cookies «remember» emitidas antes de
+actualizar dejan de autenticar y piden volver a iniciar sesión una vez.
 
 ### 8.2. Cuentas locales
 
@@ -780,8 +785,9 @@ contraseña y rol, además de las cuentas corporativas LDAPS:
   guion, guion bajo o `@`, sin espacios. La contraseña debe tener al menos
   `ACC_ADMIN_PASSWORD_MIN_LENGTH` caracteres (12 por defecto).
 - **Cambiar contraseña**: botón «Contraseña» de la fila. Sustituye el hash,
-  limpia el bloqueo por intentos fallidos y no afecta a las sesiones ya
-  abiertas hasta que el usuario cierre sesión.
+  limpia el bloqueo por intentos fallidos e incrementa `session_version`, por
+  lo que las sesiones y cookies «remember» emitidas antes dejan de autenticar
+  y hay que volver a entrar con la contraseña nueva.
 - **Eliminar**: botón «Eliminar», escribiendo el nombre exacto para confirmar.
   Sus programaciones y grupos privados de inventario pasan a la cuenta del
   administrador que ejecuta el borrado; no se comparten con todos.

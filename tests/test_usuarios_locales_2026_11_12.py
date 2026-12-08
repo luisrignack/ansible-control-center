@@ -212,6 +212,37 @@ def test_admin_changes_local_password_and_clears_lock(client):
     assert any(event["event"] == "password_changed" for event in events)
 
 
+def test_password_change_invalidates_existing_session(client):
+    """Rotar la contraseña expulsa también la sesión que ya estaba abierta."""
+    _login_admin(client)
+    before = User.get_by_username("admin", db_path=runtime.get_db_path())
+    assert before is not None
+
+    new_password = "Nueva-Admin-2026"
+    response = _post(
+        client,
+        "/usuarios/password",
+        {
+            "username": "admin",
+            "password": new_password,
+            "password_confirm": new_password,
+        },
+    )
+    assert response.status_code == 302
+
+    refreshed = User.get_by_username("admin", db_path=runtime.get_db_path())
+    assert refreshed is not None
+    assert refreshed.session_version == before.session_version + 1
+
+    # La cookie de sesión anterior ya no autentica.
+    response = client.get("/")
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+    # La contraseña nueva sí permite volver a entrar.
+    assert _login(client, "admin", new_password).status_code == 302
+
+
 def test_ldap_password_cannot_be_changed_locally(client):
     User.create_or_update(
         "ldap.user",
@@ -321,7 +352,7 @@ def test_last_local_admin_is_protected_even_for_ldap_admin(client):
     # usuario a la sombra LDAPS con rol admin.
     _login_admin(client)
     with client.session_transaction() as sess:
-        sess["_user_id"] = str(ldap_admin.id)
+        sess["_user_id"] = ldap_admin.get_id()
         sess["_fresh"] = True
 
     response = _post(

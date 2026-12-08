@@ -128,6 +128,7 @@ def _security_context():
         "ui_hide_panel": runtime.UI_HIDE_PANEL,
         "pending_approvals": pending_approvals,
         "palette_tasks": palette_tasks,
+        "task_schedulable": task_catalog.task_schedulable,
     }
 
 

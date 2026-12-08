@@ -46,13 +46,19 @@ app = RouteRegistry()
 
 @login_manager.user_loader
 def load_user(user_id: str):
+    # ``User.get_id`` devuelve "id:versión": si la contraseña cambió, la
+    # versión del identificador deja de coincidir y la sesión (o la cookie
+    # «remember») queda invalidada.
+    raw_id, _, raw_version = str(user_id).partition(":")
     try:
-        user = User.get_by_id(int(user_id), db_path=runtime.get_db_path())
+        user = User.get_by_id(int(raw_id), db_path=runtime.get_db_path())
     except (TypeError, ValueError):
         return None
     # Una cuenta desactivada pierde el acceso de inmediato, aunque conserve la
     # cookie de sesión o la cookie "remember" de Flask-Login.
     if user is None or not user.is_active:
+        return None
+    if str(user.session_version) != raw_version:
         return None
     return user
 

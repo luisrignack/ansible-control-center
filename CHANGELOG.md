@@ -6,6 +6,31 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.19] — 2026-12-07
+
+### Seguridad
+
+- **Las programaciones de tareas destructivas quedan deshabilitadas por
+  defecto.** Una tarea marcada como `destructive` (por ejemplo, el cambio de
+  contraseña administrativa) ya no ofrece «Programar», no se puede crear ni
+  editar desde el formulario y, si existía una programación previa, el disparo
+  la desactiva en vez de ejecutarla. Se habilita de forma consciente con
+  `ACC_ALLOW_DESTRUCTIVE_SCHEDULES=1` cuando exista un control humano externo
+  que revise cada disparo. Cierra el hallazgo **M1** del informe de seguridad.
+- **Cambiar la contraseña invalida las sesiones y cookies «remember».** La
+  versión de la credencial (`session_version`, esquema v22) forma parte del
+  identificador de sesión de Flask-Login: cualquier sesión emitida antes del
+  cambio deja de autenticar. Cierra el hallazgo **M2**.
+- La preferencia de tarjetas ocultas se sigue guardando por `user.id`, no por
+  el identificador versionado.
+
+### Documentación
+
+- Sincronizados el esquema (`user_version = 22`), el número de pruebas y la
+  descripción de concurrencia y plataformas de `docs/ARQUITECTURA.md`.
+- La herramienta local de escaneo de red y sus informes se movieron fuera del
+  árbol versionado (a `respaldo/`), que ya está ignorado por Git.
+
 ## [0.9.18] — 2026-12-07
 
 ### Cambiado

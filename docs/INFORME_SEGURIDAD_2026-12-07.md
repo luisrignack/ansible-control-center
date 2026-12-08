@@ -17,11 +17,18 @@ Se identificaron **4 hallazgos de severidad media** y **4 de severidad baja**, t
 |---|---:|---|
 | Crítica | 0 | — |
 | Alta | 0 | — |
-| Media | 4 | Confirmados |
+| Media | 4 | 2 corregidos (M1/M2), 2 abiertos (M3/M4) |
 | Baja | 4 | Confirmados |
 | Informativo / falso positivo | 5 | Triageados |
 
 **Riesgo residual principal:** ausencia de MFA (ya documentada por el propio proyecto) y la posibilidad de que una cuenta `admin` comprometida con la contraseña maestra programe cambios destructivos sin una segunda aprobación.
+
+**Estado de remediación (v0.9.19, 2026-12-07):** **M1** y **M2** están
+corregidos. Las programaciones destructivas se rechazan por defecto
+(`ACC_ALLOW_DESTRUCTIVE_SCHEDULES=0`) y el cambio de contraseña invalida las
+sesiones y cookies «remember» anteriores (`session_version`, esquema v22).
+**M3** y **M4** siguen abiertos y requieren una decisión operativa sobre la
+gestión de secretos.
 
 ---
 
@@ -216,7 +223,7 @@ Se identificaron **4 hallazgos de severidad media** y **4 de severidad baja**, t
 
 ## 7. Riesgo residual
 
-1. **Sin MFA:** una contraseña comprometida, especialmente de `admin`, es suficiente para operar. La doble aprobación mitiga tareas destructivas manuales, pero no la programación (M1).
+1. **Sin MFA:** una contraseña comprometida, especialmente de `admin`, es suficiente para operar. La doble aprobación mitiga tareas destructivas manuales y, desde v0.9.19, las programaciones destructivas están deshabilitadas por defecto (M1).
 2. **Contraseña maestra del vault en memoria/proceso:** es necesaria para operar; su exposición depende de la higiene del host y del volumen de secretos (M3/M4).
 3. **Auditoría no inmutable:** la cadena detecta manipulación ordinaria, pero no resiste a un atacante con la clave de sesión (L4) ni el borrado del propio SQLite sin copias externas.
 4. **Dependencias del SO no verificadas:** la imagen puede contener CVEs no auditadas por el bloqueo de Trivy.
@@ -228,8 +235,8 @@ Se identificaron **4 hallazgos de severidad media** y **4 de severidad baja**, t
 
 | Prioridad | Acción | Hallazgo |
 |---|---|---|
-| 1 | Exigir doble aprobación (o deshabilitar) en programaciones destructivas | M1 |
-| 2 | Invalidar sesiones y cookies `remember` al cambiar contraseña | M2 |
+| 1 | Exigir doble aprobación (o deshabilitar) en programaciones destructivas | M1 ✅ v0.9.19 |
+| 2 | Invalidar sesiones y cookies `remember` al cambiar contraseña | M2 ✅ v0.9.19 |
 | 3 | Sacar la clave Fernet del volumen de secretos y rotarla | M3 |
 | 4 | Migrar secretos a `_FILE`/Docker secrets por defecto | M4 |
 | 5 | Fijar imágenes por digest y lock con hashes; SBOM en CI | L2 |
@@ -244,4 +251,7 @@ Se identificaron **4 hallazgos de severidad media** y **4 de severidad baja**, t
 
 El proyecto está en un estado de seguridad **razonablemente maduro** para una herramienta de administración interna. Los controles fundamentales (autenticación, autorización, CSRF, aislamiento de secretos, validación de configuración y ejecución sin shell) están bien implementados y documentados. Los hallazgos encontrados no permiten una explotación remota no autenticada ni una escalada directa; se concentran en el gobierno de tareas destructivas programadas, la respuesta a incidentes y rotación de credenciales, la gestión y separación de secretos y la cadena de suministro.
 
-Corregir M1–M4 y L2 elevaría el nivel de seguridad de forma significativa sin cambios arquitectónicos profundos. Las comprobaciones de vulnerabilidades de imagen/SO quedan pendientes de un entorno con acceso a la base de datos de Trivy/OSV, por lo que **no deben considerarse cubiertas**.
+Corregir M3, M4 y L2 elevaría el nivel de seguridad de forma significativa sin
+cambios arquitectónicos profundos. Las comprobaciones de vulnerabilidades de
+imagen/SO quedan pendientes de un entorno con acceso a la base de datos de
+Trivy/OSV, por lo que **no deben considerarse cubiertas**.

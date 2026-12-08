@@ -102,9 +102,7 @@ def tareas():
         quote(TASK_REQUEST_SUBJECT, safe=""),
     )
     hidden_ids = (
-        modules_panel.hidden_task_ids(
-            current_user.get_id(), db_path=runtime.get_db_path()
-        )
+        modules_panel.hidden_task_ids(current_user.id, db_path=runtime.get_db_path())
         if runtime.UI_CONFIG_PANEL
         else set()
     )
@@ -508,7 +506,7 @@ def modulo_ocultar(task_id: str):
     if task is None:
         abort(404)
     modules_panel.set_task_hidden(
-        current_user.get_id(), task_id, True, db_path=runtime.get_db_path()
+        current_user.id, task_id, True, db_path=runtime.get_db_path()
     )
     flash(f"«{task['name']}» se movió a Tareas → Ocultas.", "info")
     return redirect(url_for("tareas"))
@@ -523,7 +521,7 @@ def modulo_mostrar(task_id: str):
     if task is None:
         abort(404)
     modules_panel.set_task_hidden(
-        current_user.get_id(), task_id, False, db_path=runtime.get_db_path()
+        current_user.id, task_id, False, db_path=runtime.get_db_path()
     )
     flash(f"«{task['name']}» vuelve al catálogo.", "success")
     return redirect(url_for("tareas", tab="ocultas"))
@@ -534,7 +532,7 @@ def modulo_mostrar(task_id: str):
 def modulos_restaurar():
     if not runtime.UI_CONFIG_PANEL:
         abort(404)
-    modules_panel.restore_all(current_user.get_id(), db_path=runtime.get_db_path())
+    modules_panel.restore_all(current_user.id, db_path=runtime.get_db_path())
     flash("Todas las tareas vuelven al catálogo.", "success")
     return redirect(url_for("tareas", tab="ocultas"))
 
@@ -828,6 +826,7 @@ def api_catalogo():
         if not (current_user.is_admin or current_user.has_role(min_role)):
             continue
         item = {key: task.get(key) for key in exposed if key in task}
+        item["schedulable"] = task_catalog.task_schedulable(task)
         item["requires_approval"] = bool(task.get("destructive"))
         tasks.append(item)
     response = jsonify({"version": 1, "tasks": tasks})

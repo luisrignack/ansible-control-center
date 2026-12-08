@@ -162,7 +162,7 @@
                     <i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i> Migración
                 </a>
                 {% endif %}
-                {% if current_user.has_role('admin') and task.schedulable | default(true) %}
+                {% if current_user.has_role('admin') and task_schedulable(task) %}
                 <a class="task-tool" href="{{ url_for('task_view', task_id=task.id, mode='schedule') }}"
                    title="Programar esta tarea sin ejecutarla ahora">
                     <i class="bi bi-calendar2-plus" aria-hidden="true"></i> Programar

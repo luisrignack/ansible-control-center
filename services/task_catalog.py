@@ -12,6 +12,8 @@ Añadir una tarea nueva = añadir una entrada aquí (+ su playbook en
 import sys
 from typing import Any
 
+import config
+
 TASK_ID_ZONA_ALL = "zona-todas"
 TASK_ID_KASPERSKY = "kaspersky"
 TASK_ID_CONTRASENA = "contrasena"
@@ -94,9 +96,10 @@ TASK_CATALOG: list[dict[str, Any]] = [
         "min_role": "admin",
         "destructive": True,
         "platforms": ["linux"],
-        # La nueva contraseña se guarda cifrada junto a la programación y
-        # solo se descifra al disparar el lote. Requiere rol admin y ventana
-        # de mantenimiento, igual que el resto de programaciones.
+        # Declarativamente admite programación, pero ``task_schedulable`` la
+        # bloquea salvo ACC_ALLOW_DESTRUCTIVE_SCHEDULES=1: un disparo
+        # desatendido no tiene la doble aprobación de la ejecución manual.
+        # La nueva contraseña se guarda cifrada y solo se descifra al disparar.
         "schedulable": True,
         "actions": ["PASSWORD"],
         "chips": [
@@ -242,6 +245,20 @@ def get_task(task_id: str | None) -> dict[str, Any] | None:
     if not task_id:
         return None
     return _CATALOG_INDEX.get(task_id.strip().lower())
+
+
+def task_schedulable(task: dict[str, Any] | None) -> bool:
+    """Indica si la tarea puede programarse con la política vigente.
+
+    Las tareas destructivas requieren una habilitación explícita
+    (``ACC_ALLOW_DESTRUCTIVE_SCHEDULES=1``): la doble aprobación de una
+    ejecución manual no existe en un disparo desatendido.
+    """
+    if not task or not task.get("schedulable", True):
+        return False
+    if not task.get("destructive"):
+        return True
+    return bool(config.ALLOW_DESTRUCTIVE_SCHEDULES)
 
 
 def get_task_or_default(task_id: str | None) -> dict[str, Any]:

@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 import app as app_module
+import config
 import services.scheduler as scheduler_module
 import services.wallpaper as wallpaper_module
 from acc import execution as acc_execution
@@ -890,7 +891,9 @@ def test_schedule_from_task_form_rejects_temporary_passwords(client):
     assert Schedule.all(db_path=runtime.get_db_path()) == []
 
 
-def test_schedule_create_password_encrypts_new_secret(client):
+def test_schedule_create_password_encrypts_new_secret(client, monkeypatch):
+    # La programación de tareas destructivas exige habilitación explícita.
+    monkeypatch.setattr(config, "ALLOW_DESTRUCTIVE_SCHEDULES", True)
     _login(client)
 
     response = _post(
@@ -920,6 +923,64 @@ def test_schedule_create_password_encrypts_new_secret(client):
         scheduler_module.decrypt_secret(schedule.params["new_password_enc"])
         == "Clave-Nueva-123"
     )
+
+
+def test_schedule_create_destructive_is_rejected_by_default(client):
+    _login(client)
+
+    response = _post(
+        client,
+        "/tareas",
+        _task_schedule_payload(
+            task="contrasena",
+            schedule_name="sin-control",
+            action="PASSWORD",
+            target_user="ladmin",
+            new_password="Clave-Nueva-123",
+            new_password_confirm="Clave-Nueva-123",
+        ),
+        follow_redirects=True,
+    )
+
+    body = response.get_data(as_text=True)
+    assert "destructiva" in body
+    assert "ACC_ALLOW_DESTRUCTIVE_SCHEDULES" in body
+    assert Schedule.all(db_path=runtime.get_db_path()) == []
+
+
+def test_launch_scheduled_destructive_disabled_by_default(client, monkeypatch):
+    schedule = Schedule.create(
+        "rotación",
+        "contrasena",
+        datetime.now(UTC) + timedelta(hours=1),
+        {
+            "target": "10.42.0.50",
+            "target_mode": "manual",
+            "task_id": "contrasena",
+            "admin_user": "root",
+            "action": "PASSWORD",
+            "value": "ladmin",
+            "ntp_policy": "keep",
+            "master_password_enc": scheduler_module.encrypt_secret("clave-maestra"),
+            "new_password_enc": scheduler_module.encrypt_secret("Clave-Nueva-123"),
+        },
+        db_path=runtime.get_db_path(),
+    )
+    calls: list[dict] = []
+
+    class FakeQueue:
+        def submit(self, queue_task_id, func, /, *args, **kwargs):
+            calls.append(kwargs)
+
+    monkeypatch.setattr(runtime, "get_job_queue", lambda: FakeQueue())
+
+    launched = app_module.launch_scheduled(schedule.to_dict(), dict(schedule.params))
+
+    assert launched is False
+    assert calls == []
+    stored = Schedule.all(db_path=runtime.get_db_path())[0]
+    assert not stored.enabled
+    assert "ACC_ALLOW_DESTRUCTIVE_SCHEDULES=0" in stored.last_error
 
 
 def test_schedule_create_firewall_stores_normalized_operation(client):
@@ -997,7 +1058,8 @@ def test_schedule_create_tapiz_persists_private_image(client, monkeypatch, tmp_p
     wallpaper_module.remove_wallpaper(str(saved_path), data_dir=tmp_path)
 
 
-def test_schedule_edit_preserves_and_replaces_password_secret(client):
+def test_schedule_edit_preserves_and_replaces_password_secret(client, monkeypatch):
+    monkeypatch.setattr(config, "ALLOW_DESTRUCTIVE_SCHEDULES", True)
     db_path = runtime.get_db_path()
     old_secret = scheduler_module.encrypt_secret("Clave-Vieja-123")
     schedule = Schedule.create(
@@ -1142,6 +1204,8 @@ def test_schedule_edit_and_delete_manage_persistent_wallpaper(
 
 
 def test_launch_scheduled_password_passes_decrypted_secret(client, monkeypatch):
+    # La programación de tareas destructivas exige habilitación explícita.
+    monkeypatch.setattr(config, "ALLOW_DESTRUCTIVE_SCHEDULES", True)
     db_path = runtime.get_db_path()
     schedule = Schedule.create(
         "rotación",
@@ -1449,9 +1513,12 @@ def test_inventory_shows_window_help_and_schedule_shortcut(client):
 
 def test_task_page_offers_scheduling_only_to_admin_on_schedulable_tasks(client):
     _login(client)
-    for task_id in ("zona-todas", "apt-upgrade", "contrasena", "tapiz", "firewall"):
+    for task_id in ("zona-todas", "apt-upgrade", "tapiz", "firewall"):
         body = client.get(f"/tarea/{task_id}").get_data(as_text=True)
         assert 'id="intentSchedule"' in body
+    # Una tarea destructiva no ofrece programación por defecto.
+    body = client.get("/tarea/contrasena").get_data(as_text=True)
+    assert 'id="intentSchedule"' not in body
 
     User.create_or_update(
         "operador",
