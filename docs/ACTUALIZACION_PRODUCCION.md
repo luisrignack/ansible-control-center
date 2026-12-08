@@ -59,6 +59,47 @@ herramientas, documentación y sumas SHA-256.
 
 ---
 
+## 0.1. Ruta automatizada (recomendada)
+
+El paquete incluye `actualizar.sh`, que ejecuta los pasos 3 a 8 de esta guía
+sin intervención manual. Solo hay que copiar la carpeta a la VM y lanzarlo:
+
+```bash
+cd /ruta/al/paquete
+sudo ./actualizar.sh --check   # comprueba todo; no modifica nada
+sudo ./actualizar.sh --yes     # actualiza y verifica
+```
+
+Sin `--yes`, muestra un resumen y pide escribir `ACTUALIZAR`. Opciones útiles:
+
+```bash
+sudo ./actualizar.sh --yes --target /opt/hora-admin-0.9.23
+sudo ./actualizar.sh --yes --force   # reinstalar o bajar versión a propósito
+```
+
+Qué hace:
+
+1. Verifica arquitectura `amd64`, Docker/Compose y las sumas SHA-256 del paquete.
+2. Localiza el despliegue actual por la etiqueta de Compose y comprueba que la
+   versión nueva es mayor. Si no lo encuentra, se detiene sin tocar nada.
+3. Ejecuta `herramientas/respaldo-datos.sh` y valida el respaldo.
+4. Copia el paquete a `/opt/hora-admin-<versión>` (o al `--target` indicado) y
+   reutiliza `.env.docker`, `certs/` y `certs-ca/` del despliegue anterior.
+5. Carga las imágenes, valida Compose, recrea los contenedores y espera a que
+   `app` y `nginx` estén sanos.
+6. Comprueba `/healthz`, la versión en ejecución y ejecuta
+   `herramientas/verificar-despliegue.sh`.
+7. Si algo falla después de empezar, intenta volver a la versión anterior. No
+   borra volúmenes ni elimina el despliegue antiguo.
+
+El respaldo queda en `<directorio-anterior>/respaldo/<fecha>/` y el log en
+`/var/log/hora-admin-actualizacion-<fecha>.log`. Saca el respaldo del servidor
+por SSH y guárdalo cifrado: contiene secretos. La ruta manual de las secciones
+siguientes sigue siendo válida para diagnosticar o si prefieres controlar cada
+paso.
+
+---
+
 ## 1. Antes de empezar
 
 ### 1.1. Ventana y accesos

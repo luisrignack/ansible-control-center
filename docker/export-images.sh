@@ -248,7 +248,9 @@ CONTENIDO DE LA CARPETA
                               el código fuente y Docker Hub)
   certs/                      vacío: el certificado se genera al arrancar
   certs-ca/                   CA pública del directorio para LDAPS
-  herramientas/               respaldo, restauración y verificación
+  actualizar.sh               actualización automática desde este paquete
+  herramientas/               respaldo, restauración, verificación y
+                              actualización
   05-ACTUALIZACION-PRODUCCION.md  guía para actualizar producción sin
                               Internet a través de un salto SSH
   sha256sums.txt              para verificar la integridad del paquete
@@ -277,6 +279,14 @@ ARRANQUE EN 5 PASOS (detalles y comprobaciones: guía 02, §3)
        ./herramientas/verificar-despliegue.sh
        https://localhost  (acepta el aviso del certificado autofirmado)
        Usuario: ACC_ADMIN_USERNAME / ACC_ADMIN_PASSWORD
+
+ACTUALIZAR UNA INSTALACIÓN EXISTENTE
+   Copia esta carpeta a la VM, entra en ella y ejecuta:
+       sudo ./actualizar.sh --check   # solo comprueba; no modifica nada
+       sudo ./actualizar.sh --yes     # actualiza y verifica
+   El script localiza el despliegue actual, hace un respaldo, reutiliza
+   .env.docker y los certificados, carga las imágenes y vuelve atrás si algo
+   falla. Detalles: 05-ACTUALIZACION-PRODUCCION.md.
 
 SI VIENES DE OTRA PC CON DATOS
   En el equipo de origen, dentro del paquete antiguo:
@@ -332,10 +342,11 @@ cp -a docker/nginx/Dockerfile docker/nginx/default.conf docker/nginx/self-signed
 cp -a docker/despliegue-portable.md "$DEST/02-GUIA-COMPLETA-DESPLIEGUE.md"
 cp -a docker/CHECKLIST-PRODUCCION.md "$DEST/04-CHECKLIST-PRODUCCION.md"
 cp -a docs/ACTUALIZACION_PRODUCCION.md "$DEST/05-ACTUALIZACION-PRODUCCION.md"
+cp -a docker/herramientas/actualizar-produccion.sh "$DEST/actualizar.sh"
 cp -a docker/herramientas/respaldo-datos.sh \
       docker/herramientas/restaurar-datos.sh \
       docker/herramientas/verificar-despliegue.sh "$DEST/herramientas/"
-chmod +x "$DEST/herramientas/"*.sh
+chmod +x "$DEST/actualizar.sh" "$DEST/herramientas/"*.sh
 : > "$DEST/certs/.gitkeep"
 
 # CA pública del directorio (solo certificados, nunca claves privadas).
