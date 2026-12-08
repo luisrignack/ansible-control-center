@@ -5,6 +5,14 @@
 {% block breadcrumb %}{{ selected_task.name }}{% endblock %}
 
 {% block content %}
+{% set action_labels = {
+    'TZ': 'Zona Horaria (TZ)',
+    'TIME': 'Hora Exacta (TIME)',
+    'WALLPAPER': 'Aplicar imagen de fondo (tapiz)',
+    'APT': 'Actualización segura del sistema (APT)',
+    'PASSWORD': 'Cambiar contraseña de usuario (PASSWORD)',
+    'FIREWALL': 'Firewall: activar, desactivar o permitir IP'
+} %}
 <div class="page-head detail-head">
     <div>
         <a class="back-link" href="{{ url_for('tareas') }}">
@@ -281,44 +289,27 @@
                         </div>
                     </div>
 
-                    <!-- Acción -->
+                    <!-- Acción: solo se elige cuando la tarea admite más de una.
+                         Con una única acción se envía como campo oculto. -->
+                    {% set task_actions = selected_task.actions or ['TZ'] %}
+                    {% if task_actions | length > 1 %}
                     <div class="col-md-6">
                         <label for="action" class="form-label fw-medium">
                             <i class="bi bi-list me-2"></i> Acción
                         </label>
                         <select class="form-select" id="action" name="action">
-                            {% if 'TZ' in selected_task.actions %}
-                            <option value="TZ" {% if prefill.get('action') == 'TZ' %}selected{% endif %}>
-                                Zona Horaria (TZ)
+                            {% for code in task_actions %}
+                            <option value="{{ code }}" {% if prefill.get('action') == code %}selected{% endif %}>
+                                {{ action_labels.get(code, code) }}
                             </option>
-                            {% endif %}
-                            {% if 'TIME' in selected_task.actions %}
-                            <option value="TIME" {% if prefill.get('action') == 'TIME' %}selected{% endif %}>
-                                Hora Exacta (TIME)
-                            </option>
-                            {% endif %}
-                            {% if 'WALLPAPER' in selected_task.actions %}
-                            <option value="WALLPAPER" {% if prefill.get('action') == 'WALLPAPER' %}selected{% endif %}>
-                                Aplicar imagen de fondo (tapiz)
-                            </option>
-                            {% endif %}
-                            {% if 'APT' in selected_task.actions %}
-                            <option value="APT" {% if prefill.get('action') == 'APT' %}selected{% endif %}>
-                                Actualización segura del sistema (APT)
-                            </option>
-                            {% endif %}
-                            {% if 'PASSWORD' in selected_task.actions %}
-                            <option value="PASSWORD" {% if prefill.get('action') == 'PASSWORD' %}selected{% endif %}>
-                                Cambiar contraseña de usuario (PASSWORD)
-                            </option>
-                            {% endif %}
-                            {% if 'FIREWALL' in selected_task.actions %}
-                            <option value="FIREWALL" {% if prefill.get('action') == 'FIREWALL' %}selected{% endif %}>
-                                Firewall: activar, desactivar o permitir IP
-                            </option>
-                            {% endif %}
+                            {% endfor %}
                         </select>
                     </div>
+                    {% else %}
+                    <input type="hidden" id="action" name="action"
+                           value="{{ task_actions[0] }}"
+                           data-label="{{ action_labels.get(task_actions[0], task_actions[0]) }}">
+                    {% endif %}
 
                     {% if 'PASSWORD' in selected_task.actions %}
                     <!-- Usuario del sistema al que se cambia la contraseña -->

@@ -6,6 +6,15 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.20] — 2026-12-07
+
+### Cambiado
+
+- **El formulario de tarea ya no muestra un selector «Acción» de una sola
+  opción.** Las tareas operativas actuales admiten una única acción, así que
+  el campo pasa a enviarse como valor oculto y la confirmación sigue mostrando
+  su nombre. Si una tarea admite varias acciones, el selector se conserva.
+
 ## [0.9.19] — 2026-12-07
 
 ### Seguridad

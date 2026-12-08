@@ -80,6 +80,17 @@ def test_login_and_dashboard(client):
     )
 
 
+def test_task_detail_omits_redundant_single_action_selector(client):
+    """Con una sola acción no se muestra un selector de una única opción."""
+    _login(client)
+
+    body = client.get("/tarea/zona-todas").get_data(as_text=True)
+    assert '<select class="form-select" id="action"' not in body
+    assert '<input type="hidden" id="action" name="action"' in body
+    assert 'value="TZ"' in body
+    assert 'data-label="Zona Horaria (TZ)"' in body
+
+
 def test_task_detail_routes(client):
     _login(client)
 

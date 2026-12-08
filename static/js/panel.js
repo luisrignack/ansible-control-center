@@ -87,6 +87,14 @@ function aptThresholdText() {
     return 'umbral mínimo ' + input.value + ' GB';
 }
 
+function actionLabel(action) {
+    if (!action) return '—';
+    if (action.options && action.options.length) {
+        return action.options[action.selectedIndex].text;
+    }
+    return action.dataset.label || action.value || '—';
+}
+
 function actionDisplayValue() {
     const action = document.getElementById('action');
     if (action && action.value === 'WALLPAPER') {
@@ -590,7 +598,7 @@ function updateSummary() {
     const action = document.getElementById('action');
     const actionEl = document.getElementById('sumAction');
     if (action && actionEl) {
-        actionEl.textContent = action.options[action.selectedIndex].text;
+        actionEl.textContent = actionLabel(action);
     }
 
     const valueInput = document.getElementById('actionValue');
@@ -783,7 +791,7 @@ execForm.addEventListener('submit', (event) => {
             'todos los hosts del grupo ' + option.textContent;
         document.getElementById('confirmTarget').textContent = 'inventario:' + targetGroupSelect.value;
         document.getElementById('confirmAction').textContent =
-            document.getElementById('action').options[document.getElementById('action').selectedIndex].text;
+            actionLabel(document.getElementById('action'));
         document.getElementById('confirmValue').textContent =
             actionDisplayValue();
         const ntp = document.getElementById('ntpPolicy');
@@ -839,7 +847,7 @@ execForm.addEventListener('submit', (event) => {
     document.getElementById('confirmHosts').textContent = confirmHosts;
     document.getElementById('confirmTarget').textContent = target || '—';
     document.getElementById('confirmAction').textContent =
-        action.options[action.selectedIndex].text;
+        actionLabel(action);
     document.getElementById('confirmValue').textContent =
         actionDisplayValue();
     document.getElementById('confirmNtp').textContent = ntpText;
