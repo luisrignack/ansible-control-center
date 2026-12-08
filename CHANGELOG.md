@@ -6,6 +6,23 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.23] — 2026-12-08
+
+### Añadido
+
+- **Guía de actualización en producción sin Internet**
+  (`docs/ACTUALIZACION_PRODUCCION.md`). Cubre la preparación del paquete, la
+  transferencia por un salto SSH, la verificación de sumas, el respaldo, la
+  carga de imágenes, la actualización de contenedores y el rollback.
+- El paquete offline incluye la guía como
+  `05-ACTUALIZACION-PRODUCCION.md` y el arranque rápido la referencia.
+
+### Corregido
+
+- La guía portable y el arranque rápido ya no mencionan el interruptor de
+  simulación de la barra superior ni la edición de criticidad/ventana en el
+  inventario; reflejan los cambios de 0.9.21 y 0.9.22.
+
 ## [0.9.22] — 2026-12-08
 
 ### Cambiado

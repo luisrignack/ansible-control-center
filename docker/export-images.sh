@@ -195,7 +195,7 @@ DEST="${OUTPUT_DIR:-$ROOT_DIR/dist/$BUNDLE_NAME}"
 # operador lo dejó dentro de la carpeta, pero certs/ se vacía: el certificado
 # debe generarse en la PC de destino.
 rm -rf "$DEST/imagenes" "$DEST/docker" "$DEST/herramientas" "$DEST/certs-ca"
-rm -f "$DEST"/01-* "$DEST"/02-* "$DEST"/03-* "$DEST"/04-* \
+rm -f "$DEST"/01-* "$DEST"/02-* "$DEST"/03-* "$DEST"/04-* "$DEST"/05-* \
       "$DEST/LEEME.txt" "$DEST/DESPLIEGUE.md" \
       "$DEST/docker-compose.yml" "$DEST/Dockerfile" \
       "$DEST/.env.docker.example" "$DEST/VERSION" "$DEST/sha256sums.txt"
@@ -233,6 +233,8 @@ ORDEN DE LECTURA DE ESTE PAQUETE
   02-GUIA-COMPLETA-DESPLIEGUE.md   guía completa (configuración, TLS,
                                    SSH/WinRM, LDAPS, datos, diagnóstico)
   04-CHECKLIST-PRODUCCION.md       lista de comprobación para producción
+  05-ACTUALIZACION-PRODUCCION.md   actualizar una instalación ya desplegada
+                                   sin Internet, por un salto SSH
   imagenes/03-INFORMACION-IMAGENES.txt  arquitectura, digests y fecha
                                    de empaquetado de las imágenes
 
@@ -247,6 +249,8 @@ CONTENIDO DE LA CARPETA
   certs/                      vacío: el certificado se genera al arrancar
   certs-ca/                   CA pública del directorio para LDAPS
   herramientas/               respaldo, restauración y verificación
+  05-ACTUALIZACION-PRODUCCION.md  guía para actualizar producción sin
+                              Internet a través de un salto SSH
   sha256sums.txt              para verificar la integridad del paquete
 
 ARRANQUE EN 5 PASOS (detalles y comprobaciones: guía 02, §3)
@@ -295,9 +299,9 @@ DESPUÉS DEL ARRANQUE
   - Estaciones Windows: requieren WinRM sobre HTTPS (5986/tcp; el 5985/tcp
     con NTLM queda para un laboratorio aislado) y una cuenta de
     administrador local (guía 02, §6).
-  - Inventario: asigna criticidad y ventana de mantenimiento en UTC. Los
-    hosts «critical» se bloquean fuera de ventana; la vista previa y el
-    DRY RUN no se bloquean (guía 02, §10).
+  - Inventario: grupos con nombre, descripción y una lista de IPs, rangos
+    `inicio-fin` o CIDR. Cada entrada conserva su icono de borrar; los rangos
+    se expanden a hosts individuales al ejecutar (guía 02, §10).
   - La tarjeta «Actualización del sistema» aplica una actualización segura
     (apt-get upgrade) sin eliminar paquetes ni reiniciar, omite Ubuntu 20.04
     y derivados y avisa si la estación requiere reinicio.
@@ -308,7 +312,7 @@ DESPUÉS DEL ARRANQUE
     contraseña y rol, cambiar contraseñas o eliminar la cuenta. Las cuentas
     LDAPS se validan en el directorio y solo se activan/desactivan aquí
     (guía 02, §4).
-  - El modo Simulación cambia desde la barra superior de la interfaz.
+  - El modo Simulación se cambia en Sistema → Ajustes.
     Valida primero con DRY RUN y desactívalo después del host de prueba.
   - Vistas: /ejecuciones (lotes e historial), /solicitudes (aprobaciones),
     /credenciales, /inventario, /programaciones, /usuarios, /sistema
@@ -327,6 +331,7 @@ cp -a docker/nginx/Dockerfile docker/nginx/default.conf docker/nginx/self-signed
 # Guía completa y checklist, numeradas en el orden de lectura.
 cp -a docker/despliegue-portable.md "$DEST/02-GUIA-COMPLETA-DESPLIEGUE.md"
 cp -a docker/CHECKLIST-PRODUCCION.md "$DEST/04-CHECKLIST-PRODUCCION.md"
+cp -a docs/ACTUALIZACION_PRODUCCION.md "$DEST/05-ACTUALIZACION-PRODUCCION.md"
 cp -a docker/herramientas/respaldo-datos.sh \
       docker/herramientas/restaurar-datos.sh \
       docker/herramientas/verificar-despliegue.sh "$DEST/herramientas/"

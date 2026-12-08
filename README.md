@@ -56,11 +56,11 @@ por defecto** (643 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.22`) y los tags de Docker:
+de Git (`v0.9.23`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.22` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.23` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -1084,6 +1084,7 @@ Módulos:
 - [Índice de documentación](docs/README.md)
 - [Despliegue](DEPLOYMENT.md)
 - [Despliegue con Docker](docs/DOCKER.md)
+- [Actualización en producción sin Internet](docs/ACTUALIZACION_PRODUCCION.md)
 - [Arquitectura y flujos](docs/ARQUITECTURA.md)
 - [Referencia técnica](docs/REFERENCIA.md)
 - [Operación y runbook](docs/OPERACION.md)

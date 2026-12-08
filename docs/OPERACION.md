@@ -782,6 +782,10 @@ actual es `PRAGMA user_version = 22`. La migración v22 añade
 `users.session_version`: las sesiones y cookies «remember» emitidas antes de
 actualizar dejan de autenticar y piden volver a iniciar sesión una vez.
 
+> Si el despliegue es Docker Compose con el paquete offline, sigue
+> [ACTUALIZACION_PRODUCCION](ACTUALIZACION_PRODUCCION.md): cubre la
+> transferencia por un salto SSH, la verificación del paquete y el rollback.
+
 ### 8.2. Cuentas locales
 
 En `/usuarios` (solo `admin`) puedes crear cuentas **locales** con usuario,

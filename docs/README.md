@@ -7,6 +7,7 @@
 | [README](../README.md) | Visión general, características, configuración y uso |
 | [DEPLOYMENT](../DEPLOYMENT.md) | Instalación, producción, systemd, nginx, backups y troubleshooting |
 | [DOCKER](DOCKER.md) | Despliegue con Docker Compose, TLS autofirmado, volúmenes y backups |
+| [ACTUALIZACION_PRODUCCION](ACTUALIZACION_PRODUCCION.md) | Actualización de una instalación Docker en producción sin Internet, a través de un salto SSH |
 | [ARQUITECTURA](ARQUITECTURA.md) | Componentes, flujos, modelo de concurrencia y decisiones de diseño |
 | [REFERENCIA](REFERENCIA.md) | Rutas, servicios, modelos, esquema SQLite, variables y playbooks |
 | [OPERACION](OPERACION.md) | Runbook: lotes, fallos, rollback, retención y mantenimiento |
@@ -25,6 +26,7 @@
 
 - **Nuevo en el proyecto:** README → ARQUITECTURA → OPERACION.
 - **Despliegue:** DEPLOYMENT → REFERENCIA (variables).
+- **Actualización en producción:** ACTUALIZACION_PRODUCCION.
 - **Desarrollo:** REFERENCIA → ARQUITECTURA → tests.
 - **Revisión técnica o priorización:** ANALISIS_Y_RECOMENDACIONES,
   ANALISIS_PROFUNDO_2026-11-06 y AUDITORIA_TECNICA_2026-11-08.

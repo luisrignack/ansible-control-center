@@ -124,7 +124,7 @@ hay que aceptar una vez. `curl` necesita `-k` (o `--cacert certs/fullchain.pem`)
 | `ACC_ENV` | `production` | `production` activa las validaciones de seguridad (allowlist, clave y SSH) |
 | `ACC_ADMIN_USERNAME` | `admin` | Usuario inicial |
 | `ACC_ADMIN_PASSWORD` | — | Contraseña inicial (≥ 12 caracteres). Solo se usa si aún no hay usuarios |
-| `ACC_DRY_RUN` | `1` | Modo simulación inicial. Después se controla con el interruptor **Simulación** de la interfaz |
+| `ACC_DRY_RUN` | `1` | Modo simulación inicial. Después se controla en **Sistema → Ajustes** |
 | `ACC_HOST_KEY_CHECKING` | `1` | Verificación estricta de clave SSH |
 | `ACC_SSH_HOST_KEY_POLICY` | `strict` | `strict` exige la huella registrada; `accept-new` la registra en el primer contacto y rechaza cambios de clave |
 | `ACC_ALLOWED_NETWORKS` | — | **Obligatoria con `ACC_ENV=production`.** Allowlist de redes destino, p. ej. `10.0.0.0/8,192.168.1.0/24` |
@@ -447,7 +447,7 @@ Vistas útiles de la interfaz (según rol):
 
 | Vista | Uso |
 |---|---|
-| `/inventario` | Grupos, hosts, criticidad y ventana de mantenimiento (UTC) |
+| `/inventario` | Grupos con nombre, descripción e IPs, rangos o CIDR |
 | `/programaciones` | Ejecuciones únicas, diarias o semanales |
 | `/solicitudes` | Solicitudes propias y bandeja de aprobación (pestañas) |
 | `/credenciales` | Contraseñas candidatas y bóveda cifrada |
@@ -471,7 +471,7 @@ Vistas útiles de la interfaz (según rol):
 | Progreso SSE se corta | Proxy/timeout intermedio | El timeout de Nginx es 360 s |
 | Lote queda `running` | Proceso reiniciado | Se marca `error` al arrancar; usa `reconcile-batches` |
 | NTP revierte el cambio | Política `keep` con NTP activo | Usa `off`, `restore` o `configure` |
-| Ejecución bloqueada en un host `critical` | Fuera de la ventana de mantenimiento | Ajusta la ventana en `/inventario` o autoriza una excepción con motivo (solo admin) |
+| Ejecución bloqueada en un host `critical` | Grupo heredado con criticidad y ventana configuradas antes de 0.9.21 | Autoriza una excepción con motivo (solo admin); la interfaz actual ya no edita la política |
 | WinRM no conecta | Puerto, transporte o certificado | Revisa 5986/TLS por defecto, `ACC_WINRM_TRANSPORT` y `ACC_WINRM_SERVER_CERT_VALIDATION`; 5985 exige `ACC_WINRM_ALLOW_INSECURE=1` |
 | «Actualización del sistema» omite el host | Ubuntu 20.04, Linux Mint 20, Linux Lite 5 o MX 19 | Requieren migración de distribución; usa una versión soportada |
 | La actualización avisa de reinicio | Kernel o librerías del sistema actualizadas | Programa el reinicio en la ventana de mantenimiento; la tarjeta no reinicia |
@@ -485,8 +485,8 @@ Vistas útiles de la interfaz (según rol):
 - `ACC_COOKIE_SECURE=1` y `ACC_TRUST_PROXY=1` ya vienen fijados en
   el compose: no los cambies detrás de este Nginx.
 - Mantén `ACC_DRY_RUN=1` hasta validar el flujo en laboratorio. Después, un
-  administrador puede cambiar el modo desde el interruptor **Simulación**; el
-  estado se guarda en SQLite y sobrevive a los reinicios.
+  administrador puede cambiar el modo en **Sistema → Ajustes**; el estado se
+  guarda en SQLite y sobrevive a los reinicios.
 - El certificado autofirmado **cifra** el tráfico pero no protege frente a un
   atacante en la red: sustitúyelo por uno de una CA de confianza.
 - No copies fuera de este equipo `.env.docker`, `certs/privkey.pem` ni los
@@ -516,13 +516,15 @@ Vistas útiles de la interfaz (según rol):
   desactivar los ajustes del usuario ni activar bloqueos de otras imágenes. No
   se puede programar (la programación no transporta la imagen) y no soporta
   Windows.
-- **Criticidad y ventanas**: cada grupo del inventario tiene criticidad
-  (`low`/`medium`/`high`/`critical`) y, opcionalmente, una ventana en UTC.
-  Una ejecución real sobre hosts `critical` fuera de su ventana se bloquea y
-  se audita como `safety_blocked`. La vista previa y el DRY RUN nunca se
-  bloquean. Un administrador puede autorizar una excepción con motivo
-  (mínimo 10 caracteres), auditada como `safety_override`; las programaciones
-  no admiten excepciones y se posponen hasta la próxima apertura.
+- **Criticidad y ventanas (heredado)**: la interfaz actual solo pide nombre,
+  descripción e IPs/rangos. Las columnas de criticidad y ventana siguen en el
+  modelo y la base de datos para no romper grupos creados antes de 0.9.21.
+  Si un grupo heredado es `critical` y tiene ventana, una ejecución real fuera
+  de ella se bloquea y se audita como `safety_blocked`. La vista previa y el
+  DRY RUN nunca se bloquean. Un administrador puede autorizar una excepción
+  con motivo (mínimo 10 caracteres), auditada como `safety_override`; las
+  programaciones no admiten excepciones y se posponen hasta la próxima
+  apertura.
 - **Doble aprobación**: las tareas destructivas requieren la aprobación de un
   administrador distinto del ejecutor. La aprobación caduca
   (`ACC_APPROVAL_TTL_MINUTES`) y es de un solo uso.
