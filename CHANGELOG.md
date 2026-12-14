@@ -19,6 +19,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
+- **La imagen ya no incluye `DEPLOYMENT.local.md`.** `.dockerignore` no lo
+  excluía, así que el documento local con la contraseña SSH de producción
+  quedaba dentro de la imagen al hacer `COPY . .` (detectado en la imagen
+  0.9.23 desplegada). Se excluyen también `*.local.md`.
 - **La verificación de sumas del paquete ya no falla cuando falta `respaldo/`.**
   `export-images.sh` deja de incluir `respaldo/` en `sha256sums.txt`, y
   `actualizar.sh` y `verificar-despliegue.sh` toleran su ausencia, que es lo

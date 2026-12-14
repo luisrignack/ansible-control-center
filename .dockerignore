@@ -35,6 +35,9 @@ ANALISIS.md
 CHANGELOG.md
 DEPLOYMENT.md
 README.md
+# Documentación local con credenciales reales: nunca debe viajar en la imagen.
+DEPLOYMENT.local.md
+*.local.md
 install.sh
 docker-compose.yml
 /*.yml
