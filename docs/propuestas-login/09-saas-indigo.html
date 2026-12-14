@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>09 · SaaS Indigo — Login Ansible Control Center</title>
+<style>
+/* ============================================================
+   09 · SaaS Indigo
+   Página de producto: titular con degradado índigo, lista de
+   beneficios y tarjeta de acceso elevada. Confianza y claridad.
+   ============================================================ */
+:root{
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --bg:#080c1a; --bg-2:#0b1022; --panel:#111833; --panel-2:#161f42;
+  --line:rgba(140,160,255,.16); --text:#eef1ff; --text-2:#c3c9e8; --muted:#8a93ba;
+  --accent:#6366f1; --accent-2:#8b5cf6; --teal:#22d3ee; --ok:#34d399;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(900px 620px at 8% -12%, rgba(99,102,241,.30), transparent 60%),
+    radial-gradient(820px 560px at 96% 108%, rgba(139,92,246,.22), transparent 62%),
+    linear-gradient(180deg,var(--bg),var(--bg-2));
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(140,160,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(140,160,255,.045) 1px,transparent 1px);
+  background-size:56px 56px;
+  mask-image:radial-gradient(circle at 50% 40%,#000 20%,transparent 80%);
+}
+.shell{
+  position:relative;min-height:100%;max-width:1180px;margin:0 auto;
+  display:grid;grid-template-columns:1.08fr .92fr;align-items:center;gap:56px;
+  padding:56px 40px;
+}
+/* ---------- Marketing ---------- */
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:44px}
+.brand-logo{
+  width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:#fff;
+  box-shadow:0 14px 30px -18px rgba(0,0,0,.9);
+}
+.brand-logo img{width:28px;height:28px;display:block}
+.brand b{font-size:15px;letter-spacing:-.015em}
+.brand small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.pill{
+  display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(99,102,241,.12);font-size:11px;color:var(--text-2);
+}
+.pill span{
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;
+  font-size:9.5px;font-weight:700;letter-spacing:.06em;padding:2px 7px;border-radius:999px;
+}
+h1{
+  font-size:clamp(36px,4.4vw,54px);line-height:1.06;letter-spacing:-.04em;font-weight:700;
+  margin:20px 0 16px;max-width:13ch;
+}
+h1 em{
+  font-style:normal;
+  background:linear-gradient(100deg,#a5b4fc,var(--teal));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.lede{font-size:14.5px;line-height:1.7;color:var(--muted);max-width:44ch;margin:0 0 32px}
+.features{list-style:none;margin:0;padding:0;display:grid;gap:16px;max-width:430px}
+.features li{display:flex;gap:12px;align-items:flex-start}
+.features .ico{
+  width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;
+  background:rgba(99,102,241,.14);border:1px solid var(--line);color:#a5b4fc;
+}
+.features b{display:block;font-size:13px;font-weight:600;color:var(--text)}
+.features span{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.55}
+.proof{display:flex;align-items:center;gap:12px;margin-top:34px;padding-top:22px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.avatars{display:flex}
+.avatars i{
+  width:26px;height:26px;border-radius:50%;border:2px solid var(--bg-2);margin-left:-8px;
+  display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:700;color:#fff;
+  background:linear-gradient(135deg,#4f46e5,#7c3aed);
+}
+.avatars i:first-child{margin-left:0;background:linear-gradient(135deg,#0ea5e9,#22d3ee)}
+.avatars i:nth-child(3){background:linear-gradient(135deg,#10b981,#34d399)}
+.proof b{color:var(--text-2);font-weight:600}
+/* ---------- Tarjeta ---------- */
+.access{display:grid;place-items:center}
+.card{
+  width:100%;max-width:398px;padding:34px 32px 28px;border-radius:22px;
+  background:linear-gradient(165deg,var(--panel),var(--panel-2) 140%);
+  border:1px solid var(--line);
+  box-shadow:0 44px 100px -46px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.06);
+  position:relative;
+}
+.card::before{
+  content:"";position:absolute;top:-1px;left:18%;right:18%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(165,180,252,.8),transparent);
+}
+.card h2{font-size:20px;letter-spacing:-.02em;margin:0 0 4px;font-weight:600}
+.card .note{font-size:12px;color:var(--muted);margin:0 0 24px}
+.field{margin-bottom:15px;position:relative}
+label{display:block;font-size:11px;font-weight:600;color:var(--text-2);margin:0 0 6px}
+input[type=text],input[type=password]{
+  width:100%;height:44px;padding:0 42px 0 12px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(4,8,22,.55);color:var(--text);font:inherit;font-size:13.5px;
+  transition:border-color .16s,box-shadow .16s;
+}
+input::placeholder{color:#5f6a93}
+input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.22)}
+.pw button{
+  position:absolute;right:6px;top:calc(50% + 9px);transform:translateY(-50%);
+  border:0;background:transparent;color:var(--muted);font:inherit;font-size:10px;letter-spacing:.08em;
+  padding:6px;border-radius:6px;cursor:pointer;
+}
+.pw button:hover{color:var(--text);background:rgba(99,102,241,.16)}
+.row{display:flex;align-items:center;justify-content:space-between;margin:4px 0 20px}
+.check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer}
+.check input{width:15px;height:15px;accent-color:var(--accent)}
+.row a{font-size:12px;color:#a5b4fc;text-decoration:none}
+.row a:hover{text-decoration:underline}
+button[type=submit]{
+  width:100%;height:46px;border:0;border-radius:10px;cursor:pointer;font:inherit;font-size:13.5px;font-weight:600;color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  box-shadow:0 16px 30px -16px rgba(99,102,241,.9), inset 0 1px 0 rgba(255,255,255,.25);
+  transition:filter .16s,transform .12s;
+}
+button[type=submit]:hover{filter:brightness(1.08)}
+button[type=submit]:active{transform:translateY(1px)}
+.divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.12em}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.alt{
+  display:flex;align-items:center;justify-content:center;gap:8px;height:42px;border-radius:10px;
+  border:1px solid var(--line);color:var(--text-2);font-size:12.5px;text-decoration:none;background:rgba(255,255,255,.02);
+}
+.alt:hover{border-color:rgba(140,160,255,.4);background:rgba(99,102,241,.10)}
+.alt .g{width:15px;height:15px;border-radius:4px;background:linear-gradient(135deg,#22d3ee,#6366f1)}
+.legal{margin:18px 0 0;text-align:center;font-size:10px;color:#6f7aa3;line-height:1.55}
+@media(max-width:960px){
+  .shell{grid-template-columns:1fr;gap:34px;padding:36px 22px 48px;max-width:520px}
+  .brand{margin-bottom:26px}
+  h1{font-size:clamp(32px,8vw,44px);max-width:none}
+  .features,.proof{display:none}
+  .access{padding-bottom:20px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <section>
+    <div class="brand">
+      <span class="brand-logo"><img src="assets/logo-azul.png" alt=""></span>
+      <div><b>Ansible Control Center</b><small>Consola de automatización Ansible</small></div>
+    </div>
+
+    <span class="pill"><span>NUEVO</span> Desbloqueo manual de cuentas</span>
+
+    <h1>Opera tu parque <em>sin fricción</em>.</h1>
+    <p class="lede">Una consola para inventario, tareas y ejecuciones, con permisos claros y auditoría de cada movimiento.</p>
+
+    <ul class="features">
+      <li>
+        <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10" stroke-linecap="round"/></svg></span>
+        <div><b>Inventario vivo</b><span>Grupos, hosts y variables sincronizados con cada cambio.</span></div>
+      </li>
+      <li>
+        <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div><b>Ejecuciones trazables</b><span>Quién lanzó qué y con qué resultado, siempre a mano.</span></div>
+      </li>
+      <li>
+        <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10.5" width="14" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke-linecap="round"/></svg></span>
+        <div><b>Acceso y bloqueo</b><span>Roles separados y desbloqueo manual cuando haga falta.</span></div>
+      </li>
+    </ul>
+
+    <div class="proof">
+      <div class="avatars"><i>MA</i><i>JR</i><i>LC</i></div>
+      <span>Equipo de operaciones · <b>ETCSA</b></span>
+    </div>
+  </section>
+
+  <section class="access">
+    <div class="card">
+      <h2>Iniciar sesión</h2>
+      <p class="note">Usa tu cuenta local o corporativa.</p>
+      <form method="POST" action="#">
+        <div class="field">
+          <label for="u9">Usuario</label>
+          <input id="u9" type="text" name="username" autocomplete="username" placeholder="nombre.apellido" required>
+        </div>
+        <div class="field pw">
+          <label for="p9">Contraseña</label>
+          <input id="p9" type="password" name="password" autocomplete="current-password" placeholder="••••••••••" required>
+          <button type="button" data-toggle>VER</button>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" name="remember"> Recordarme</label>
+          <a href="#">¿Olvidaste la contraseña?</a>
+        </div>
+        <button type="submit">Entrar</button>
+      </form>
+      <div class="divider">o</div>
+      <a class="alt" href="#"><span class="g"></span> Continuar con LDAPS corporativo</a>
+      <p class="legal">Al entrar aceptas la política de uso y la auditoría de accesos.</p>
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var i=document.getElementById('p9');
+    var show=i.type==='password'; i.type=show?'text':'password';
+    b.textContent=show?'OCULTAR':'VER';
+  });
+});
+</script>
+</body>
+</html>

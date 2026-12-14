@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>05 · Swiss Brutal — Login Ansible Control Center</title>
+<style>
+/* ============================================================
+   05 · Swiss Brutal
+   Retícula suiza con acento brutalista: bordes gruesos, tipografía
+   grande, etiquetas monoespaciadas y un bloque de color plano.
+   ============================================================ */
+:root{
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --paper:#f2f1ec; --ink:#0d0f14; --ink-2:#33373f; --muted:#63676f;
+  --accent:#2f5fe0; --teal:#0e9aa7; --warn:#f5b800;
+  --line:#0d0f14; --ok:#0f7a4f;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+.shell{min-height:100%;display:grid;grid-template-columns:1fr 1fr}
+/* ---------- Panel izquierdo ---------- */
+.left{
+  padding:46px 52px;display:flex;flex-direction:column;
+  border-right:3px solid var(--line);position:relative;overflow:hidden;
+}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-logo{width:44px;height:44px;border:3px solid var(--line);display:grid;place-items:center;background:#fff}
+.brand-logo img{width:26px;height:26px;display:block}
+.brand b{font-size:14px;letter-spacing:-.01em}
+.brand small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.stamp{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  border:2px solid var(--line);padding:5px 9px;
+}
+.hero{margin:auto 0;padding:34px 0}
+.index{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:18px}
+h1{
+  font-size:clamp(46px,6.4vw,86px);line-height:.92;letter-spacing:-.05em;
+  font-weight:800;margin:0;text-transform:uppercase;
+}
+h1 span{display:block;color:var(--accent)}
+.lede{
+  margin:26px 0 0;max-width:40ch;font-size:13.5px;line-height:1.65;color:var(--ink-2);
+  border-left:3px solid var(--line);padding-left:14px;
+}
+.meta{
+  display:grid;grid-template-columns:repeat(3,1fr);border-top:3px solid var(--line);border-bottom:3px solid var(--line);
+}
+.meta div{padding:13px 14px 12px;border-right:1px solid var(--line)}
+.meta div:last-child{border-right:0}
+.meta dt{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.meta dd{margin:5px 0 0;font-size:16px;font-weight:700;letter-spacing:-.02em}
+.meta dd.ok{color:var(--ok)}
+/* ---------- Panel derecho ---------- */
+.right{
+  display:grid;place-items:center;padding:56px 40px;
+  background:
+    repeating-linear-gradient(135deg,transparent 0 26px,rgba(13,15,20,.035) 26px 27px);
+}
+.form-wrap{width:100%;max-width:400px}
+.kicker{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.kicker .bar{flex:1;height:3px;background:var(--line)}
+.kicker span{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+h2{font-size:30px;letter-spacing:-.04em;margin:0 0 8px;font-weight:800;text-transform:uppercase}
+.sub{font-size:12.5px;color:var(--muted);margin:0 0 30px;line-height:1.6}
+.field{margin-bottom:18px}
+label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:7px}
+input[type=text],input[type=password]{
+  width:100%;height:50px;padding:0 14px;border:3px solid var(--line);border-radius:0;
+  background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:500;
+  transition:box-shadow .12s, background .12s;
+}
+input::placeholder{color:#9a9da4;font-weight:400}
+input:focus{outline:0;background:#fff;box-shadow:5px 5px 0 var(--accent)}
+.pw{position:relative}
+.pw input{padding-right:78px}
+.pw button{
+  position:absolute;right:0;top:0;height:50px;padding:0 13px;border:0;border-left:3px solid var(--line);
+  background:var(--paper);font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+  cursor:pointer;
+}
+.pw button:hover{background:var(--warn)}
+.check{display:flex;align-items:center;gap:9px;font-size:12.5px;margin:4px 0 24px;color:var(--ink-2)}
+.check input{width:17px;height:17px;accent-color:var(--accent)}
+button[type=submit]{
+  width:100%;height:54px;border:3px solid var(--line);background:var(--accent);color:#fff;
+  font:inherit;font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;
+  box-shadow:6px 6px 0 var(--line);transition:transform .1s, box-shadow .1s;
+}
+button[type=submit]:hover{background:#1f4fd0}
+button[type=submit]:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--line)}
+.foot{margin-top:24px;display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.foot a{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--accent)}
+@media(max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .left{padding:30px 24px 26px;border-right:0;border-bottom:3px solid var(--line)}
+  .hero{padding:26px 0 22px}
+  h1{font-size:clamp(40px,11vw,64px)}
+  .right{padding:36px 24px 48px}
+}
+@media(max-width:520px){.meta div{padding:10px}.meta dd{font-size:14px}.stamp{display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <section class="left">
+    <div class="top">
+      <div class="brand">
+        <span class="brand-logo"><img src="assets/logo-negro.png" alt=""></span>
+        <div><b>Ansible Control Center</b><small>ETCSA · Operaciones</small></div>
+      </div>
+      <span class="stamp">v0.9.24</span>
+    </div>
+
+    <div class="hero">
+      <div class="index">01 / ACCESO</div>
+      <h1>Control<span>total.</span></h1>
+      <p class="lede">Inventario, tareas y ejecuciones bajo una sola política de acceso. Sin atajos: cada cambio queda firmado en la auditoría.</p>
+    </div>
+
+    <dl class="meta">
+      <div><dt>Hosts</dt><dd>128</dd></div>
+      <div><dt>Lotes / día</dt><dd>42</dd></div>
+      <div><dt>Estado</dt><dd class="ok">OK</dd></div>
+    </dl>
+  </section>
+
+  <section class="right">
+    <div class="form-wrap">
+      <div class="kicker"><span>Identificación</span><span class="bar"></span></div>
+      <h2>Entrar</h2>
+      <p class="sub">Usa tu cuenta local o corporativa. Los intentos fallidos se registran.</p>
+
+      <form method="POST" action="#">
+        <div class="field">
+          <label for="u5">Usuario</label>
+          <input id="u5" type="text" name="username" autocomplete="username" placeholder="NOMBRE.APELLIDO" required>
+        </div>
+        <div class="field">
+          <label for="p5">Contraseña</label>
+          <div class="pw">
+            <input id="p5" type="password" name="password" autocomplete="current-password" placeholder="••••••••" required>
+            <button type="button" data-toggle>Ver</button>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" name="remember"> Recordarme en este equipo</label>
+        <button type="submit">Iniciar sesión</button>
+      </form>
+
+      <div class="foot">
+        <span>Cuenta bloqueada · pide desbloqueo</span>
+        <a href="#">Ayuda</a>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var i=document.getElementById('p5');
+    var show=i.type==='password'; i.type=show?'text':'password';
+    b.textContent=show?'Ocultar':'Ver';
+  });
+});
+</script>
+</body>
+</html>

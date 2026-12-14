@@ -79,7 +79,17 @@
                             {% else %}
                             <span class="badge bg-danger">desactivada</span>
                             {% endif %}
-                            {% if user.is_locked %}<span class="badge bg-warning text-dark ms-1">bloqueada</span>{% endif %}
+                            {% if user.is_locked %}
+                            <span class="badge bg-warning text-dark ms-1"
+                                  title="Bloqueada por intentos fallidos de acceso">bloqueada</span>
+                            <div class="small text-secondary mt-1">
+                                <i class="bi bi-clock" aria-hidden="true"></i>
+                                hasta {{ user.locked_until.strftime('%Y-%m-%d %H:%M') }} UTC
+                            </div>
+                            {% elif user.failed_attempts %}
+                            <span class="badge bg-secondary ms-1"
+                                  title="Intentos fallidos acumulados">{{ user.failed_attempts }} fallo(s)</span>
+                            {% endif %}
                         </td>
                         <td>
                             {% if user.username == current_user.username %}
@@ -101,6 +111,16 @@
                         <td><small>{{ (last_login.get(user.username) or "—")[:19].replace("T", " ") }}</small></td>
                         <td>
                             <div class="d-flex flex-wrap gap-1 justify-content-end">
+                                {% if user.is_locked or user.failed_attempts %}
+                                <form method="post" action="{{ url_for('usuarios_desbloquear') }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="username" value="{{ user.username }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning"
+                                            title="Quita el bloqueo por intentos fallidos y reinicia el contador">
+                                        <i class="bi bi-unlock" aria-hidden="true"></i> Desbloquear
+                                    </button>
+                                </form>
+                                {% endif %}
                                 {% if user.auth_source == 'local' %}
                                 <button type="button" class="btn btn-sm btn-outline-primary"
                                         data-bs-toggle="modal" data-bs-target="#passwordUser{{ user.id }}">

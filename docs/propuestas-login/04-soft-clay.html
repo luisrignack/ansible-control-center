@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>04 · Soft Clay — Login Ansible Control Center</title>
+<style>
+/* ============================================================
+   04 · Soft Clay
+   Claro, mate y amable. Formas muy redondeadas, sombras suaves
+   de doble dirección y microinteracciones discretas.
+   ============================================================ */
+:root{
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --bg:#eef2f8; --surface:#f7f9fd; --ink:#1b2437; --ink-2:#47526b; --muted:#7d879e;
+  --accent:#3b6ff0; --accent-soft:#e3eafd; --teal:#0e9aa7;
+  --line:#dde4f0; --ok:#12855b; --danger:#d64562;
+  --shadow-l:-10px -10px 24px rgba(255,255,255,.9);
+  --shadow-d:10px 12px 28px rgba(158,173,199,.42);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);
+  background-image:
+    radial-gradient(680px 520px at 50% -10%, #ffffff 0%, transparent 62%),
+    radial-gradient(560px 460px at 8% 110%, #dfe8fb 0%, transparent 62%),
+    radial-gradient(520px 420px at 100% 100%, #e2f4f2 0%, transparent 60%);
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{min-height:100%;display:grid;place-items:center;padding:48px 20px}
+.card{
+  width:100%;max-width:430px;padding:42px 40px 34px;border-radius:32px;
+  background:var(--bg);
+  box-shadow:var(--shadow-l),var(--shadow-d);
+  border:1px solid rgba(255,255,255,.65);
+  position:relative;
+}
+.logo{
+  width:66px;height:66px;border-radius:22px;display:grid;place-items:center;margin:0 auto 20px;
+  background:var(--bg);box-shadow:-6px -6px 14px rgba(255,255,255,.95),7px 8px 18px rgba(158,173,199,.45);
+}
+.logo img{width:40px;height:40px;display:block}
+.head{text-align:center;margin-bottom:30px}
+h1{font-size:23px;letter-spacing:-.025em;margin:0 0 6px;font-weight:700}
+.head p{font-size:12.5px;color:var(--muted);margin:0}
+.field{margin-bottom:18px}
+label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin:0 0 8px 4px}
+.input{
+  display:flex;align-items:center;gap:10px;padding:0 14px;height:50px;border-radius:16px;
+  background:var(--bg);border:1px solid transparent;
+  box-shadow:inset 4px 4px 10px rgba(158,173,199,.30), inset -4px -4px 10px rgba(255,255,255,.9);
+  transition:box-shadow .16s, border-color .16s;
+}
+.input:focus-within{
+  border-color:rgba(59,111,240,.55);
+  box-shadow:0 0 0 4px rgba(59,111,240,.12), inset 2px 2px 6px rgba(158,173,199,.22);
+}
+.input svg{color:var(--muted);flex:none}
+.input input{
+  flex:1;min-width:0;border:0;background:transparent;outline:0;
+  font:inherit;font-size:14px;color:var(--ink);
+}
+.input input::placeholder{color:#a2abbd}
+.toggle{
+  border:0;background:var(--accent-soft);color:var(--accent);font:inherit;font-size:11px;font-weight:700;
+  padding:6px 10px;border-radius:9px;cursor:pointer;flex:none;
+}
+.toggle:hover{background:#d5e0fb}
+.row{display:flex;align-items:center;justify-content:space-between;margin:2px 0 26px}
+.check{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2);cursor:pointer}
+.check input{width:17px;height:17px;accent-color:var(--accent)}
+.row a{font-size:12.5px;color:var(--accent);text-decoration:none;font-weight:600}
+button[type=submit]{
+  width:100%;height:52px;border:0;border-radius:16px;cursor:pointer;
+  font:inherit;font-size:14px;font-weight:700;color:#fff;
+  background:linear-gradient(180deg,#4d7ef5,#2f5fe0);
+  box-shadow:0 14px 26px -12px rgba(47,95,224,.75), inset 0 1px 0 rgba(255,255,255,.35);
+  transition:transform .12s, box-shadow .16s, filter .16s;
+}
+button[type=submit]:hover{filter:brightness(1.04)}
+button[type=submit]:active{transform:translateY(2px);box-shadow:0 8px 16px -10px rgba(47,95,224,.7)}
+.foot{margin-top:26px;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.6}
+.foot b{color:var(--ink-2);font-weight:600}
+.sep{display:flex;align-items:center;gap:12px;margin:22px 0;color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.12em}
+.sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--line)}
+.ldap{
+  display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:14px;
+  background:var(--bg);color:var(--ink-2);font-size:12.5px;font-weight:600;text-decoration:none;
+  box-shadow:-4px -4px 10px rgba(255,255,255,.9),4px 5px 12px rgba(158,173,199,.34);
+}
+.ldap:hover{color:var(--accent)}
+.ldap .dot{width:7px;height:7px;border-radius:50%;background:var(--teal)}
+@media(max-width:460px){.card{padding:34px 24px 28px;border-radius:26px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main class="card">
+    <div class="logo"><img src="assets/logo-azul.png" alt=""></div>
+    <div class="head">
+      <h1>Iniciar sesión</h1>
+      <p>Ansible Control Center</p>
+    </div>
+
+    <form method="POST" action="#">
+      <div class="field">
+        <label for="u4">Usuario</label>
+        <div class="input">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" stroke-linecap="round"/></svg>
+          <input id="u4" type="text" name="username" autocomplete="username" placeholder="nombre.apellido" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="p4">Contraseña</label>
+        <div class="input">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke-linecap="round"/></svg>
+          <input id="p4" type="password" name="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+          <button type="button" class="toggle" data-toggle>Ver</button>
+        </div>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" name="remember"> Recordarme</label>
+        <a href="#">¿Olvidaste la contraseña?</a>
+      </div>
+      <button type="submit">Entrar</button>
+    </form>
+
+    <div class="sep">o</div>
+    <a class="ldap" href="#"><span class="dot"></span> Acceso corporativo LDAPS</a>
+
+    <p class="foot">¿Cuenta bloqueada? Un <b>administrador</b> puede desbloquearla desde Usuarios.</p>
+  </main>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var i=document.getElementById('p4');
+    var show=i.type==='password'; i.type=show?'text':'password';
+    b.textContent=show?'Ocultar':'Ver';
+  });
+});
+</script>
+</body>
+</html>

@@ -6,6 +6,35 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.24] — 2026-12-14
+
+### Añadido
+
+- **Desbloqueo manual de cuentas.** Un administrador puede levantar el bloqueo
+  por intentos fallidos desde **Usuarios → Desbloquear**, sin esperar a que
+  venza `ACC_LOGIN_LOCKOUT_MINUTES` ni cambiar la contraseña. Reinicia el
+  contador de fallos, funciona también con cuentas LDAPS y queda registrado en
+  la auditoría como `account_unlocked` con el nombre del admin.
+- La tabla de usuarios muestra el estado **bloqueada**, la hora de fin del
+  bloqueo y los fallos acumulados, además del botón de desbloqueo.
+- **Diez propuestas de inicio de sesión** en `docs/propuestas-login/`, con
+  galería comparativa: Command Center, Editorial claro, Aurora Glass, Soft Clay,
+  Swiss Brutal, Bento Pop, Phosphor Terminal, Nordic Minimal, SaaS Indigo y
+  Ops Data. Son HTML autocontenidos, sin CDN ni fuentes externas.
+
+### Cambiado
+
+- **La pantalla de login ya no muestra «Acceso Administrativo» ni
+  «Identifícate para gestionar los equipos».** La marca y el formulario se
+  explican solos.
+
+### Corregido
+
+- **La imagen ya no incluye `DEPLOYMENT.local.md`.** `.dockerignore` no lo
+  excluía, así que el documento local con la contraseña SSH de producción
+  quedaba dentro de la imagen al hacer `COPY . .`. Se excluyen también
+  `*.local.md`.
+
 ## [0.9.23] — 2026-12-08
 
 ### Añadido
@@ -19,10 +48,6 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
-- **La imagen ya no incluye `DEPLOYMENT.local.md`.** `.dockerignore` no lo
-  excluía, así que el documento local con la contraseña SSH de producción
-  quedaba dentro de la imagen al hacer `COPY . .` (detectado en la imagen
-  0.9.23 desplegada). Se excluyen también `*.local.md`.
 - **La verificación de sumas del paquete ya no falla cuando falta `respaldo/`.**
   `export-images.sh` deja de incluir `respaldo/` en `sha256sums.txt`, y
   `actualizar.sh` y `verificar-despliegue.sh` toleran su ausencia, que es lo

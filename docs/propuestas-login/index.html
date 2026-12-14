@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Propuestas de login — Ansible Control Center</title>
+<meta name="description" content="Diez vistas de inicio de sesión para Ansible Control Center: estilos modernos, sin dependencias y fieles a la identidad del proyecto.">
+<style>
+/* ============================================================
+   Galería de propuestas de login — Ansible Control Center
+   Diez previsualizaciones reales con iframes, filtros y tabla
+   comparativa. Sin dependencias externas.
+   ============================================================ */
+:root{
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --bg:#060d1a; --bg-2:#030812; --panel:#0c1729; --panel-2:#101f35;
+  --line:#1e3559; --line-2:#162945;
+  --text:#eaf2ff; --text-2:#c7d6ee; --muted:#8ba2c4;
+  --accent:#4d8dff; --accent-2:#2563eb; --teal:#38bdf8;
+  --ok:#34d399; --warn:#fbbf24; --danger:#fb7185;
+  --r:14px; --r-lg:20px;
+  --shadow:0 30px 70px -44px rgba(2,8,23,.95);
+}
+html[data-theme="light"]{
+  --bg:#f4f7fb; --bg-2:#eef2f8; --panel:#ffffff; --panel-2:#f7f9fc;
+  --line:#e1e7f1; --line-2:#eaeff7;
+  --text:#101828; --text-2:#3d4658; --muted:#66718a;
+  --shadow:0 24px 50px -38px rgba(22,30,55,.4);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--text);font:14px/1.55 var(--font);
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(760px 440px at 12% -8%, rgba(37,99,235,.20), transparent 62%),
+    radial-gradient(820px 460px at 92% 0%, rgba(56,189,248,.10), transparent 62%),
+    linear-gradient(rgba(77,141,255,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(77,141,255,.04) 1px, transparent 1px);
+  background-size:auto,auto,48px 48px,48px 48px;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:10px;z-index:99;background:var(--accent);color:#fff;padding:9px 14px;border-radius:8px;font-weight:700}
+.skip:focus{left:12px}
+.wrap{position:relative;z-index:1;width:min(1280px,100% - 48px);margin:0 auto}
+
+/* ---------- Cabecera ---------- */
+.top{
+  position:sticky;top:0;z-index:40;border-bottom:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(16px);
+}
+.top-in{width:min(1280px,100% - 48px);margin:0 auto;height:64px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.brand-logo{
+  width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#fff;
+  border:1px solid rgba(77,141,255,.3);flex:none;
+}
+.brand-logo img{width:21px;height:21px;display:block}
+.top nav{margin-left:auto;display:flex;align-items:center;gap:8px}
+.top nav a,.ghost{
+  font-size:12px;color:var(--text-2);padding:7px 11px;border-radius:8px;border:1px solid transparent;
+}
+.top nav a:hover,.ghost:hover{background:var(--panel);border-color:var(--line)}
+.pill-count{
+  font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--teal);
+  border:1px solid rgba(56,189,248,.32);background:rgba(56,189,248,.08);border-radius:999px;padding:3px 9px;
+}
+
+/* ---------- Hero ---------- */
+.hero{padding:64px 0 36px;max-width:760px}
+.eyebrow{
+  display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin-bottom:16px;
+}
+.eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 12px var(--teal)}
+.hero h1{font-size:clamp(34px,4.6vw,52px);line-height:1.06;letter-spacing:-.04em;font-weight:700}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{margin-top:16px;font-size:14.5px;line-height:1.7;color:var(--muted);max-width:62ch}
+.hero p code{
+  font-family:var(--mono);font-size:12px;color:var(--text-2);
+  background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 6px;
+}
+
+/* ---------- Filtros ---------- */
+.filters{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 26px;align-items:center}
+.filters span{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.chip{
+  border:1px solid var(--line);background:var(--panel);color:var(--text-2);
+  border-radius:999px;padding:6px 13px;font-size:11.5px;transition:all .15s;
+}
+.chip:hover{border-color:var(--accent);color:var(--text)}
+.chip[aria-pressed="true"]{
+  background:linear-gradient(180deg,var(--accent),var(--accent-2));border-color:transparent;
+  color:#fff;font-weight:600;box-shadow:0 8px 18px -12px rgba(37,99,235,.9);
+}
+
+/* ---------- Rejilla ---------- */
+.grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));
+  gap:20px;padding-bottom:26px;
+}
+.card{
+  background:linear-gradient(165deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;
+  transition:transform .18s var(--ease,cubic-bezier(.2,.7,.2,1)), border-color .18s, box-shadow .18s;
+}
+.card:hover{transform:translateY(-3px);border-color:rgba(77,141,255,.45);box-shadow:0 34px 70px -40px rgba(2,8,23,.9)}
+.card[hidden]{display:none}
+.preview{
+  position:relative;height:196px;overflow:hidden;background:var(--bg-2);border-bottom:1px solid var(--line);
+}
+.preview iframe{
+  position:absolute;top:0;left:50%;width:1280px;height:820px;border:0;
+  transform:translateX(-50%) scale(.235);transform-origin:top center;pointer-events:none;
+}
+.preview .open{
+  position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-end;padding:10px;
+  background:linear-gradient(180deg,transparent 55%,rgba(2,8,23,.55));
+  text-decoration:none;z-index:2;
+}
+.preview .open span{
+  font-size:10.5px;font-weight:600;letter-spacing:.02em;color:#fff;background:rgba(37,99,235,.92);
+  padding:6px 11px;border-radius:8px;display:flex;align-items:center;gap:5px;
+  opacity:0;transform:translateY(4px);transition:opacity .16s, transform .16s;
+}
+.card:hover .preview .open span{opacity:1;transform:none}
+.meta{padding:15px 16px 14px;display:flex;flex-direction:column;gap:9px;flex:1}
+.meta-top{display:flex;align-items:baseline;gap:9px}
+.num{font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:.1em}
+.meta h2{font-size:14.5px;letter-spacing:-.015em;font-weight:600}
+.badges{display:flex;gap:6px;margin-left:auto}
+.badge{
+  font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;
+}
+.badge.dark{color:#a9c4e8;border-color:rgba(77,141,255,.35);background:rgba(77,141,255,.10)}
+.badge.light{color:#9a7b2a;border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.10)}
+.badge.high{color:var(--danger);border-color:rgba(251,113,133,.32);background:rgba(251,113,133,.08)}
+.badge.mid{color:var(--teal);border-color:rgba(56,189,248,.30);background:rgba(56,189,248,.08)}
+.badge.low{color:var(--ok);border-color:rgba(52,211,153,.30);background:rgba(52,211,153,.08)}
+.meta p{font-size:11.5px;line-height:1.55;color:var(--muted)}
+.file{font-family:var(--mono);font-size:9.5px;color:var(--muted);opacity:.8}
+
+/* ---------- Tabla ---------- */
+.section{padding:44px 0 10px}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
+.section-head h2{font-size:22px;letter-spacing:-.025em}
+.section-head p{font-size:12px;color:var(--muted)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:700px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line-2);vertical-align:top}
+th{
+  font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+  background:var(--panel-2);font-weight:500;
+}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:rgba(77,141,255,.05)}
+td b{font-weight:600}
+td a{color:var(--accent)}
+td a:hover{text-decoration:underline}
+.dot-ok{color:var(--ok)}
+
+/* ---------- Notas ---------- */
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:30px 0 56px}
+.note{
+  border:1px solid var(--line);background:linear-gradient(165deg,var(--panel),var(--panel-2));
+  border-radius:var(--r);padding:16px 18px;
+}
+.note h3{font-size:12.5px;margin-bottom:6px;display:flex;align-items:center;gap:7px}
+.note h3::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--accent)}
+.note p{font-size:11.5px;line-height:1.6;color:var(--muted)}
+
+footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:11px;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+footer code{font-family:var(--mono);font-size:10px;color:var(--text-2)}
+
+@media (max-width:600px){
+  .wrap,.top-in{width:min(1280px,100% - 28px)}
+  .top nav a:not(.ghost){display:none}
+  .hero{padding:40px 0 24px}
+  .grid{grid-template-columns:1fr}
+  .preview{height:230px}
+  .preview iframe{transform:translateX(-50%) scale(.30)}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#propuestas">Saltar a las propuestas</a>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#">
+      <span class="brand-logo"><img src="assets/logo-azul.png" alt=""></span>
+      Ansible Control Center
+    </a>
+    <nav>
+      <span class="pill-count">10 VISTAS</span>
+      <a class="ghost" href="../propuestas-ui/index.html">Propuestas de interfaz</a>
+      <button class="ghost" type="button" id="themeToggle" aria-label="Cambiar tema">Tema</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">Identidad ACC · Inicio de sesión</div>
+    <h1>Diez formas de <em>abrir la consola</em>.</h1>
+    <p>
+      Vistas de login que respetan los colores, la tipografía y el tono del proyecto.
+      Todas son HTML autocontenidos: sin CDN, sin fuentes externas y sin red. Los
+      textos «Acceso Administrativo» e «Identifícate para gestionar los equipos» ya
+      no aparecen en ninguna. Filtra por tono o densidad y abre la que quieras probar.
+    </p>
+  </section>
+
+  <div class="filters" role="group" aria-label="Filtrar propuestas">
+    <span>Filtrar</span>
+    <button class="chip" data-filter="all" aria-pressed="true">Todas</button>
+    <button class="chip" data-filter="dark" aria-pressed="false">Oscuro</button>
+    <button class="chip" data-filter="light" aria-pressed="false">Claro</button>
+    <button class="chip" data-filter="high" aria-pressed="false">Densidad alta</button>
+    <button class="chip" data-filter="mid" aria-pressed="false">Densidad media</button>
+    <button class="chip" data-filter="low" aria-pressed="false">Densidad baja</button>
+  </div>
+
+  <section class="grid" id="propuestas" aria-label="Propuestas de login">
+    <article class="card" data-tone="dark" data-density="high">
+      <div class="preview">
+        <iframe src="01-command-center.html" title="Vista previa 01 Command Center" loading="lazy" tabindex="-1"></iframe>
+        <a class="open" href="01-command-center.html" target="_blank" rel="noopener"><span>Abrir vista ↗</span></a>
+      </div>
+      <div class="meta">
+        <div class="meta-top"><span class="num">01</span><h2>Command Center</h2>
+          <div class="badges"><span class="badge dark">oscuro</span><span class="badge high">alta</span></div></div>
+        <p>Telemetría y actividad a la izquierda; tarjeta de acceso a la derecha. Continuidad con el panel actual.</p>
+        <span class="file">01-command-center.html</span>
+      </div>
+    </article>
+
+    <article class="card" data-tone="light" data-density="mid">
+      <div class="preview">
+        <iframe src="02-editorial-claro.html" title="Vista previa 02 Editorial claro" loading="lazy" tabindex="-1"></iframe>
+        <a class="open" href="02-editorial-claro.html" target="_blank" rel="noopener"><span>Abrir vista ↗</span></a>
+      </div>
+      <div class="meta">
+        <div class="meta-top"><span class="num">02</span><h2>Editorial claro</h2>
+          <div class="badges"><span class="badge light">claro</span><span class="badge mid">media</span></div></div>
+        <p>Papel cálido, titulares serif y formulario subrayado. Sensación de manual de operación.</p>
+        <span class="file">02-editorial-claro.html</span>
+      </div>
+    </article>
+
+    <article class="card" data-tone="dark" data-density="mid">
+      <div class="preview">
+        <iframe src="03-aurora-glass.html" title="Vista previa 03 Aurora Glass" loading="lazy" tabindex="-1"></iframe>
+        <a class="open" href="03-aurora-glass.html" target="_blank" rel="noopener"><span>Abrir vista ↗</span></a>
+      </div>
+      <div class="meta">
+        <div class="meta-top"><span class="num">03</span><h2>Aurora Glass</h2>
+          <div class="badges"><span class="badge dark">oscuro</span><span class="badge mid">media</span></div></div>
+        <p>Cristal esmerilado sobre auroras azul y teal. Una sola tarjeta flotante, acabado premium.</p>
+        <span class="file">03-aurora-glass.html</span>
+      </div>
+    </article>
+
+    <article class="card" data-tone="light" data-density="mid">
+      <div class="preview">
+        <iframe src="04-soft-clay.html" title="Vista previa 04 Soft Clay" loading="lazy" tabindex="-1"></iframe>
+        <a class="open" href="04-soft-clay.html" target="_blank" rel="noopener"><span>Abrir vista ↗</span></a>
+      </div>
+      <div class="meta">
+        <div class="meta-top"><span class="num">04</span><h2>Soft Clay</h2>
+          <div class="badges"><span class="badge light">claro</span><span class="badge mid">media</span></div></div>
+        <p>Formas muy redondeadas y sombras suaves de doble dirección. Amable para uso diario.</p>
+        <span class="file">04-soft-clay.html</span>
+      </div>
+    </article>
+
+    <article class="card" data-tone="light" data-density="high">
+      <div class="preview">
+        <iframe src="05-swiss-brutal.html" title="Vista previa 05 Swiss Brutal" loading="lazy" tabindex="-1"></iframe>
+        <a class="open" href="05-swiss-brutal.html" target="_blank" rel="noopener"><span>Abrir vista ↗</span></a>
+      </div>
+      <div class="meta">
+        <div class="meta-top"><span class="num">05</span><h2>Swiss Brutal</h2>
+          <div class="badges"><span class="badge light">claro</span><span class="badge high">alta</span></div></div>
+        <p>Retícula suiza con acento brutalista: bordes gruesos, tipografía enorme y bloque de color plano.</p>
+        <span class="file">05-swiss-brutal.html</span>
+      </div>
+    </article>
+
+    <article class="card" data-tone="light" data-density="mid">
+      <div class="preview">
+        <iframe src="06-bento-pop.html" title="Vista previa 06 Bento Pop" loading="lazy" tabindex="-1"></iframe>
+        <a class="open" href="06-bento-pop.html" target="_blank" rel="noopener"><span>Abrir vista ↗</span></a>
+      </div>
+      <div class="meta">
+        <div class="meta-top"><span class="num">06</span><h2>Bento Pop</h2>
+          <div class="badges"><span class="badge light">claro</span><span class="badge mid">media</span></div></div>
+        <p>Rejilla bento con teselas de estado, gráfico de ejecuciones y tarjeta de acceso destacada.</p>
+        <span class="file">06-bento-pop.html</span>
+      </div>
+    </article>
+
+    <article class="card" data-tone="dark" data-density="high">
+      <div class="preview">
+        <iframe src="07-phosphor-terminal.html" title="Vista previa 07 Phosphor Terminal" loading="lazy" tabindex="-1"></iframe>
+        <a class="open" href="07-phosphor-terminal.html" target="_blank" rel="noopener"><span>Abrir vista ↗</span></a>
+      </div>
+      <div class="meta">
+        <div class="meta-top"><span class="num">07</span><h2>Phosphor Terminal</h2>
+          <div class="badges"><span class="badge dark">oscuro</span><span class="badge high">alta</span></div></div>
+        <p>Consola fósforo en verde y teal: el formulario se presenta como un comando interactivo.</p>
+        <span class="file">07-phosphor-terminal.html</span>
+      </div>
+    </article>
+
+    <article class="card" data-tone="light" data-density="low">
+      <div class="preview">
+        <iframe src="08-nordic-minimal.html" title="Vista previa 08 Nordic Minimal" loading="lazy" tabindex="-1"></iframe>
+        <a class="open" href="08-nordic-minimal.html" target="_blank" rel="noopener"><span>Abrir vista ↗</span></a>
+      </div>
+      <div class="meta">
+        <div class="meta-top"><span class="num">08</span><h2>Nordic Minimal</h2>
+          <div class="badges"><span class="badge light">claro</span><span class="badge low">baja</span></div></div>
+        <p>Aire, líneas finas y jerarquía tipográfica. Casi sin color: el foco y el botón bastan.</p>
+        <span class="file">08-nordic-minimal.html</span>
+      </div>
+    </article>
+
+    <article class="card" data-tone="dark" data-density="mid">
+      <div class="preview">
+        <iframe src="09-saas-indigo.html" title="Vista previa 09 SaaS Indigo" loading="lazy" tabindex="-1"></iframe>
+        <a class="open" href="09-saas-indigo.html" target="_blank" rel="noopener"><span>Abrir vista ↗</span></a>
+      </div>
+      <div class="meta">
+        <div class="meta-top"><span class="num">09</span><h2>SaaS Indigo</h2>
+          <div class="badges"><span class="badge dark">oscuro</span><span class="badge mid">media</span></div></div>
+        <p>Página de producto con degradado índigo, beneficios y prueba social junto al acceso.</p>
+        <span class="file">09-saas-indigo.html</span>
+      </div>
+    </article>
+
+    <article class="card" data-tone="dark" data-density="high">
+      <div class="preview">
+        <iframe src="10-ops-data.html" title="Vista previa 10 Ops Data" loading="lazy" tabindex="-1"></iframe>
+        <a class="open" href="10-ops-data.html" target="_blank" rel="noopener"><span>Abrir vista ↗</span></a>
+      </div>
+      <div class="meta">
+        <div class="meta-top"><span class="num">10</span><h2>Ops Data</h2>
+          <div class="badges"><span class="badge dark">oscuro</span><span class="badge high">alta</span></div></div>
+        <p>Matriz de hosts, contadores y sparkline de ejecuciones junto a un formulario compacto.</p>
+        <span class="file">10-ops-data.html</span>
+      </div>
+    </article>
+  </section>
+
+  <section class="section" aria-labelledby="comparativa">
+    <div class="section-head">
+      <h2 id="comparativa">Comparativa rápida</h2>
+      <p>Elige por tono, densidad y contexto de uso.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Propuesta</th><th>Tono</th><th>Densidad</th><th>Ideal para</th><th>Rasgo distintivo</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>01</td><td><a href="01-command-center.html"><b>Command Center</b></a></td><td><span class="badge dark">oscuro</span></td><td><span class="badge high">alta</span></td><td>Operación continua</td><td>Telemetría + actividad reciente</td></tr>
+          <tr><td>02</td><td><a href="02-editorial-claro.html"><b>Editorial claro</b></a></td><td><span class="badge light">claro</span></td><td><span class="badge mid">media</span></td><td>Documentación operativa</td><td>Titulares serif y papel cálido</td></tr>
+          <tr><td>03</td><td><a href="03-aurora-glass.html"><b>Aurora Glass</b></a></td><td><span class="badge dark">oscuro</span></td><td><span class="badge mid">media</span></td><td>Producto premium</td><td>Cristal esmerilado y auroras</td></tr>
+          <tr><td>04</td><td><a href="04-soft-clay.html"><b>Soft Clay</b></a></td><td><span class="badge light">claro</span></td><td><span class="badge mid">media</span></td><td>Uso diario y equipos mixtos</td><td>Relieve suave y formas redondeadas</td></tr>
+          <tr><td>05</td><td><a href="05-swiss-brutal.html"><b>Swiss Brutal</b></a></td><td><span class="badge light">claro</span></td><td><span class="badge high">alta</span></td><td>Jerarquía contundente</td><td>Bordes de 3 px y tipografía gigante</td></tr>
+          <tr><td>06</td><td><a href="06-bento-pop.html"><b>Bento Pop</b></a></td><td><span class="badge light">claro</span></td><td><span class="badge mid">media</span></td><td>Onboarding y contexto</td><td>Rejilla bento con estado y gráfico</td></tr>
+          <tr><td>07</td><td><a href="07-phosphor-terminal.html"><b>Phosphor Terminal</b></a></td><td><span class="badge dark">oscuro</span></td><td><span class="badge high">alta</span></td><td>Perfiles técnicos</td><td>Login como comando de shell</td></tr>
+          <tr><td>08</td><td><a href="08-nordic-minimal.html"><b>Nordic Minimal</b></a></td><td><span class="badge light">claro</span></td><td><span class="badge low">baja</span></td><td>Claridad sin ruido</td><td>Líneas finas y mucho aire</td></tr>
+          <tr><td>09</td><td><a href="09-saas-indigo.html"><b>SaaS Indigo</b></a></td><td><span class="badge dark">oscuro</span></td><td><span class="badge mid">media</span></td><td>Presentación del producto</td><td>Beneficios y prueba social</td></tr>
+          <tr><td>10</td><td><a href="10-ops-data.html"><b>Ops Data</b></a></td><td><span class="badge dark">oscuro</span></td><td><span class="badge high">alta</span></td><td>Sala de control</td><td>Matriz de hosts y sparkline</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="notes" aria-label="Criterios comunes">
+    <div class="note"><h3>Identidad respetada</h3><p>Azul marino, acento <code>#4d8dff</code>, teal y tipografía de sistema. El logotipo real del proyecto en todas.</p></div>
+    <div class="note"><h3>Sin textos redundantes</h3><p>Ninguna incluye «Acceso Administrativo» ni «Identifícate para gestionar los equipos».</p></div>
+    <div class="note"><h3>Accesibles</h3><p>Etiquetas asociadas, foco visible, <code>autocomplete</code> correcto y botón Ver/Ocultar con <code>aria-label</code>.</p></div>
+    <div class="note"><h3>Integrables</h3><p>Usan <code>username</code>, <code>password</code> y <code>remember</code>, los campos que ya procesa <code>acc/web/auth.py</code>.</p></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>Ansible Control Center · Propuestas de login · uso interno</span>
+  <span><code>docs/propuestas-login/</code></span>
+</footer>
+
+<script>
+(function(){
+  var chips = document.querySelectorAll('.chip');
+  var cards = document.querySelectorAll('.card');
+  chips.forEach(function(chip){
+    chip.addEventListener('click', function(){
+      var filter = chip.dataset.filter;
+      chips.forEach(function(c){ c.setAttribute('aria-pressed', String(c === chip)); });
+      cards.forEach(function(card){
+        var show = filter === 'all'
+          || card.dataset.tone === filter
+          || card.dataset.density === filter;
+        card.hidden = !show;
+      });
+    });
+  });
+
+  var toggle = document.getElementById('themeToggle');
+  toggle.addEventListener('click', function(){
+    var root = document.documentElement;
+    var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    toggle.setAttribute('aria-label', next === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+  });
+})();
+</script>
+</body>
+</html>

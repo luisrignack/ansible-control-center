@@ -73,6 +73,7 @@ URL_MAP_ESPERADO = [
     ("update_dry_run", "/settings/dry-run", ["POST"]),
     ("usuarios", "/usuarios", ["GET"]),
     ("usuarios_crear", "/usuarios/crear", ["POST"]),
+    ("usuarios_desbloquear", "/usuarios/desbloquear", ["POST"]),
     ("usuarios_eliminar", "/usuarios/eliminar", ["POST"]),
     ("usuarios_estado", "/usuarios/estado", ["POST"]),
     ("usuarios_ldaps", "/usuarios/ldaps", ["POST"]),

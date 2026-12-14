@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>08 · Nordic Minimal — Login Ansible Control Center</title>
+<style>
+/* ============================================================
+   08 · Nordic Minimal
+   Aire, líneas finas y jerarquía tipográfica. Casi sin color:
+   acento azul solo en el foco y en el botón.
+   ============================================================ */
+:root{
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --bg:#fbfcfd; --bg-2:#f4f6f9; --ink:#111827; --ink-2:#40495c; --muted:#8b93a5;
+  --line:#e3e7ee; --line-2:#eef1f6; --accent:#2563eb; --ok:#0f9d68;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;
+  background-image:linear-gradient(180deg,#ffffff 0%,var(--bg-2) 100%);
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(17,24,39,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(17,24,39,.035) 1px,transparent 1px);
+  background-size:72px 72px;
+  mask-image:radial-gradient(circle at 50% 38%,#000 10%,transparent 72%);
+}
+.wrap{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 20px 36px}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:54px}
+.brand-logo{
+  width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff;
+  border:1px solid var(--line);box-shadow:0 6px 16px -12px rgba(17,24,39,.5);
+}
+.brand-logo img{width:25px;height:25px;display:block}
+.brand b{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.card{width:100%;max-width:372px}
+h1{
+  font-size:30px;font-weight:300;letter-spacing:-.035em;margin:0 0 10px;line-height:1.15;
+}
+h1 b{font-weight:600}
+.sub{font-size:13px;color:var(--muted);line-height:1.65;margin:0 0 36px;max-width:34ch}
+.field{margin-bottom:24px;position:relative}
+label{
+  display:block;font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:8px;
+}
+input[type=text],input[type=password]{
+  width:100%;padding:9px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;
+  background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:400;
+  transition:border-color .2s;
+}
+input::placeholder{color:#c3c8d2}
+input:focus{outline:0;border-bottom-color:var(--ink)}
+.pw button{
+  position:absolute;right:0;bottom:10px;border:0;background:none;padding:2px 0;cursor:pointer;
+  font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+}
+.pw button:hover{color:var(--accent)}
+.row{display:flex;align-items:center;justify-content:space-between;margin:2px 0 32px}
+.check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);cursor:pointer}
+.check input{width:14px;height:14px;accent-color:var(--accent)}
+.row a{font-size:12px;color:var(--muted);text-decoration:none;border-bottom:1px solid transparent}
+.row a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+button[type=submit]{
+  width:100%;padding:13px 18px;border:0;border-radius:8px;cursor:pointer;
+  background:var(--ink);color:#fff;font:inherit;font-size:13px;font-weight:500;letter-spacing:.02em;
+  transition:background .18s,transform .12s;
+}
+button[type=submit]:hover{background:var(--accent)}
+button[type=submit]:active{transform:translateY(1px)}
+.foot{margin-top:30px;padding-top:18px;border-top:1px solid var(--line-2);display:flex;justify-content:space-between;gap:12px;font-size:10.5px;color:var(--muted)}
+.foot .ok{color:var(--ok)}
+.foot .ok::before{content:"●";margin-right:5px;font-size:8px;vertical-align:1px}
+.page-foot{margin-top:auto;padding-top:40px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#b6bcc9}
+@media(max-width:420px){.brand{margin-bottom:38px}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="brand">
+    <span class="brand-logo"><img src="assets/logo-negro.png" alt=""></span>
+    <b>Ansible Control Center</b>
+  </header>
+
+  <main class="card">
+    <h1>Accede a tu <b>consola</b>.</h1>
+    <p class="sub">Inventario, tareas y resultados. Nada más, nada menos.</p>
+
+    <form method="POST" action="#">
+      <div class="field">
+        <label for="u8">Usuario</label>
+        <input id="u8" type="text" name="username" autocomplete="username" placeholder="nombre.apellido" required>
+      </div>
+      <div class="field pw">
+        <label for="p8">Contraseña</label>
+        <input id="p8" type="password" name="password" autocomplete="current-password" placeholder="••••••••••" required>
+        <button type="button" data-toggle aria-label="Mostrar contraseña">Ver</button>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" name="remember"> Recordarme</label>
+        <a href="#">¿Olvidaste la contraseña?</a>
+      </div>
+      <button type="submit">Continuar</button>
+    </form>
+
+    <div class="foot">
+      <span class="ok">Operativo</span>
+      <span>v0.9.24</span>
+    </div>
+  </main>
+
+  <p class="page-foot">Ansible Control Center · ETCSA · Uso interno</p>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var i=document.getElementById('p8');
+    var show=i.type==='password'; i.type=show?'text':'password';
+    b.textContent=show?'Ocultar':'Ver';
+  });
+});
+</script>
+</body>
+</html>

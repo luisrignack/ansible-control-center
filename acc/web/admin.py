@@ -312,6 +312,52 @@ def usuarios_ldaps():
     return redirect(url_for("usuarios"))
 
 
+@app.route("/usuarios/desbloquear", methods=["POST"])
+@roles_required("admin")
+def usuarios_desbloquear():
+    """Desbloquea una cuenta bloqueada por intentos fallidos de acceso.
+
+    Un admin puede adelantar el desbloqueo sin tocar la contraseña: se ponen a
+    cero los intentos fallidos y se quita la fecha de bloqueo. El desbloqueo
+    queda registrado en la auditoría con el nombre del admin que lo hizo.
+    """
+    username = (request.form.get("username") or "").strip()
+    if not username:
+        flash("Nombre de usuario no indicado.", "danger")
+        return redirect(url_for("usuarios"))
+
+    target = User.get_by_username(username, db_path=runtime.get_db_path())
+    if target is None:
+        flash(f"El usuario '{username}' no existe.", "danger")
+        return redirect(url_for("usuarios"))
+
+    was_locked = target.is_locked
+    attempts = target.failed_attempts
+    try:
+        User.unlock(username, db_path=runtime.get_db_path())
+    except Exception:
+        logger.exception("No se pudo desbloquear la cuenta %r", username)
+        flash(f"No se pudo desbloquear la cuenta '{username}'.", "danger")
+        return redirect(url_for("usuarios"))
+
+    detail = (
+        "Cuenta bloqueada" if was_locked else "Cuenta sin bloqueo activo"
+    ) + f" ({attempts} intento(s) fallido(s) reiniciado(s))"
+    AuthEvent.record(
+        username,
+        _client_ip(),
+        "account_unlocked",
+        f"El admin '{current_user.username}' desbloqueó la cuenta: {detail}",
+        db_path=runtime.get_db_path(),
+    )
+    flash(
+        f"Cuenta '{username}' desbloqueada. Ya puede iniciar sesión con su "
+        "contraseña.",
+        "success",
+    )
+    return redirect(url_for("usuarios") + f"#{username}")
+
+
 @app.route("/usuarios/rol", methods=["POST"])
 @roles_required("admin")
 def usuarios_rol():

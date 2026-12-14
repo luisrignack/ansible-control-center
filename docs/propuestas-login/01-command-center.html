@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01 · Command Center — Login Ansible Control Center</title>
+<style>
+/* ============================================================
+   01 · Command Center
+   Oscuro operativo: telemetría a la izquierda, acceso a la derecha.
+   Identidad ACC: azul marino #060d1a, acento #4d8dff, teal #38bdf8.
+   ============================================================ */
+:root{
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --bg:#060d1a; --bg-deep:#030812; --surface:#0c1729; --surface-2:#101f35;
+  --border:#1e3559; --border-soft:#162945;
+  --text:#eaf2ff; --text-2:#c7d6ee; --muted:#8ba2c4;
+  --accent:#4d8dff; --accent-strong:#2563eb; --teal:#38bdf8;
+  --ok:#34d399; --warn:#fbbf24; --danger:#fb7185;
+  --r:12px; --r-lg:16px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; font-family:var(--font); color:var(--text); background:var(--bg-deep);
+  -webkit-font-smoothing:antialiased;
+}
+.shell{
+  min-height:100%; display:grid; grid-template-columns:1.05fr .95fr;
+  background:
+    radial-gradient(900px 600px at 12% -10%, rgba(37,99,235,.22), transparent 62%),
+    radial-gradient(700px 500px at 100% 110%, rgba(56,189,248,.10), transparent 66%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+}
+/* ---------- Columna de marca / telemetría ---------- */
+.ops{padding:56px 60px; display:flex; flex-direction:column; gap:40px; border-right:1px solid var(--border-soft)}
+.brand{display:flex; align-items:center; gap:14px}
+.brand-mark{
+  width:54px;height:54px;border-radius:15px;display:grid;place-items:center;
+  background:#fff; border:1px solid rgba(255,255,255,.2);
+  box-shadow:0 14px 34px -18px rgba(0,0,0,.9);
+}
+.brand-mark img{width:34px;height:34px;display:block}
+.brand h1{font-size:19px;margin:0;letter-spacing:-.02em}
+.brand p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.eyebrow{
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; text-transform:uppercase;
+  color:var(--teal); display:flex; align-items:center; gap:8px;
+}
+.eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 12px var(--teal)}
+.ops h2{font-size:34px;line-height:1.12;margin:14px 0 0;letter-spacing:-.03em;max-width:15ch}
+.ops h2 em{font-style:normal;color:var(--accent)}
+.lede{color:var(--muted);font-size:13.5px;line-height:1.6;max-width:42ch;margin:12px 0 0}
+.telemetry{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ops > div:not(.brand):not(.telemetry){margin-top:auto}
+.tile{
+  background:linear-gradient(165deg, var(--surface), var(--surface-2));
+  border:1px solid var(--border); border-radius:var(--r); padding:14px 14px 12px;
+}
+.tile span{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tile strong{display:block;font-size:22px;margin-top:6px;letter-spacing:-.02em}
+.tile small{font-size:11px;color:var(--ok)}
+.tile small.warn{color:var(--warn)}
+.log{margin:0;padding:14px 16px;list-style:none;border:1px solid var(--border-soft);border-radius:var(--r);background:var(--bg-deep)}
+.log li{font-family:var(--mono);font-size:11px;color:var(--muted);padding:5px 0;border-bottom:1px dashed rgba(77,141,255,.12)}
+.log li:last-child{border-bottom:0}
+.log b{color:var(--text-2);font-weight:500}
+.log i{font-style:normal;color:var(--ok)}
+/* ---------- Columna de acceso ---------- */
+.access{display:grid;place-items:center;padding:48px 40px}
+.card{
+  width:100%;max-width:398px;background:linear-gradient(165deg, var(--surface), var(--surface-2) 150%);
+  border:1px solid var(--border); border-radius:22px; padding:34px 32px 28px;
+  box-shadow:0 34px 90px -48px rgba(2,8,23,.95), inset 0 1px 0 rgba(255,255,255,.05);
+  position:relative;overflow:hidden;
+}
+.card::before{content:"";position:absolute;top:0;left:14%;right:14%;height:1px;background:linear-gradient(90deg,transparent,rgba(77,141,255,.75),transparent)}
+.card .brand{display:none}
+.card h3{margin:0 0 22px;font-size:16px;font-weight:600;letter-spacing:-.01em;color:var(--text-2)}
+label{display:block;font-size:12px;font-weight:600;color:var(--text-2);margin:0 0 7px}
+label .bi{color:var(--muted)}
+.field{position:relative;margin-bottom:16px}
+input[type=text],input[type=password]{
+  width:100%;padding:12px 14px;border-radius:var(--r);border:1px solid var(--border);
+  background:rgba(2,8,20,.55); color:var(--text); font:inherit; font-size:14px;
+  transition:border-color .16s, box-shadow .16s;
+}
+input::placeholder{color:#5d739a}
+input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(77,141,255,.18)}
+.toggle{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  background:none;border:0;color:var(--muted);cursor:pointer;padding:8px;border-radius:8px;font:inherit;
+}
+.toggle:hover{color:var(--text);background:rgba(77,141,255,.12)}
+.row{display:flex;align-items:center;justify-content:space-between;margin:4px 0 22px}
+.check{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.check input{accent-color:var(--accent);width:15px;height:15px}
+button[type=submit]{
+  width:100%;padding:12px 16px;border:0;border-radius:var(--r);cursor:pointer;
+  font:inherit;font-weight:600;font-size:14px;color:#fff;
+  background:linear-gradient(180deg,var(--accent),var(--accent-strong));
+  box-shadow:0 12px 26px -14px rgba(37,99,235,.9);
+  transition:transform .12s, filter .16s;
+}
+button[type=submit]:hover{filter:brightness(1.06)}
+button[type=submit]:active{transform:translateY(1px)}
+.foot{margin-top:18px;text-align:center;font-size:11.5px;color:var(--muted)}
+.foot .bi{color:var(--teal)}
+.badge{
+  position:absolute;top:18px;right:18px;font-family:var(--mono);font-size:10px;
+  color:var(--teal);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:3px 9px;
+  background:rgba(56,189,248,.08);
+}
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .ops{padding:34px 24px;border-right:0;border-bottom:1px solid var(--border-soft);gap:24px}
+  .ops h2{font-size:26px}
+  .telemetry{grid-template-columns:repeat(3,1fr)}
+  .access{padding:32px 20px 44px}
+  .card{max-width:440px}
+}
+@media (max-width:520px){.telemetry{grid-template-columns:1fr 1fr}.log{display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <section class="ops">
+    <div class="brand">
+      <span class="brand-mark"><img src="assets/logo-azul.png" alt=""></span>
+      <div>
+        <h1>Ansible Control Center</h1>
+        <p>Consola de automatización Ansible</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="eyebrow">Operación continua</div>
+      <h2>Todo el parque <em>en una consola</em>.</h2>
+      <p class="lede">Inventario, tareas y resultados en un mismo sitio. Control de acceso estricto y auditoría de cada cambio.</p>
+    </div>
+
+    <div class="telemetry">
+      <div class="tile"><span>Hosts</span><strong>128</strong><small>96 % alcanzables</small></div>
+      <div class="tile"><span>Lotes hoy</span><strong>42</strong><small>0 fallidos</small></div>
+      <div class="tile"><span>Ventana</span><strong>24/7</strong><small class="warn">DRY RUN</small></div>
+    </div>
+
+    <ul class="log">
+      <li><b>18:42</b> lote <i>ok</i> · hora-admin · 24 hosts</li>
+      <li><b>18:31</b> inventario actualizado · 3 grupos</li>
+      <li><b>18:04</b> programación verificada · sdat.etecsa.cu</li>
+    </ul>
+  </section>
+
+  <section class="access">
+    <div class="card">
+      <span class="badge">v0.9.24</span>
+      <h3>Iniciar sesión</h3>
+      <form method="POST" action="#">
+        <div class="field">
+          <label for="u1">Usuario</label>
+          <input id="u1" type="text" name="username" autocomplete="username" placeholder="nombre.apellido" required>
+        </div>
+        <div class="field">
+          <label for="p1">Contraseña</label>
+          <input id="p1" type="password" name="password" autocomplete="current-password" placeholder="••••••••••" required>
+          <button type="button" class="toggle" data-toggle aria-label="Mostrar contraseña">Ver</button>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" name="remember"> Recordarme</label>
+        </div>
+        <button type="submit">Entrar</button>
+      </form>
+      <p class="foot">Sesión protegida con CSRF y cookies endurecidas.</p>
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var i=document.getElementById('p1');
+    var show=i.type==='password'; i.type=show?'text':'password';
+    b.textContent=show?'Ocultar':'Ver';
+    b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');
+  });
+});
+</script>
+</body>
+</html>

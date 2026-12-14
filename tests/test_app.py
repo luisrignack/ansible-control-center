@@ -55,7 +55,9 @@ def _login(client, password="admin-password-123"):
 def test_login_page_renders(client):
     response = client.get("/login")
     assert response.status_code == 200
-    assert b"Acceso Administrativo" in response.data
+    assert b"Ansible Control Center" in response.data
+    assert b"Acceso Administrativo" not in response.data
+    assert b"Identif" not in response.data
     assert b'name="csrf_token"' in response.data
     assert b'nonce="' in response.data
 

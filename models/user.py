@@ -164,6 +164,24 @@ class User(UserMixin):
         return locked_until is not None
 
     @classmethod
+    def unlock(cls, username: str, db_path: str | None = None) -> bool:
+        """Desbloquea manualmente una cuenta y reinicia sus intentos fallidos.
+
+        Se usa desde **Usuarios** cuando el bloqueo automático por intentos
+        fallidos deja a alguien fuera y el administrador ya ha comprobado su
+        identidad. Devuelve ``True`` si la cuenta existía.
+        """
+        if db_path is None:
+            db_path = _default_db_path()
+        with get_connection(db_path) as conn:
+            cursor = conn.execute(
+                "UPDATE users SET failed_attempts = 0, locked_until = NULL "
+                "WHERE username = ?",
+                (username,),
+            )
+            return bool(cursor.rowcount)
+
+    @classmethod
     def set_role(cls, username: str, role: str, db_path: str | None = None) -> bool:
         if role not in VALID_ROLES:
             raise ValueError(f"Rol no válido: {role}")

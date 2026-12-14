@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>03 · Aurora Glass — Login Ansible Control Center</title>
+<style>
+/* ============================================================
+   03 · Aurora Glass
+   Cristal esmerilado sobre auroras azul/teal. Producto premium,
+   sin ruido: una sola tarjeta flotante.
+   ============================================================ */
+:root{
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --text:#f2f7ff; --muted:#a8b8d4; --accent:#6ea8ff; --accent-2:#2563eb; --teal:#5eead4;
+  --line:rgba(148,187,255,.22); --glass:rgba(13,24,44,.55);
+  --ok:#34d399; --warn:#fbbf24; --danger:#fb7185;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:var(--font);color:var(--text);overflow-x:hidden;
+  background:
+    radial-gradient(900px 700px at 18% 12%, #143a8f 0%, transparent 58%),
+    radial-gradient(800px 640px at 82% 88%, #0b5e73 0%, transparent 60%),
+    radial-gradient(620px 520px at 70% 18%, #4c1d95 0%, transparent 62%),
+    linear-gradient(160deg,#050b18 0%,#030812 100%);
+}
+body::before{
+  content:"";position:fixed;inset:-20%;pointer-events:none;
+  background:
+    conic-gradient(from 120deg at 30% 40%, rgba(94,234,212,.14), transparent 30%, rgba(110,168,255,.18) 55%, transparent 78%),
+    conic-gradient(from 300deg at 70% 60%, rgba(76,29,149,.18), transparent 40%, rgba(37,99,235,.16) 70%, transparent 90%);
+  filter:blur(70px);opacity:.9;animation:drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift{to{transform:rotate(6deg) scale(1.06)}}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(148,187,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(148,187,255,.05) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(circle at 50% 45%, #000 30%, transparent 78%);
+}
+.wrap{position:relative;z-index:1;min-height:100%;display:grid;place-items:center;padding:40px 20px}
+.card{
+  width:100%;max-width:430px;padding:34px 34px 28px;border-radius:26px;
+  background:linear-gradient(160deg, rgba(20,36,66,.72), rgba(8,16,32,.62));
+  border:1px solid var(--line);
+  backdrop-filter:blur(22px) saturate(140%);
+  -webkit-backdrop-filter:blur(22px) saturate(140%);
+  box-shadow:0 40px 110px -50px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.10);
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:"";position:absolute;top:0;left:8%;right:8%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(110,168,255,.95),rgba(94,234,212,.7),transparent);
+}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.brand-logo{
+  width:50px;height:50px;border-radius:15px;display:grid;place-items:center;
+  background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.5);
+  box-shadow:0 16px 36px -18px #000;
+}
+.brand-logo img{width:30px;height:30px;display:block}
+.brand b{display:block;font-size:15.5px;letter-spacing:-.015em}
+.brand small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+h1{font-size:26px;letter-spacing:-.03em;margin:0 0 6px;font-weight:600}
+.sub{font-size:12.5px;color:var(--muted);margin:0 0 26px}
+label{display:block;font-size:11.5px;font-weight:600;color:#c9d8f0;margin:0 0 7px;letter-spacing:.01em}
+.field{position:relative;margin-bottom:15px}
+input[type=text],input[type=password]{
+  width:100%;padding:12px 44px 12px 14px;border-radius:13px;
+  border:1px solid rgba(148,187,255,.26);
+  background:rgba(3,10,24,.55);color:var(--text);font:inherit;font-size:13.5px;
+  transition:border-color .16s, box-shadow .16s, background .16s;
+}
+input::placeholder{color:#6f84a8}
+input:focus{outline:0;border-color:var(--accent);background:rgba(3,10,24,.72);box-shadow:0 0 0 3px rgba(110,168,255,.16)}
+.icon{position:absolute;right:13px;top:calc(50% + 9px);transform:translateY(-50%);color:#7d92b6;display:grid;place-items:center;pointer-events:none}
+.pw-toggle{
+  position:absolute;right:8px;top:calc(50% + 9px);transform:translateY(-50%);
+  width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#93a7c9;
+  cursor:pointer;display:grid;place-items:center;pointer-events:auto;
+}
+.pw-toggle:hover{background:rgba(110,168,255,.14);color:#fff}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 22px}
+.check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer}
+.check input{width:15px;height:15px;accent-color:var(--accent)}
+.link{font-size:12px;color:var(--accent);text-decoration:none}
+.link:hover{text-decoration:underline}
+button[type=submit]{
+  width:100%;padding:13px 18px;border:1px solid rgba(255,255,255,.16);border-radius:13px;cursor:pointer;
+  font:inherit;font-size:14px;font-weight:600;color:#fff;
+  background:linear-gradient(180deg,#5b9bff,#2563eb);
+  box-shadow:0 18px 36px -18px rgba(37,99,235,.95), inset 0 1px 0 rgba(255,255,255,.28);
+  transition:filter .16s, transform .12s;
+}
+button[type=submit]:hover{filter:brightness(1.08)}
+button[type=submit]:active{transform:translateY(1px)}
+.foot{display:flex;align-items:center;justify-content:space-between;margin-top:22px;padding-top:16px;border-top:1px solid rgba(148,187,255,.16);font-size:11px;color:#7d92b6}
+.status{display:flex;align-items:center;gap:6px;color:var(--ok)}
+.status::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.ver{font-family:var(--mono);letter-spacing:.08em}
+.legal{max-width:430px;margin:18px auto 0;text-align:center;font-size:10.5px;color:#6f84a8;line-height:1.6}
+@media(max-width:480px){.card{padding:28px 22px 24px;border-radius:22px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main>
+    <div class="card">
+      <div class="brand">
+        <span class="brand-logo"><img src="assets/logo-azul.png" alt=""></span>
+        <div><b>Ansible Control Center</b><small>Consola de automatización Ansible</small></div>
+      </div>
+
+      <h1>Bienvenido de nuevo</h1>
+      <p class="sub">Accede para gestionar inventario, tareas y ejecuciones.</p>
+
+      <form method="POST" action="#">
+        <div class="field">
+          <label for="u3">Usuario</label>
+          <input id="u3" type="text" name="username" autocomplete="username" placeholder="nombre.apellido" required>
+          <span class="icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+        <div class="field">
+          <label for="p3">Contraseña</label>
+          <input id="p3" type="password" name="password" autocomplete="current-password" placeholder="••••••••••" required>
+          <button type="button" class="pw-toggle" data-toggle aria-label="Mostrar contraseña">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" name="remember"> Recordarme</label>
+          <a class="link" href="#">¿Olvidaste la contraseña?</a>
+        </div>
+        <button type="submit">Iniciar sesión</button>
+      </form>
+
+      <div class="foot">
+        <span class="status">Servicio operativo</span>
+        <span class="ver">v0.9.24</span>
+      </div>
+    </div>
+    <p class="legal">Acceso restringido al personal autorizado. Las sesiones y los intentos fallidos quedan registrados en la auditoría.</p>
+  </main>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var i=document.getElementById('p3');
+    var show=i.type==='password'; i.type=show?'text':'password';
+    b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');
+    b.style.color=show?'#fff':'';
+  });
+});
+</script>
+</body>
+</html>

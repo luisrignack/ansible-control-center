@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>02 · Editorial claro — Login Ansible Control Center</title>
+<style>
+/* ============================================================
+   02 · Editorial claro
+   Papel cálido, titulares serif y formulario subrayado. Lectura
+   pausada, sensación de documentación operativa impresa.
+   Identidad ACC en azul #2563eb sobre tinta #101828.
+   ============================================================ */
+:root{
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --paper:#f8f6f1; --paper-2:#fffdf9; --ink:#101828; --ink-2:#3d4658;
+  --muted:#6b748a; --line:#ddd6c8; --accent:#2563eb; --accent-2:#4d8dff;
+  --teal:#0e7490; --ok:#15803d;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(16,24,40,.055) 1px, transparent 1px);
+  background-size:22px 22px;
+}
+.shell{
+  position:relative;min-height:100%;display:grid;grid-template-columns:1.12fr .88fr;
+  max-width:1440px;margin:0 auto;
+}
+/* ---------- Columna editorial ---------- */
+.editorial{
+  padding:64px 72px 56px;display:flex;flex-direction:column;gap:24px;
+  border-right:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:13px}
+.brand-logo{
+  width:48px;height:48px;border-radius:12px;background:#fff;display:grid;place-items:center;
+  border:1px solid var(--line);box-shadow:0 8px 22px -16px rgba(16,24,40,.5);
+}
+.brand-logo img{width:29px;height:29px;display:block}
+.brand b{display:block;font-size:15px;letter-spacing:-.01em}
+.brand small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.kicker{
+  margin-top:44px;display:flex;align-items:center;gap:10px;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);
+}
+.kicker::after{content:"";flex:1;height:1px;background:var(--line)}
+h1{
+  font-family:var(--serif);font-weight:400;font-size:clamp(38px,4.6vw,62px);
+  line-height:1.03;letter-spacing:-.03em;margin:0;max-width:16ch;
+}
+h1 em{font-style:italic;color:var(--accent)}
+.lede{font-size:15px;line-height:1.68;color:var(--ink-2);max-width:46ch;margin:0}
+.principles{list-style:none;margin:auto 0 0;padding:0;display:grid;gap:0;border-top:1px solid var(--line);max-width:520px}
+.principles li{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+.principles .n{font-family:var(--mono);font-size:11px;color:var(--accent);padding-top:3px}
+.principles b{display:block;font-size:13.5px;font-weight:600}
+.principles span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.colophon{font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.04em}
+/* ---------- Columna de acceso ---------- */
+.access{display:grid;place-items:center;padding:56px 56px;background:linear-gradient(180deg,var(--paper-2),var(--paper))}
+.card{width:100%;max-width:392px}
+.card .rule{height:3px;width:44px;background:var(--accent);margin-bottom:26px}
+.card h2{font-family:var(--serif);font-weight:400;font-size:30px;letter-spacing:-.02em;margin:0 0 6px}
+.card .note{font-size:12.5px;color:var(--muted);margin:0 0 30px}
+.field{margin-bottom:22px}
+label{
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:8px;
+}
+label a{color:var(--accent);text-decoration:none;letter-spacing:.06em}
+input[type=text],input[type=password]{
+  width:100%;padding:10px 2px;border:0;border-bottom:1px solid var(--ink);
+  background:transparent;color:var(--ink);font:inherit;font-size:15px;border-radius:0;
+  transition:border-color .16s, box-shadow .16s;
+}
+input::placeholder{color:#a9adba}
+input:focus{outline:0;border-bottom-color:var(--accent);box-shadow:0 2px 0 -1px var(--accent)}
+.pw{position:relative}
+.pw button{
+  position:absolute;right:0;bottom:9px;background:none;border:0;padding:4px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);cursor:pointer;
+}
+.check{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--ink-2);margin:4px 0 28px}
+.check input{width:15px;height:15px;accent-color:var(--accent)}
+button[type=submit]{
+  width:100%;padding:14px 18px;border:1px solid var(--ink);border-radius:var(--r);
+  background:var(--ink);color:#fff;font:inherit;font-size:13.5px;font-weight:600;letter-spacing:.02em;
+  cursor:pointer;transition:background .16s, transform .12s;
+}
+button[type=submit]:hover{background:var(--accent);border-color:var(--accent)}
+button[type=submit]:active{transform:translateY(1px)}
+.alt{margin-top:26px;padding-top:20px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.6}
+.alt b{color:var(--ink-2);font-weight:600}
+@media (max-width:940px){
+  .shell{grid-template-columns:1fr}
+  .editorial{padding:38px 26px 30px;border-right:0;border-bottom:1px solid var(--line)}
+  h1{font-size:clamp(34px,8vw,48px)}
+  .principles{max-width:none}
+  .colophon{display:none}
+  .access{padding:38px 26px 56px}
+}
+@media (max-width:520px){.principles li:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <section class="editorial">
+    <div class="brand">
+      <span class="brand-logo"><img src="assets/logo-negro.png" alt=""></span>
+      <div><b>Ansible Control Center</b><small>Consola de automatización Ansible</small></div>
+    </div>
+
+    <div class="kicker">Manual de operación · ETCSA</div>
+    <h1>Automatizar bien es <em>documentar</em> mejor.</h1>
+    <p class="lede">Un punto de acceso para el inventario, las tareas y los resultados. Cada ejecución queda registrada y cada permiso, justificado.</p>
+
+    <ol class="principles">
+      <li><span class="n">01</span><span><b>Inventario único</b><span>Grupos, hosts y variables en un solo lugar verificable.</span></span></li>
+      <li><span class="n">02</span><span><b>Ejecución trazable</b><span>Quién lanzó qué, cuándo y con qué resultado.</span></span></li>
+      <li><span class="n">03</span><span><b>Acceso por roles</b><span>viewer, operator y admin con permisos separados.</span></span></li>
+    </ol>
+
+    <div class="colophon">ACC · v0.9.24 · uso interno</div>
+  </section>
+
+  <section class="access">
+    <div class="card">
+      <div class="rule"></div>
+      <h2>Iniciar sesión</h2>
+      <p class="note">Introduce tus credenciales corporativas o locales.</p>
+
+      <form method="POST" action="#">
+        <div class="field">
+          <label for="u2">Usuario</label>
+          <input id="u2" type="text" name="username" autocomplete="username" placeholder="nombre.apellido" required>
+        </div>
+        <div class="field">
+          <div class="pw">
+            <label for="p2">Contraseña</label>
+            <input id="p2" type="password" name="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+            <button type="button" data-toggle aria-label="Mostrar contraseña">Ver</button>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" name="remember"> Mantener la sesión en este equipo</label>
+        <button type="submit">Entrar en la consola</button>
+      </form>
+
+      <p class="alt"><b>¿Cuenta bloqueada?</b> Pide a un administrador que la desbloquee desde <b>Usuarios</b>; no hace falta esperar al vencimiento.</p>
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var i=document.getElementById('p2');
+    var show=i.type==='password'; i.type=show?'text':'password';
+    b.textContent=show?'Ocultar':'Ver';
+  });
+});
+</script>
+</body>
+</html>

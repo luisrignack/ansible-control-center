@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10 · Ops Data — Login Ansible Control Center</title>
+<style>
+/* ============================================================
+   10 · Ops Data
+   Telemetría primero: matriz de hosts, barras y contadores junto a
+   un formulario compacto. Lectura de sala de control.
+   ============================================================ */
+:root{
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --bg:#060d1a; --bg-2:#030812; --panel:#0b1526; --panel-2:#0e1b30;
+  --line:#1b3050; --line-2:#142640; --text:#e9f1ff; --text-2:#becde6; --muted:#8199bc;
+  --accent:#4d8dff; --accent-2:#2563eb; --teal:#38bdf8; --ok:#34d399; --warn:#fbbf24; --danger:#fb7185;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg-2);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:
+    radial-gradient(760px 540px at 12% -10%, rgba(37,99,235,.22), transparent 62%),
+    radial-gradient(640px 460px at 100% 110%, rgba(56,189,248,.10), transparent 66%);
+}
+.shell{
+  position:relative;min-height:100%;max-width:1200px;margin:0 auto;
+  display:grid;grid-template-columns:1.14fr .86fr;gap:40px;align-items:stretch;
+  padding:44px 36px;
+}
+/* ---------- Panel de datos ---------- */
+.ops{
+  background:linear-gradient(170deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;
+  display:flex;flex-direction:column;gap:22px;
+  box-shadow:0 30px 80px -50px #000, inset 0 1px 0 rgba(255,255,255,.04);
+}
+.head{display:flex;align-items:center;gap:13px}
+.brand-logo{
+  width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#fff;flex:none;
+  box-shadow:0 10px 24px -16px #000;
+}
+.brand-logo img{width:27px;height:27px;display:block}
+.head b{display:block;font-size:14.5px;letter-spacing:-.01em}
+.head small{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.live{
+  margin-left:auto;display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:9.5px;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--ok);
+  border:1px solid rgba(52,211,153,.32);background:rgba(52,211,153,.08);border-radius:999px;padding:4px 10px;
+}
+.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.section-label{
+  display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:9.5px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+}
+.section-label::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpi{border:1px solid var(--line-2);border-radius:11px;padding:12px 13px;background:rgba(3,8,18,.4)}
+.kpi dt{font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.kpi dd{margin:6px 0 0;font-size:21px;letter-spacing:-.03em;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi dd small{font-size:10.5px;color:var(--muted);font-weight:400;letter-spacing:0}
+.kpi .up{color:var(--ok);font-size:10px}
+/* Matriz de hosts */
+.matrix{display:grid;grid-template-columns:repeat(24,1fr);gap:3px}
+.matrix i{
+  aspect-ratio:1/1;border-radius:2px;background:rgba(52,211,153,.30);display:block;
+  transition:transform .12s;
+}
+.matrix i:hover{transform:scale(1.35)}
+.matrix i.w{background:rgba(251,191,36,.55)}
+.matrix i.b{background:rgba(251,113,133,.60)}
+.matrix i.off{background:rgba(129,153,188,.14)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:10px;color:var(--muted);font-family:var(--mono);letter-spacing:.04em}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:8px;height:8px;border-radius:2px;display:block}
+.legend .g{background:rgba(52,211,153,.60)}
+.legend .y{background:rgba(251,191,36,.75)}
+.legend .r{background:rgba(251,113,133,.80)}
+.legend .n{background:rgba(129,153,188,.25)}
+/* Actividad */
+.feed{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-2)}
+.feed li{
+  display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px dashed var(--line-2);
+  font-size:11px;color:var(--muted);
+}
+.feed li:last-child{border-bottom:0}
+.feed b{color:var(--text-2);font-weight:500}
+.feed .tag{
+  font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;padding:2px 6px;border-radius:4px;
+  background:rgba(52,211,153,.10);color:var(--ok);flex:none;
+}
+.feed .tag.w{background:rgba(251,191,36,.10);color:var(--warn)}
+.feed time{margin-left:auto;font-family:var(--mono);font-size:9px;color:#5b7296}
+/* Sparkline */
+.spark{display:flex;align-items:flex-end;gap:4px;height:56px}
+.spark i{flex:1;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,rgba(77,141,255,.85),rgba(77,141,255,.20));min-height:4px}
+.spark i:nth-last-child(1){background:linear-gradient(180deg,var(--teal),rgba(56,189,248,.25))}
+.spark-meta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.06em;margin-top:7px}
+/* ---------- Acceso ---------- */
+.access{display:flex;align-items:center}
+.card{
+  width:100%;background:linear-gradient(170deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);border-radius:18px;padding:30px 28px 24px;
+  box-shadow:0 34px 90px -50px #000, inset 0 1px 0 rgba(255,255,255,.05);
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:"";position:absolute;top:0;left:16%;right:16%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(77,141,255,.85),transparent);
+}
+.card h1{font-size:21px;letter-spacing:-.025em;margin:0 0 5px;font-weight:600}
+.card .sub{font-size:11.5px;color:var(--muted);margin:0 0 24px;line-height:1.55}
+.field{margin-bottom:14px;position:relative}
+label{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+input[type=text],input[type=password]{
+  width:100%;height:43px;padding:0 42px 0 12px;border-radius:9px;
+  border:1px solid var(--line);background:rgba(2,8,20,.6);color:var(--text);font:inherit;font-size:13.5px;
+  transition:border-color .15s,box-shadow .15s;
+}
+input::placeholder{color:#5b7296}
+input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(77,141,255,.16)}
+.pw button{
+  position:absolute;right:6px;top:calc(50% + 8px);transform:translateY(-50%);
+  border:0;background:rgba(77,141,255,.12);color:var(--accent);font:inherit;font-size:9px;font-weight:600;
+  letter-spacing:.08em;padding:6px 8px;border-radius:6px;cursor:pointer;
+}
+.pw button:hover{background:rgba(77,141,255,.22)}
+.row{display:flex;align-items:center;justify-content:space-between;margin:4px 0 20px}
+.check{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);cursor:pointer}
+.check input{width:14px;height:14px;accent-color:var(--accent)}
+.row a{font-size:11.5px;color:var(--accent);text-decoration:none}
+.row a:hover{text-decoration:underline}
+button[type=submit]{
+  width:100%;height:45px;border:0;border-radius:9px;cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:#fff;
+  background:linear-gradient(180deg,var(--accent),var(--accent-2));
+  box-shadow:0 14px 28px -16px rgba(37,99,235,.95), inset 0 1px 0 rgba(255,255,255,.22);
+  transition:filter .16s,transform .12s;
+}
+button[type=submit]:hover{filter:brightness(1.07)}
+button[type=submit]:active{transform:translateY(1px)}
+.foot{display:flex;justify-content:space-between;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line-2);font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--muted)}
+.foot b{color:var(--text-2);font-weight:500}
+@media(max-width:980px){
+  .shell{grid-template-columns:1fr;max-width:520px;padding:30px 20px 44px;gap:18px}
+  .ops{order:2}
+  .access{order:1}
+}
+@media(max-width:520px){.matrix{grid-template-columns:repeat(16,1fr)}.kpis{grid-template-columns:1fr}.spark{display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <section class="ops" aria-label="Estado del parque">
+    <div class="head">
+      <span class="brand-logo"><img src="assets/logo-azul.png" alt=""></span>
+      <div><b>Ansible Control Center</b><small>Consola de automatización Ansible</small></div>
+      <span class="live">en vivo</span>
+    </div>
+
+    <div>
+      <div class="section-label">Resumen del parque</div>
+      <dl class="kpis" style="margin-top:12px">
+        <div class="kpi"><dt>Hosts</dt><dd>128 <small>· 3 grupos</small></dd></div>
+        <div class="kpi"><dt>Alcanzables</dt><dd>123 <small class="up">96 %</small></dd></div>
+        <div class="kpi"><dt>Lotes hoy</dt><dd>42 <small>· 0 fallos</small></dd></div>
+      </dl>
+    </div>
+
+    <div>
+      <div class="section-label">Estado por host · último barrido</div>
+      <div class="matrix" style="margin-top:12px" aria-hidden="true">
+        <i></i><i></i><i class="w"></i><i></i><i></i><i></i><i></i><i class="off"></i><i></i><i></i><i></i><i class="b"></i>
+        <i></i><i></i><i></i><i></i><i class="w"></i><i></i><i></i><i></i><i></i><i class="off"></i><i></i><i></i>
+        <i></i><i class="off"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="w"></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i class="b"></i><i></i><i></i><i></i><i></i><i></i><i class="off"></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i class="w"></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div class="legend" style="margin-top:10px">
+        <span><i class="g"></i>correcto</span>
+        <span><i class="y"></i>aviso</span>
+        <span><i class="r"></i>fallo</span>
+        <span><i class="n"></i>sin datos</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Actividad reciente</div>
+      <ul class="feed" style="margin-top:6px">
+        <li><span class="tag">OK</span> Lote <b>hora-admin</b> · 24 hosts <time>18:42</time></li>
+        <li><span class="tag w">AVISO</span> 1 host inalcanzable en <b>sdat</b> <time>18:04</time></li>
+        <li><span class="tag">OK</span> Inventario sincronizado · <b>3 grupos</b> <time>17:51</time></li>
+        <li><span class="tag w">AVISO</span> Cuenta bloqueada pendiente <time>17:21</time></li>
+      </ul>
+    </div>
+
+    <div style="margin-top:auto">
+      <div class="section-label">Ejecuciones · 14 días</div>
+      <div class="spark" style="margin-top:12px" aria-hidden="true">
+        <i style="height:34%"></i><i style="height:48%"></i><i style="height:40%"></i><i style="height:62%"></i>
+        <i style="height:55%"></i><i style="height:70%"></i><i style="height:46%"></i><i style="height:64%"></i>
+        <i style="height:78%"></i><i style="height:58%"></i><i style="height:72%"></i><i style="height:88%"></i>
+        <i style="height:66%"></i><i style="height:94%"></i>
+      </div>
+      <div class="spark-meta"><span>01 DIC</span><span>532 ejecuciones · 99,4 % correctas</span><span>HOY</span></div>
+    </div>
+  </section>
+
+  <section class="access">
+    <div class="card">
+      <h1>Identificación</h1>
+      <p class="sub">Sesión única para inventario, tareas y ejecuciones.</p>
+      <form method="POST" action="#">
+        <div class="field">
+          <label for="u10">Usuario</label>
+          <input id="u10" type="text" name="username" autocomplete="username" placeholder="nombre.apellido" required>
+        </div>
+        <div class="field pw">
+          <label for="p10">Contraseña</label>
+          <input id="p10" type="password" name="password" autocomplete="current-password" placeholder="••••••••••" required>
+          <button type="button" data-toggle>VER</button>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" name="remember"> Recordarme</label>
+          <a href="#">¿Olvidaste la contraseña?</a>
+        </div>
+        <button type="submit">Abrir sesión</button>
+      </form>
+      <div class="foot">
+        <span><b>v0.9.24</b> · build 2f1f41b</span>
+        <span>DRY RUN</span>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var i=document.getElementById('p10');
+    var show=i.type==='password'; i.type=show?'text':'password';
+    b.textContent=show?'OCULTAR':'VER';
+  });
+});
+</script>
+</body>
+</html>

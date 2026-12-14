@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>06 · Bento Pop — Login Ansible Control Center</title>
+<style>
+/* ============================================================
+   06 · Bento Pop
+   Rejilla bento clara con teselas de estado y una tarjeta de acceso
+   destacada. Color en dosis pequeñas y radios generosos.
+   ============================================================ */
+:root{
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --bg:#f3f5fa; --surface:#ffffff; --ink:#141a29; --ink-2:#46506a; --muted:#7b86a0;
+  --line:#e6eaf4; --accent:#3b6ff0; --accent-2:#7c5cff; --teal:#0ea5b7;
+  --ok:#0f9d68; --ok-soft:#e3f7ee; --warn:#b7791f; --warn-soft:#fdf3dc; --danger:#d64562;
+  --r:20px; --shadow:0 20px 44px -30px rgba(30,45,90,.4);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:
+    radial-gradient(600px 420px at 0% 0%, rgba(59,111,240,.10), transparent 62%),
+    radial-gradient(560px 420px at 100% 100%, rgba(124,92,255,.10), transparent 62%);
+}
+.wrap{position:relative;min-height:100%;display:grid;place-items:center;padding:44px 22px}
+.bento{
+  width:100%;max-width:980px;display:grid;gap:14px;
+  grid-template-columns:1.25fr 1fr;grid-template-rows:auto auto auto;
+  grid-template-areas:
+    "brand  status"
+    "login  chart"
+    "login  notes";
+}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+/* Marca */
+.brand{grid-area:brand;display:flex;align-items:center;gap:14px;padding:22px 24px}
+.brand-logo{
+  width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:#fff;
+  border:1px solid var(--line);box-shadow:0 8px 18px -14px rgba(20,26,41,.6);
+}
+.brand-logo img{width:31px;height:31px;display:block}
+.brand b{display:block;font-size:16px;letter-spacing:-.02em}
+.brand small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+/* Estado */
+.status{grid-area:status;display:flex;align-items:center;gap:12px;padding:18px 22px;background:#fff}
+.pulse{width:36px;height:36px;border-radius:12px;background:var(--ok-soft);display:grid;place-items:center;flex:none}
+.pulse span{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(15,157,104,.16)}
+.status b{display:block;font-size:13px}
+.status small{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.status .uptime{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ok);background:var(--ok-soft);padding:4px 8px;border-radius:999px}
+/* Acceso */
+.login{
+  grid-area:login;padding:34px 34px 30px;display:flex;flex-direction:column;
+  background:linear-gradient(170deg,#ffffff,#f8fbff 70%);
+  border:1px solid var(--line);position:relative;overflow:hidden;
+}
+.login::before{
+  content:"";position:absolute;top:-70px;right:-70px;width:190px;height:190px;border-radius:50%;
+  background:radial-gradient(circle,rgba(59,111,240,.16),transparent 68%);
+}
+.login h1{font-size:25px;letter-spacing:-.03em;margin:0 0 6px}
+.login .sub{font-size:12.5px;color:var(--muted);margin:0 0 26px}
+.field{margin-bottom:15px;position:relative}
+label{display:block;font-size:11.5px;font-weight:600;color:var(--ink-2);margin:0 0 7px}
+input[type=text],input[type=password]{
+  width:100%;height:46px;padding:0 44px 0 13px;border-radius:12px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);font:inherit;font-size:13.5px;
+  transition:border-color .16s, box-shadow .16s;
+}
+input::placeholder{color:#a6aec2}
+input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px rgba(59,111,240,.12)}
+.pw button{
+  position:absolute;right:6px;top:calc(50% + 8px);transform:translateY(-50%);
+  border:0;background:#eef3ff;color:var(--accent);font:inherit;font-size:10.5px;font-weight:700;
+  padding:6px 9px;border-radius:8px;cursor:pointer;
+}
+.pw button:hover{background:#e0e9ff}
+.row{display:flex;align-items:center;justify-content:space-between;margin:4px 0 22px}
+.check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);cursor:pointer}
+.check input{width:16px;height:16px;accent-color:var(--accent)}
+.row a{font-size:12px;color:var(--accent);text-decoration:none;font-weight:600}
+button[type=submit]{
+  width:100%;height:48px;border:0;border-radius:12px;cursor:pointer;font:inherit;font-size:13.5px;font-weight:700;color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  box-shadow:0 14px 26px -14px rgba(59,111,240,.8), inset 0 1px 0 rgba(255,255,255,.3);
+  transition:filter .16s,transform .12s;
+}
+button[type=submit]:hover{filter:brightness(1.06)}
+button[type=submit]:active{transform:translateY(1px)}
+.login .foot{margin-top:16px;font-size:10.5px;color:var(--muted);text-align:center}
+/* Barras */
+.chart{grid-area:chart;padding:20px 22px 16px;display:flex;flex-direction:column}
+.chart header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:14px}
+.chart h2{font-size:12px;letter-spacing:.02em;margin:0;color:var(--ink-2)}
+.chart small{font-family:var(--mono);font-size:9.5px;color:var(--muted);letter-spacing:.08em}
+.bars{display:flex;align-items:flex-end;gap:6px;height:86px;margin-top:auto}
+.bars i{flex:1;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#a9c2ff,#dbe5ff);min-height:8px}
+.bars i.hot{background:linear-gradient(180deg,var(--accent),#7aa2ff)}
+.bars i.md{background:linear-gradient(180deg,#7c5cff,#c3b6ff)}
+.axis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:8px}
+/* Notas */
+.notes{grid-area:notes;padding:18px 22px;display:grid;gap:9px}
+.note{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ink-2)}
+.note .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);flex:none}
+.note .dot.warn{background:#e0a92d}
+.note .dot.bad{background:var(--danger)}
+.note time{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--muted)}
+.legend{display:flex;gap:14px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:7px;height:7px;border-radius:2px;background:var(--accent);display:inline-block}
+.legend i.p{background:var(--accent-2)}
+@media(max-width:840px){
+  .bento{grid-template-columns:1fr;grid-template-areas:"brand" "status" "login" "chart" "notes";max-width:480px}
+  .status{display:none}
+}
+@media(max-width:480px){.login{padding:26px 22px 24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main class="bento">
+    <div class="tile brand">
+      <span class="brand-logo"><img src="assets/logo-azul.png" alt=""></span>
+      <div><b>Ansible Control Center</b><small>Consola de automatización Ansible</small></div>
+    </div>
+
+    <div class="tile status">
+      <span class="pulse"><span></span></span>
+      <div><b>Todos los servicios operativos</b><small>Base de datos y nginx sin incidencias</small></div>
+      <span class="uptime">99,98 %</span>
+    </div>
+
+    <section class="tile login">
+      <h1>Hola otra vez</h1>
+      <p class="sub">Entra para ver el estado del parque y lanzar tareas.</p>
+      <form method="POST" action="#">
+        <div class="field">
+          <label for="u6">Usuario</label>
+          <input id="u6" type="text" name="username" autocomplete="username" placeholder="nombre.apellido" required>
+        </div>
+        <div class="field pw">
+          <label for="p6">Contraseña</label>
+          <input id="p6" type="password" name="password" autocomplete="current-password" placeholder="••••••••••" required>
+          <button type="button" data-toggle>Ver</button>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" name="remember"> Recordarme</label>
+          <a href="#">¿Olvidaste la contraseña?</a>
+        </div>
+        <button type="submit">Entrar en la consola</button>
+      </form>
+      <p class="foot">Acceso local o LDAPS · auditoría activa</p>
+    </section>
+
+    <section class="tile chart">
+      <header><h2>Ejecuciones · últimos 7 días</h2><small>532 TOTAL</small></header>
+      <div class="bars" aria-hidden="true">
+        <i style="height:38%"></i><i style="height:56%"></i><i class="md" style="height:44%"></i>
+        <i style="height:72%"></i><i class="hot" style="height:92%"></i><i style="height:61%"></i>
+        <i class="md" style="height:80%"></i>
+      </div>
+      <div class="axis"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+      <div class="legend"><span><i></i> correctas</span><span><i class="p"></i> con avisos</span></div>
+    </section>
+
+    <section class="tile notes">
+      <div class="note"><span class="dot"></span> Lote <b>hora-admin</b> completado · 24 hosts <time>18:42</time></div>
+      <div class="note"><span class="dot warn"></span> Programación con 1 host inalcanzable <time>18:04</time></div>
+      <div class="note"><span class="dot bad"></span> Cuenta bloqueada pendiente de revisión <time>17:21</time></div>
+    </section>
+  </main>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var i=document.getElementById('p6');
+    var show=i.type==='password'; i.type=show?'text':'password';
+    b.textContent=show?'Ocultar':'Ver';
+  });
+});
+</script>
+</body>
+</html>
