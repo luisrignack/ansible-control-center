@@ -19,6 +19,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
+- **La verificación de sumas del paquete ya no falla cuando falta `respaldo/`.**
+  `export-images.sh` deja de incluir `respaldo/` en `sha256sums.txt`, y
+  `actualizar.sh` y `verificar-despliegue.sh` toleran su ausencia, que es lo
+  esperado porque la guía pide no transferir ese directorio (contiene copias
+  reales con secretos). También se corrige el `--exclude` de `actualizar.sh`,
+  que apuntaba a `./respaldos` en vez de `./respaldo`.
 - La guía portable y el arranque rápido ya no mencionan el interruptor de
   simulación de la barra superior ni la edición de criticidad/ventana en el
   inventario; reflejan los cambios de 0.9.21 y 0.9.22.

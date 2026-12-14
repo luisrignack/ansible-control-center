@@ -413,7 +413,10 @@ Las imágenes deben coincidir con la arquitectura de la PC de destino:
   docker info --format '{{.Architecture}}'
 EOF
 
-( cd "$DEST" && find . -type f ! -name sha256sums.txt -print0 \
+# respaldo/ queda fuera de las sumas a propósito: puede contener copias reales
+# con secretos y la guía de actualización pide no transferirlo, así que su
+# ausencia en el destino no debe invalidar el paquete.
+( cd "$DEST" && find . -type f ! -name sha256sums.txt ! -path './respaldo/*' -print0 \
     | sort -z | xargs -0 sha256sum > sha256sums.txt )
 
 # ---------------------------------------------------------------------------

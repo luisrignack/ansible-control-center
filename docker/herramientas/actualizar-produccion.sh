@@ -221,8 +221,11 @@ case "$ARCH" in
 esac
 
 log "Verificando la integridad del paquete ..."
+# respaldo/ puede venir en el paquete (copias reales) o haberse omitido en la
+# transferencia, que es lo recomendado: su ausencia no invalida el paquete.
 ( cd "$PKG_DIR" \
-  && grep -v '\./sha256sums.txt' sha256sums.txt | sha256sum -c - >/dev/null ) \
+  && awk '$2 !~ /^\.\/respaldo\// && $2 != "./sha256sums.txt"' sha256sums.txt \
+     | sha256sum -c - >/dev/null ) \
   || die "Las sumas SHA-256 no coinciden. Copia de nuevo el paquete."
 
 log "Localizando el despliegue actual ..."
@@ -309,7 +312,7 @@ log "Copiando el paquete a $TARGET_DIR ..."
 mkdir -p "$TARGET_DIR"
 tar -C "$PKG_DIR" \
   --exclude='./.env.docker' \
-  --exclude='./respaldos' \
+  --exclude='./respaldo' \
   --exclude='./certs/*.pem' \
   --exclude='./certs/*.key' \
   -cf - . | tar -C "$TARGET_DIR" -xf -

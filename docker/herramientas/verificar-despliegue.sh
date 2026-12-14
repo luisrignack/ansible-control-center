@@ -130,9 +130,11 @@ fi
 # --- Integridad y estado de los contenedores ------------------------------
 if [ -f sha256sums.txt ]; then
   # Los certificados (certs/ y certs-ca/) se sustituyen a propósito en la PC
-  # destino, así que no forman parte de la comprobación de integridad.
+  # destino, y respaldo/ puede haberse omitido en la transferencia (contiene
+  # copias reales con secretos), así que ninguno entra en la comprobación.
   CHECK_FILE="$(mktemp "${TMPDIR:-/tmp}/acc-sha256.XXXXXX")"
-  awk '$2 !~ /^\.\/(certs|certs-ca)\//' sha256sums.txt > "$CHECK_FILE"
+  awk '$2 !~ /^\.\/(certs|certs-ca|respaldo)\// && $2 != "./sha256sums.txt"' \
+    sha256sums.txt > "$CHECK_FILE"
   if sha256sum -c "$CHECK_FILE" >/dev/null 2>&1; then
     ok "Sumas SHA-256 del paquete correctas"
   else

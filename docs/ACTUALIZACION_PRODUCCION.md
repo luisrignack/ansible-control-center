@@ -206,13 +206,14 @@ ls -lh "$BUNDLE/imagenes/ansible-control-center-images.tar"
 
 ```bash
 cd "$BUNDLE"
-grep -v '\./respaldo/' sha256sums.txt | sha256sum -c -
+sha256sum -c sha256sums.txt
 cd - >/dev/null
 ```
 
-Si el paquete todavía incluye `respaldo/`, puedes verificar todo con
-`sha256sum -c sha256sums.txt`. En el paquete que se transfiere normalmente
-**no** se incluye `respaldo/`, por eso se filtra.
+Las sumas **no** cubren `respaldo/`: ese directorio contiene copias reales con
+secretos y la transferencia lo omite, así que su ausencia (o su presencia) no
+afecta a la verificación. Si quieres comprobar también el respaldo, ejecuta
+`sha256sum -c` sobre las entradas que empiezan por `./respaldo/`.
 
 ### 2.3. Crear el archivo de transferencia sin secretos
 
@@ -368,7 +369,7 @@ cat VERSION
 
 ```bash
 cd "/opt/hora-admin-${NEW}"
-grep -v '\./respaldo/' sha256sums.txt | sha256sum -c -
+sha256sum -c sha256sums.txt
 ```
 
 Comprueba que aparece la versión esperada y que el paquete trae los dos tags
@@ -724,7 +725,7 @@ NEW=$(tr -d '[:space:]' < VERSION)
 BUNDLE=dist/hora-admin-despliegue
 
 test "$(tr -d '[:space:]' < "$BUNDLE/VERSION")" = "$NEW"
-( cd "$BUNDLE" && grep -v '\./respaldo/' sha256sums.txt | sha256sum -c - )
+( cd "$BUNDLE" && sha256sum -c sha256sums.txt )
 
 ( cd dist && tar \
     --exclude='hora-admin-despliegue/respaldo' \
@@ -754,7 +755,7 @@ sudo tar -xzf "hora-admin-${NEW}.tgz" -C "/opt/hora-admin-${NEW}" --strip-compon
 sudo chown -R "$USER":"$USER" "/opt/hora-admin-${NEW}"
 chmod 700 "/opt/hora-admin-${NEW}"
 cd "/opt/hora-admin-${NEW}"
-grep -v '\./respaldo/' sha256sums.txt | sha256sum -c -
+sha256sum -c sha256sums.txt
 cat VERSION
 
 # Respaldo del despliegue actual
@@ -794,7 +795,7 @@ curl -fk https://127.0.0.1/healthz
 | `ssh: connect to host 172.20.65.40 port 22: Connection refused` | El salto no enruta al destino o el SSH del destino está caído | Entra primero al salto, comprueba `ip route`/`ping` y `systemctl status ssh` en el destino |
 | `scp` se queda parado | `ProxyJump` bloqueado o MTU | Usa la opción C (dos pasos) o `rsync -e 'ssh -J ...'` |
 | `sha256sum: WARNING: 1 computed checksum did NOT match` | Transferencia incompleta | Vuelve a copiar; no extraigas el paquete |
-| `no such file or directory` al verificar sumas | Se filtró `respaldo/` y se usó el `sha256sums.txt` completo | Usa `grep -v '\./respaldo/' sha256sums.txt \| sha256sum -c -` |
+| `no such file or directory` al verificar sumas | El `sha256sums.txt` viene de una versión antigua del paquete y todavía lista `./respaldo/` | Verifica solo lo transferido: `grep -v '\./respaldo/' sha256sums.txt \| sha256sum -c -`, o regenera el paquete con la versión actual |
 | `docker: permission denied` | Usuario fuera del grupo `docker` | Usa `sudo docker ...` o añade el usuario al grupo y vuelve a iniciar sesión |
 | `pull access denied` o intento de descargar | Se ejecutó `build`/`pull` sin Internet | Usa siempre `up -d --no-build`; las imágenes ya están cargadas |
 | `image ... not found` | El `docker load` no terminó o el tag no coincide | Repite `docker load`; compara `ACC_IMAGE_TAG` con `VERSION` |
