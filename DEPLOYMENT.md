@@ -111,7 +111,11 @@ flask --app app init-admin
 
 | Variable | Por defecto | Descripción |
 |---|---|---|
-| `ACC_SECRET_KEY` | generada | Clave de sesión Flask |
+| `ACC_SECRET_KEY` / `_FILE` | generada | Clave de sesión Flask; `_FILE` permite credencial externa |
+| `ACC_ADMIN_PASSWORD` / `_FILE` | vacío | Contraseña del administrador inicial |
+| `ACC_AUDIT_KEY` / `_FILE` | derivada de la sesión | Clave dedicada opcional para checkpoints de auditoría (L4) |
+| `ACC_SCHEDULER_KEY` | vacío | Clave Fernet externa del planificador (M3) |
+| `ACC_SCHEDULER_KEY_FILE` | `<SECRETS_DIR>/../scheduler-keys/scheduler_password.key` | Clave Fernet del planificador, fuera de `SECRETS_DIR` |
 | `ACC_ENV` | `development` | `production` activa las comprobaciones de seguridad y el modo *fail-closed* de rutas |
 | `ACC_ROLE` | `all` | `all` (web+scheduler), `web` (solo web), `worker` (scheduler+mantenimiento) o `cli` |
 | `ACC_SCHEDULER_ENABLED` | `1` | `0` desactiva el programador en este proceso |

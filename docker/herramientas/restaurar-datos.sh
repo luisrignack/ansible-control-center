@@ -5,8 +5,9 @@
 #
 #   ./herramientas/restaurar-datos.sh respaldo/2026-11-16-120000/datos.tgz
 #
-# Restaura los volúmenes data, secrets y ssh. La configuración (.env.docker y
-# certs/) se restaura aparte con las instrucciones de la guía 02, §7.
+# Restaura los volúmenes data, secrets, scheduler-keys y ssh. La
+# configuración (.env.docker, secrets.d/, certs/) se restaura aparte con las
+# instrucciones de la guía 02, §7.
 #
 # Opciones:
 #   --yes       no pide confirmación
@@ -61,7 +62,7 @@ IMAGE="ansible-control-center:${IMAGE_TAG}"
 docker image inspect "$IMAGE" >/dev/null 2>&1 \
   || die "No existe la imagen $IMAGE. Carga el paquete con: docker load -i imagenes/ansible-control-center-images.tar"
 
-log "Este proceso SUSTITUYE el contenido de los volúmenes data, secrets y ssh."
+log "Este proceso SUSTITUYE el contenido de los volúmenes data, secrets, scheduler-keys y ssh."
 if [ "$LIMPIAR" = "si" ]; then
   warn "Modo --limpiar: se borrarán los volúmenes actuales antes de restaurar."
 fi
@@ -80,7 +81,8 @@ fi
 if [ "$LIMPIAR" = "si" ]; then
   log "Eliminando contenedores (los volúmenes se conservan hasta el paso siguiente) ..."
   "${COMPOSE[@]}" --env-file .env.docker down >/dev/null
-  for volume in hora-admin_acc_data hora-admin_acc_secrets hora-admin_acc_ssh; do
+  for volume in hora-admin_acc_data hora-admin_acc_secrets \
+                hora-admin_acc_scheduler_keys hora-admin_acc_ssh; do
     if docker volume inspect "$volume" >/dev/null 2>&1; then
       log "Eliminando volumen $volume ..."
       docker volume rm "$volume" >/dev/null
@@ -91,6 +93,7 @@ fi
 VOLUMES=(
   -v hora-admin_acc_data:/volumes/data
   -v hora-admin_acc_secrets:/volumes/secrets
+  -v hora-admin_acc_scheduler_keys:/volumes/scheduler-keys
   -v hora-admin_acc_ssh:/volumes/ssh
 )
 
@@ -106,7 +109,7 @@ docker run --rm --user 0:0 \
 docker run --rm --user 0:0 \
   "${VOLUMES[@]}" \
   --entrypoint sh "$IMAGE" \
-  -c 'chown -R 10001:10001 /volumes/data /volumes/secrets /volumes/ssh && chmod 700 /volumes/secrets /volumes/ssh'
+  -c 'chown -R 10001:10001 /volumes/data /volumes/secrets /volumes/scheduler-keys /volumes/ssh && chmod 700 /volumes/secrets /volumes/scheduler-keys /volumes/ssh'
 
 log "Arrancando la aplicación ..."
 "${COMPOSE[@]}" --env-file .env.docker up -d --no-build >/dev/null

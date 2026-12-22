@@ -83,6 +83,28 @@ def chain_event(prev_hash: str, canonical: str) -> tuple[str, str]:
     return previous, compute_hash(previous, canonical)
 
 
+# Etiqueta de dominio para derivar la clave de auditoría a partir de la clave
+# de sesión. Cambiarla invalida las firmas existentes (rotación de clave).
+AUDIT_KEY_CONTEXT = b"acc-audit-checkpoint-key-v1"
+
+
+def derive_audit_key(secret: str) -> str:
+    """Deriva una clave HMAC dedicada para los checkpoints de auditoría.
+
+    Se usa HMAC-SHA256 con la clave de sesión como material y una etiqueta de
+    dominio fija. Así la misma clave de sesión no firma directamente las
+    sesiones y las anclas de auditoría (L4): comprometer una no reutiliza
+    automáticamente la otra construcción, y el operador puede inyectar una
+    clave propia con ``ACC_AUDIT_KEY``. No sustituye a un KMS: quien controla
+    la clave de sesión o ``ACC_AUDIT_KEY`` sigue pudiendo firmar.
+    """
+    if not secret:
+        return ""
+    return hmac.new(
+        secret.encode("utf-8"), AUDIT_KEY_CONTEXT, hashlib.sha256
+    ).hexdigest()
+
+
 def checkpoint_message(upto_event_id: int, last_hash: str, created_at: str) -> str:
     """Mensaje estable que se firma al crear un checkpoint."""
     return f"acc-audit-v1|{int(upto_event_id)}|{last_hash or ''}|{created_at or ''}"

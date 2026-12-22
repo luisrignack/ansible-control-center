@@ -1,7 +1,8 @@
 # Imagen base configurable: en redes sin salida a Docker Hub se apunta a un
 # registro interno (por ejemplo nexus.etecsa.cu:5000/library/python:3.12-slim)
 # con PYTHON_IMAGE, sin tocar el Dockerfile.
-ARG PYTHON_IMAGE=python:3.12-slim
+# Fijada por digest (L2): una etiqueta mutable puede cambiar sin aviso.
+ARG PYTHON_IMAGE=python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 FROM ${PYTHON_IMAGE}
 
 ARG APP_VERSION=0.0.0
@@ -25,8 +26,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     ACC_SECRETS_DIR=/secrets \
+    ACC_SCHEDULER_KEY_FILE=/scheduler-keys/scheduler_password.key \
     ACC_DATA_DIR=/data \
     ACC_LOG_DIR=/logs \
+    ANSIBLE_HOME=/tmp/ansible-home \
+    ANSIBLE_LOCAL_TEMP=/tmp/ansible-local \
     ACC_BIND=0.0.0.0:8000 \
     ACC_WORKERS=1 \
     ACC_GUNICORN_WORKER_CLASS=gthread \
@@ -85,13 +89,13 @@ RUN pip_args=""; \
     if [ -n "$PIP_INDEX_URL" ]; then pip_args="--index-url $PIP_INDEX_URL"; fi; \
     if [ -n "$PIP_TRUSTED_HOST" ]; then pip_args="$pip_args --trusted-host $PIP_TRUSTED_HOST"; fi; \
     python -m pip install --upgrade pip $pip_args \
-    && python -m pip install -r requirements.lock --find-links /wheels $pip_args
+    && python -m pip install -r requirements.lock --require-hashes --find-links /wheels $pip_args
 
 COPY --chown=acc:acc . .
 
 RUN install -d -m 0750 /data /logs \
-    && install -d -m 0700 /secrets /home/acc/.ssh \
-    && chown -R acc:acc /data /logs /secrets /home/acc /app \
+    && install -d -m 0700 /secrets /scheduler-keys /home/acc/.ssh \
+    && chown -R acc:acc /data /logs /secrets /scheduler-keys /home/acc /app \
     && chmod +x /app/docker/entrypoint.sh
 
 USER acc

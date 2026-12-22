@@ -9,7 +9,8 @@ services:
         APP_VERSION: "${APP_VERSION:-0.0.0}"
         APP_COMMIT: "${APP_COMMIT:-}"
         # Imagen base: un registro interno evita depender de Docker Hub.
-        PYTHON_IMAGE: "${PYTHON_IMAGE:-python:3.12-slim}"
+        # Fijada por digest (L2): una etiqueta mutable puede cambiar sin aviso.
+        PYTHON_IMAGE: "${PYTHON_IMAGE:-python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016}"
         # Mirror opcional para construir sin salida a deb.debian.org ni pypi.org.
         APT_MIRROR: "${APT_MIRROR:-}"
         PIP_INDEX_URL: "${PIP_INDEX_URL:-}"
@@ -21,10 +22,23 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # Raíz de solo lectura (L3): solo son escribibles los volúmenes y /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    secrets:
+      - acc_secret_key
+      - acc_admin_password
+      - acc_ldap_bind_password
     environment:
       ACC_DATA_DIR: /data
       ACC_SECRETS_DIR: /secrets
+      ACC_SCHEDULER_KEY_FILE: /scheduler-keys/scheduler_password.key
       ACC_LOG_DIR: /logs
+      # Temporales y home de Ansible en tmpfs para poder montar la raíz en
+      # solo lectura sin avisos de permisos.
+      ANSIBLE_HOME: /tmp/ansible-home
+      ANSIBLE_LOCAL_TEMP: /tmp/ansible-local
       # Commit que muestra «Acerca de»; se inyecta en ejecución para no meterlo
       # como build arg, que invalidaría la caché de apt/apk.
       ACC_BUILD_COMMIT: "${APP_COMMIT:-}"
@@ -40,9 +54,13 @@ services:
       ACC_TRUST_PROXY: "1"
       # HSTS se deja desactivado mientras el certificado sea autofirmado.
       ACC_HSTS: "${ACC_HSTS:-0}"
-      ACC_SECRET_KEY: "${ACC_SECRET_KEY:-}"
+      # Secretos por fichero (M4): los valores directos quedan vacíos para que
+      # no aparezcan en `docker inspect` ni en el entorno del contenedor.
+      ACC_SECRET_KEY: ""
+      ACC_SECRET_KEY_FILE: /run/secrets/acc_secret_key
       ACC_ADMIN_USERNAME: "${ACC_ADMIN_USERNAME:-admin}"
-      ACC_ADMIN_PASSWORD: "${ACC_ADMIN_PASSWORD:-}"
+      ACC_ADMIN_PASSWORD: ""
+      ACC_ADMIN_PASSWORD_FILE: /run/secrets/acc_admin_password
       ACC_DRY_RUN: "${ACC_DRY_RUN:-1}"
       ACC_HOST_KEY_CHECKING: "${ACC_HOST_KEY_CHECKING:-1}"
       # Aprovisiona known_hosts con ssh-keyscan antes de cada lote. Desactivado
@@ -89,8 +107,8 @@ services:
       ACC_LDAP_ENABLED: "${ACC_LDAP_ENABLED:-0}"
       ACC_LDAP_URL: "${ACC_LDAP_URL:-ldaps://ldap.example.local:636}"
       ACC_LDAP_BIND_DN: "${ACC_LDAP_BIND_DN:-uid=rouser,ou=Special Users,dc=example,dc=local}"
-      ACC_LDAP_BIND_PASSWORD: "${ACC_LDAP_BIND_PASSWORD:-}"
-      ACC_LDAP_BIND_PASSWORD_FILE: "${ACC_LDAP_BIND_PASSWORD_FILE:-}"
+      ACC_LDAP_BIND_PASSWORD: ""
+      ACC_LDAP_BIND_PASSWORD_FILE: /run/secrets/acc_ldap_bind_password
       ACC_LDAP_USER_BASE: "${ACC_LDAP_USER_BASE:-ou=people,dc=example,dc=local}"
       ACC_LDAP_USER_FILTER: "${ACC_LDAP_USER_FILTER:-(objectClass=person)}"
       ACC_LDAP_USER_SCOPE: "${ACC_LDAP_USER_SCOPE:-onelevel}"
@@ -107,6 +125,9 @@ services:
     volumes:
       - acc_data:/data
       - acc_secrets:/secrets
+      # Volumen propio para la clave Fernet del planificador (M3): nunca
+      # dentro del volumen de secretos.
+      - acc_scheduler_keys:/scheduler-keys
       - acc_logs:/logs
       - acc_ssh:/home/acc/.ssh
       # CA del directorio para LDAPS. Va en su propio directorio (no en
@@ -150,15 +171,24 @@ services:
       args:
         APP_VERSION: "${APP_VERSION:-0.0.0}"
         APP_COMMIT: "${APP_COMMIT:-}"
-        NGINX_IMAGE: "${NGINX_IMAGE:-nginx:1.27-alpine}"
+        # Fijada por digest (L2).
+        NGINX_IMAGE: "${NGINX_IMAGE:-nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10}"
     image: ansible-control-center-nginx:${ACC_IMAGE_TAG:-latest}
     restart: unless-stopped
     depends_on:
       app:
         condition: service_healthy
+    # Nginx corre sin privilegios (uid 101) y escucha en 8080/8443 (L3).
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
     ports:
-      - "${ACC_HTTP_PORT:-80}:80"
-      - "${ACC_HTTPS_PORT:-443}:443"
+      - "${ACC_HTTP_PORT:-80}:8080"
+      - "${ACC_HTTPS_PORT:-443}:8443"
     environment:
       TLS_CN: "${TLS_CN:-localhost}"
       TLS_SAN: "${TLS_SAN:-DNS:localhost,IP:127.0.0.1}"
@@ -168,7 +198,7 @@ services:
     networks:
       - backend
     healthcheck:
-      test: ["CMD", "curl", "-fk", "https://127.0.0.1/healthz"]
+      test: ["CMD", "curl", "-fk", "https://127.0.0.1:8443/healthz"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -178,8 +208,17 @@ networks:
   backend:
     driver: bridge
 
+secrets:
+  acc_secret_key:
+    file: ${ACC_SECRETS_FILES_DIR:-./secrets.d}/acc_secret_key
+  acc_admin_password:
+    file: ${ACC_SECRETS_FILES_DIR:-./secrets.d}/acc_admin_password
+  acc_ldap_bind_password:
+    file: ${ACC_SECRETS_FILES_DIR:-./secrets.d}/acc_ldap_bind_password
+
 volumes:
   acc_data:
   acc_secrets:
+  acc_scheduler_keys:
   acc_logs:
   acc_ssh:

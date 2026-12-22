@@ -100,14 +100,34 @@ Detecta:
 acc-audit-v1|<upto_event_id>|<last_hash>|<created_at>
 ```
 
-usando la clave de la instancia (`current_app.secret_key`, que proviene de
-`ACC_SECRET_KEY` o del fichero 0600). Se guarda en `audit_checkpoints`.
+La clave de firma ya no es directamente `current_app.secret_key` (L4). Se
+deriva con dominio propio:
+
+```
+clave_auditoría = HMAC-SHA256(clave_base, "acc-audit-checkpoint-key-v1")
+firma           = HMAC-SHA256(clave_auditoría, mensaje_del_checkpoint)
+```
+
+- `clave_base` es `ACC_AUDIT_KEY` / `ACC_AUDIT_KEY_FILE` si están definidas;
+  en caso contrario se usa `current_app.secret_key` (que proviene de
+  `ACC_SECRET_KEY` o del fichero 0600).
+- La derivación evita reutilizar la misma operación criptográfica para las
+  sesiones y para los anclajes de auditoría, y permite custodiar una clave
+  dedicada con `ACC_AUDIT_KEY` sin cambiar la clave de sesión.
+- La verificación acepta tanto la firma derivada actual como la firma
+  heredada (HMAC directo con la clave base, formato pre-L4), de modo que los
+  checkpoints ya creados siguen validando tras actualizar.
+
+El checkpoint se guarda en `audit_checkpoints`. `flask --app app
+audit-checkpoint`, `audit-verify` y `audit-export` usan la misma fuente de
+clave (`AUDIT_HMAC_KEY` o `current_app.secret_key`).
 
 **Operación recomendada:** crear un checkpoint antes de cada purga de
-retención y exportarlo fuera del servidor. Si se rota `ACC_SECRET_KEY`, las
-firmas antiguas dejan de verificar (igual que las sesiones); hay que conservar
-la clave anterior mientras se custodia el histórico o volver a firmar un
-checkpoint nuevo aceptando la nueva base de confianza.
+retención y exportarlo fuera del servidor. Si se rota `ACC_SECRET_KEY` (sin
+`ACC_AUDIT_KEY`) o `ACC_AUDIT_KEY`, las firmas antiguas dejan de verificar; hay
+que conservar la clave anterior mientras se custodia el histórico o volver a
+firmar un checkpoint nuevo aceptando la nueva base de confianza. Definir
+`ACC_AUDIT_KEY` separada permite rotar la sesión sin invalidar los anclajes.
 
 ## 3. CLI
 
@@ -151,8 +171,10 @@ usuarios e IPs, y conviene copiarlo fuera del host con la misma restricción.
    fuera del host.
 2. Enviar los eventos a un SIEM si existe; el JSON ya tiene un formato estable.
 3. Definir retención legal y documentar la relación entre purga y checkpoints.
-4. No reutilizar la clave de sesión para nada más si se separa la custodia
-   criptográfica; una variable `ACC_AUDIT_KEY` dedicada sería el siguiente paso.
+4. Custodiar `ACC_AUDIT_KEY` (o `ACC_AUDIT_KEY_FILE`) por separado de la clave
+   de sesión; la firma actual ya usa una clave derivada con dominio propio,
+   pero quien controle `ACC_SECRET_KEY` y el código sigue pudiendo firmar si
+   no se inyecta la clave dedicada.
 
 ## 5. Pruebas
 
@@ -174,3 +196,6 @@ plantillas) y el `INSERT` conserva las columnas históricas.
 - `AuthEvent.record` mantiene firma y semántica best-effort (no lanza), pero
   ahora deja rastro del fallo en el log.
 - No se añadió ninguna dependencia: solo `hashlib`, `hmac`, `json` y `uuid`.
+- Los checkpoints firmados antes de L4 (HMAC directo con la clave de sesión)
+  se siguen aceptando al verificar; los nuevos se firman con la clave
+  derivada.

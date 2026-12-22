@@ -100,7 +100,9 @@ def test_admin_desbloquea_y_la_cuenta_puede_entrar(client):
     # El admin entra y usa el botón de desbloqueo.
     _login_admin(client)
     response = _post(
-        client, "/usuarios/desbloquear", {"username": "bloqueada"},
+        client,
+        "/usuarios/desbloquear",
+        {"username": "bloqueada"},
         follow_redirects=True,
     )
     body = response.get_data(as_text=True)
@@ -205,7 +207,9 @@ def test_solo_el_admin_puede_desbloquear(client):
 def test_usuario_inexistente_avisa_sin_romper(client):
     _login_admin(client)
     response = _post(
-        client, "/usuarios/desbloquear", {"username": "fantasma"},
+        client,
+        "/usuarios/desbloquear",
+        {"username": "fantasma"},
         follow_redirects=True,
     )
     assert response.status_code == 200

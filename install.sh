@@ -3,10 +3,11 @@
 # install.sh - Prepara el entorno de Ansible Control Center.
 #
 #   * Comprueba Python >= 3.11.
-#   * Crea el virtualenv .venv e instala requirements.txt.
+#   * Crea el virtualenv .venv e instala requirements.lock con hashes.
 #   * Comprueba sshpass (necesario para SSH con contraseña).
-#   * Crea /etc/ansible-control-center/secrets (0700), /var/lib/ansible-control-center y
-#     /var/log/ansible-control-center con permisos correctos.
+#   * Crea /etc/ansible-control-center/secrets (0700), el directorio de la
+#     clave del planificador (fuera de secrets), /var/lib/ansible-control-center
+#     y /var/log/ansible-control-center con permisos correctos.
 #   * Genera .env con una clave de sesión aleatoria (modo 0600).
 #
 # Uso:
@@ -23,6 +24,13 @@ VENV_DIR="${VENV_DIR:-$SCRIPT_DIR/.venv}"
 SECRETS_DIR="${ACC_SECRETS_DIR:-/etc/ansible-control-center/secrets}"
 DATA_DIR="${ACC_DATA_DIR:-/var/lib/ansible-control-center}"
 LOG_DIR="${ACC_LOG_DIR:-/var/log/ansible-control-center}"
+SCHEDULER_KEY_FILE="${ACC_SCHEDULER_KEY_FILE:-}"
+if [ -n "$SCHEDULER_KEY_FILE" ]; then
+  SCHEDULER_KEY_DIR="$(dirname -- "$SCHEDULER_KEY_FILE")"
+else
+  # Misma convención que config.py: hermana de SECRETS_DIR, nunca dentro.
+  SCHEDULER_KEY_DIR="$(dirname -- "$SECRETS_DIR")/scheduler-keys"
+fi
 
 log()  { printf '\033[1;36m[ansible-control-center]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[ansible-control-center]\033[0m %s\n' "$*" >&2; }
@@ -59,8 +67,9 @@ source "$VENV_DIR/bin/activate"
 log "Actualizando pip/wheel ..."
 python -m pip install --upgrade pip wheel >/dev/null
 
-log "Instalando dependencias de requirements.txt ..."
-python -m pip install -r requirements.txt
+log "Instalando dependencias de requirements.lock (con hashes) ..."
+python -m pip install --require-hashes --find-links vendor/wheels \
+  -r requirements.lock
 
 # ---------------------------------------------------------------------------
 # 3. Directorios de datos y secretos
@@ -79,9 +88,10 @@ GROUP="$(id -gn)"
 log "Creando rutas seguras ..."
 # El padre de SECRETS_DIR permite el paso, pero secrets/ queda en 0700.
 $SUDO install -d -m 0750 "$(dirname "$SECRETS_DIR")"
-$SUDO install -d -m 0700 "$SECRETS_DIR"
+$SUDO install -d -m 0700 "$SECRETS_DIR" "$SCHEDULER_KEY_DIR"
 $SUDO install -d -m 0750 "$DATA_DIR" "$LOG_DIR"
-$SUDO chown -R "$OWNER:$GROUP" "$(dirname "$SECRETS_DIR")" "$DATA_DIR" "$LOG_DIR"
+$SUDO chown -R "$OWNER:$GROUP" "$(dirname "$SECRETS_DIR")" "$SCHEDULER_KEY_DIR" \
+  "$DATA_DIR" "$LOG_DIR"
 
 # ---------------------------------------------------------------------------
 # 4. Archivo .env con clave de sesión aleatoria
@@ -116,6 +126,7 @@ cat <<EOF
 
   Virtualenv : $VENV_DIR
   Secretos   : $SECRETS_DIR  (0700)
+  Clave plan.: $SCHEDULER_KEY_DIR  (0700)
   Datos      : $DATA_DIR
   Logs       : $LOG_DIR
   DRY RUN    : activado por defecto (ACC_DRY_RUN=1)

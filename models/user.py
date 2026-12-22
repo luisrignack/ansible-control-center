@@ -16,6 +16,7 @@ from models.db import get_connection, init_schema
 from services.audit_chain import (
     canonical_event,
     compute_hash,
+    derive_audit_key,
     sign_checkpoint,
     verify_checkpoint,
 )
@@ -62,6 +63,26 @@ def _parse_datetime(value: str | None) -> datetime | None:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=UTC)
     return parsed
+
+
+def _checkpoint_signature_valid(
+    secret: str,
+    upto_event_id: int,
+    last_hash: str,
+    created_at: str,
+    signature: str,
+) -> bool:
+    """Verifica la firma con la clave derivada y, por compatibilidad, con la
+    clave de sesión en bruto usada por versiones anteriores (pre-L4)."""
+    if verify_checkpoint(
+        derive_audit_key(secret),
+        upto_event_id,
+        last_hash,
+        created_at,
+        signature,
+    ):
+        return True
+    return verify_checkpoint(secret, upto_event_id, last_hash, created_at, signature)
 
 
 class User(UserMixin):
@@ -604,7 +625,11 @@ class AuthEvent:
                 """).fetchone()
             upto = int(row["id"]) if row is not None else 0
             last_hash = str(row["event_hash"]) if row is not None else ""
-            signature = sign_checkpoint(secret, upto, last_hash, created_at)
+            # Clave dedicada derivada con dominio propio (L4), no la clave de
+            # sesión de Flask directamente.
+            signature = sign_checkpoint(
+                derive_audit_key(secret), upto, last_hash, created_at
+            )
             conn.execute(
                 """
                 INSERT INTO audit_checkpoints
@@ -743,7 +768,7 @@ class AuthEvent:
                 "upto_event_id": int(checkpoint["upto_event_id"]),
                 "created_at": checkpoint["created_at"],
                 "verified_signature": (
-                    verify_checkpoint(
+                    _checkpoint_signature_valid(
                         secret or "",
                         int(checkpoint["upto_event_id"]),
                         str(checkpoint["last_hash"]),

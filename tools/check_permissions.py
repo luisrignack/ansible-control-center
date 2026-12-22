@@ -115,11 +115,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"PERMISOS: {problem}", file=sys.stderr)
         print(
             "Corrige con:\n"
-            "  sudo install -d -m 0750 certs\n"
+            "  sudo install -d -m 0750 -o 101 -g 101 certs\n"
             "  sudo install -d -m 0755 certs-ca\n"
             "  sudo install -m 0600 certs/privkey.pem\n"
             "  sudo install -m 0644 certs-ca/ca-etecsa.pem\n"
-            "  chmod 700 secrets.d && chmod 600 secrets.d/*",
+            "  chmod 700 secrets.d && chmod 600 secrets.d/*\n"
+            "  sudo chown 10001:10001 secrets.d/acc_*\n"
+            "  sudo chown -R 101:101 certs",
             file=sys.stderr,
         )
         return 1

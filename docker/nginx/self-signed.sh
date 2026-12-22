@@ -8,7 +8,7 @@ CERT_DIR="${TLS_CERT_DIR:-/etc/nginx/certs}"
 CERT_FILE="$CERT_DIR/fullchain.pem"
 KEY_FILE="$CERT_DIR/privkey.pem"
 
-mkdir -p "$CERT_DIR"
+mkdir -p "$CERT_DIR" 2>/dev/null || true
 
 if [ -s "$CERT_FILE" ] && [ -s "$KEY_FILE" ]; then
     echo "[nginx] Usando certificado existente en $CERT_DIR"

@@ -188,6 +188,17 @@ SECRETS_DIR = _env_path("ACC_SECRETS_DIR", "/etc/ansible-control-center/secrets"
 DATA_DIR = _env_path("ACC_DATA_DIR", "/var/lib/ansible-control-center")
 LOG_DIR = _env_path("ACC_LOG_DIR", "/var/log/ansible-control-center")
 
+# Clave Fernet del planificador (cifra las credenciales de programaciones).
+# Se guarda fuera de SECRETS_DIR (que contiene el vault y el bind LDAPS) en un
+# directorio/volumen propio. Puede inyectarse una clave concreta con
+# ACC_SCHEDULER_KEY o apuntar a una credencial externa con
+# ACC_SCHEDULER_KEY_FILE.
+SCHEDULER_KEY = os.environ.get("ACC_SCHEDULER_KEY", "").strip()
+SCHEDULER_KEY_FILE = _env_path(
+    "ACC_SCHEDULER_KEY_FILE",
+    SECRETS_DIR.parent / "scheduler-keys" / "scheduler_password.key",
+)
+
 # Archivo cifrado con ansible-vault. Es el único lugar donde viven las
 # contraseñas candidatas, siempre cifradas con la contraseña maestra.
 VAULT_FILENAME = "passwords_vault.yml"
@@ -312,6 +323,11 @@ BIN_ANSIBLE_GALAXY = _find_binary("ansible-galaxy", "ACC_ANSIBLE_GALAXY_BIN")
 # La clave se resuelve con ``get_or_create_secret_key()`` al arrancar la app.
 SECRET_KEY = _env_secret("ACC_SECRET_KEY")
 SECRET_KEY_FILE = DATA_DIR / "flask_secret.key"
+
+# Clave dedicada para la firma HMAC de los checkpoints de auditoría (L4).
+# Si está vacía, la aplicación deriva una clave con dominio propio a partir
+# de la clave de sesión (ver ``services.audit_chain.derive_audit_key``).
+AUDIT_HMAC_KEY = _env_secret("ACC_AUDIT_KEY")
 
 # El depurador de Flask NUNCA debe quedar activo por defecto: expone una
 # consola interactiva con ejecución de código en la red.

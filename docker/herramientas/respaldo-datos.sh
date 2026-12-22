@@ -9,8 +9,9 @@
 #   ./herramientas/respaldo-datos.sh
 #
 # Genera en respaldo/:
-#   datos-AAAA-MM-DD-HHMMSS.tgz          volúmenes data, secrets y ssh
-#   configuracion-AAAA-MM-DD-HHMMSS.tgz  .env.docker, certs y VERSION
+#   datos-AAAA-MM-DD-HHMMSS.tgz          volúmenes data, secrets,
+#                                       scheduler-keys y ssh
+#   configuracion-AAAA-MM-DD-HHMMSS.tgz  .env.docker, secrets.d, certs y VERSION
 #   MANIFIESTO-AAAA-MM-DD-HHMMSS.txt      versión, imagen, fecha y origen
 #
 # El contenedor app se detiene durante la copia para no capturar un WAL de
@@ -76,12 +77,14 @@ if [ "$WAS_RUNNING" = "true" ]; then
 fi
 
 VOLUMES=()
-for volume in hora-admin_acc_data hora-admin_acc_secrets hora-admin_acc_ssh; do
+for volume in hora-admin_acc_data hora-admin_acc_secrets \
+              hora-admin_acc_scheduler_keys hora-admin_acc_ssh; do
   if docker volume inspect "$volume" >/dev/null 2>&1; then
     case "$volume" in
-      hora-admin_acc_data)    target="data" ;;
-      hora-admin_acc_secrets) target="secrets" ;;
-      hora-admin_acc_ssh)     target="ssh" ;;
+      hora-admin_acc_data)            target="data" ;;
+      hora-admin_acc_secrets)         target="secrets" ;;
+      hora-admin_acc_scheduler_keys)  target="scheduler-keys" ;;
+      hora-admin_acc_ssh)             target="ssh" ;;
     esac
     VOLUMES+=(-v "$volume:/volumes/$target:ro")
   else
@@ -102,10 +105,11 @@ docker run --rm --user 0:0 \
    && chown $(id -u):$(id -g) /backup/datos.tgz"
 
 log "Empaquetando configuración y certificados ..."
-# Se hace dentro del contenedor porque certs/privkey.pem suele ser root:root
-# 0600 y el usuario que lanza el respaldo no puede leerlo. El chown final
-# devuelve el archivo al usuario actual para poder aplicar 0600.
+# Se hace dentro del contenedor porque certs/privkey.pem es 0600 del uid 101
+# (Nginx sin privilegios) y el usuario que lanza el respaldo no puede leerlo.
+# El chown final devuelve el archivo al usuario actual para aplicar 0600.
 CONFIG_ITEMS=".env.docker VERSION certs"
+[ -d "$BUNDLE_DIR/secrets.d" ] && CONFIG_ITEMS="$CONFIG_ITEMS secrets.d"
 [ -d "$BUNDLE_DIR/certs-ca" ] && CONFIG_ITEMS="$CONFIG_ITEMS certs-ca"
 docker run --rm --user 0:0 \
   -v "$BUNDLE_DIR:/bundle:ro" \
@@ -129,8 +133,9 @@ Contenido
 ---------
 datos.tgz          data/ (SQLite, pepper, copias de zona horaria)
                    secrets/ (vault cifrado y secretos LDAPS)
+                   scheduler-keys/ (clave Fernet del planificador, M3)
                    ssh/ (known_hosts)
-configuracion.tgz  .env.docker, VERSION, certs/ y certs-ca/
+configuracion.tgz  .env.docker, VERSION, secrets.d/, certs/ y certs-ca/
 
 Restaurar en la PC destino
 --------------------------
@@ -140,13 +145,16 @@ Restaurar en la PC destino
        ./herramientas/restaurar-datos.sh respaldo/$STAMP/datos.tgz
   4. Restaura la configuración con:
        tar xzf respaldo/$STAMP/configuracion.tgz -C .
-       chmod 600 .env.docker
+       chmod 600 .env.docker secrets.d/* && chmod 700 secrets.d
+       sudo chown 10001:10001 secrets.d/acc_*
+       sudo chown -R 101:101 certs
   5. Arranca y verifica:
        ./herramientas/verificar-despliegue.sh
 
 Seguridad
 ---------
-Estos archivos contienen secretos (vault, pepper, contraseña de bind LDAPS).
+Estos archivos contienen secretos (vault, pepper, contraseña de bind LDAPS
+y clave del planificador).
 Guárdalos cifrados, con permisos 0600, y no los subas a Git ni a un recurso
 compartido sin cifrar.
 EOF

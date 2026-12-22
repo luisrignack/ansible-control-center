@@ -14,7 +14,8 @@ Navegador ──HTTPS(443)──> nginx ──HTTP(8000)──> app (Gunicorn)
 ## 1. Requisitos
 
 - Docker Engine 24+ y Docker Compose v2.
-- Acceso al registro de imágenes (`python:3.12-slim`, `nginx:1.27-alpine`).
+- Acceso al registro de imágenes (`python:3.12-slim` y `nginx:1.27-alpine`,
+  fijadas por digest en los Dockerfile).
 - Puertos 80 y 443 libres (o cámbialos en `.env.docker`).
 
 ---
@@ -22,12 +23,16 @@ Navegador ──HTTPS(443)──> nginx ──HTTP(8000)──> app (Gunicorn)
 ## 2. Puesta en marcha
 
 ```bash
-# 1. Variables de entorno
+# 1. Variables de entorno y secretos por fichero (M4)
 cp .env.docker.example .env.docker
+chmod 600 .env.docker
+./docker/generate-secrets.sh       # crea secrets.d/ (0700, ficheros 0600)
+sudo chown 10001:10001 secrets.d/acc_*  # la app corre como uid 10001
+sudo chown -R 101:101 certs        # Nginx corre sin privilegios (uid 101)
 # Edita .env.docker:
-#   ACC_SECRET_KEY   -> openssl rand -hex 32
-#   ACC_ADMIN_PASSWORD
+#   ACC_ALLOWED_NETWORKS    -> redes que puede administrar
 #   TLS_CN / TLS_SAN        -> nombre o IP real de acceso
+# No escribas ACC_SECRET_KEY ni ACC_ADMIN_PASSWORD en claro: se leen de secrets.d/
 
 # 2. Construir y arrancar
 docker compose --env-file .env.docker up -d --build
@@ -59,14 +64,15 @@ esté el equipo; los Dockerfile no cambian.
 | Fuera de la red (WiFi con Internet) | Docker Hub directo | Variables sin definir o comentadas |
 
 ```bash
-# .env.docker — solo dentro de la red corporativa
-PYTHON_IMAGE=nexus.etecsa.cu:5000/library/python:3.12-slim
-NGINX_IMAGE=nexus.etecsa.cu:5000/library/nginx:1.27-alpine
+# .env.docker — solo dentro de la red corporativa (conserva el digest)
+PYTHON_IMAGE=nexus.etecsa.cu:5000/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+NGINX_IMAGE=nexus.etecsa.cu:5000/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
 ```
 
 `docker compose --env-file .env.docker build` usa esas referencias en el
-`FROM`. Sin las variables se mantiene `python:3.12-slim` y
-`nginx:1.27-alpine`.
+`FROM`. Sin las variables se mantienen las imágenes fijadas por digest de los
+Dockerfile (`python:3.12-slim@sha256:…` y `nginx:1.27-alpine@sha256:…`); no
+quites el digest al cambiar de registro.
 
 Notas del espejo corporativo:
 
@@ -118,8 +124,9 @@ sudo rm -f certs/fullchain.pem certs/privkey.pem
 docker compose --env-file .env.docker restart nginx
 ```
 
-> El contenedor de Nginx corre como `root`, así que los dos `.pem` quedan con
-> propietario `root`. Para regenerarlos hace falta `sudo`.
+> El contenedor de Nginx corre como `nginx` (uid 101). El bind `./certs` debe
+> pertenecer a ese uid (`sudo chown -R 101:101 certs`) para que pueda generar
+> y leer los `.pem`; para regenerarlos hace falta `sudo` sobre el host.
 
 > `ACC_HSTS=0` está puesto a propósito mientras el certificado sea
 > autofirmado. Actívalo solo con un certificado real y un dominio estable.
@@ -128,25 +135,27 @@ docker compose --env-file .env.docker restart nginx
 
 ## 3. Primer administrador
 
-Si `ACC_ADMIN_PASSWORD` está definida y aún no existe ningún usuario, el
-entrypoint crea el administrador al arrancar. La contraseña debe tener al menos
-12 caracteres y **solo se usa en el primer arranque**; después los cambios de esa
-variable no pisan la contraseña existente.
+Si `secrets.d/acc_admin_password` tiene contenido y aún no existe ningún
+usuario, el entrypoint crea el administrador al arrancar. La contraseña debe
+tener al menos 12 caracteres y **solo se usa en el primer arranque**; después
+los cambios de ese fichero no pisan la contraseña existente.
 
-Como alternativa a las variables de entorno (visibles con `docker inspect`),
-la aplicación admite `ACC_SECRET_KEY_FILE`, `ACC_PASSWORD_PEPPER_FILE` y
-`ACC_ADMIN_PASSWORD_FILE`. Apunta cada una al fichero de un Docker secret o de
-una credencial montada; si existen a la vez, el valor directo tiene prioridad.
+La aplicación admite `ACC_SECRET_KEY_FILE`, `ACC_PASSWORD_PEPPER_FILE`,
+`ACC_ADMIN_PASSWORD_FILE`, `ACC_LDAP_BIND_PASSWORD_FILE` y
+`ACC_AUDIT_KEY_FILE`. En Docker el compose base monta los secretos en
+`/run/secrets` y apunta esas variables a los ficheros; las variables directas
+se dejan vacías para que no aparezcan en `docker inspect`.
 
-### 3.1 Secretos por fichero (recomendado en producción)
+### 3.1 Secretos por fichero (por defecto en el compose base)
 
-El compose base sigue funcionando con variables de entorno. En producción usa
-el override `docker-compose.secrets.yml`, que monta los secretos en
-`/run/secrets` y deja las variables en claro vacías:
+`docker-compose.yml` monta los secretos en `/run/secrets` y deja las variables
+en claro vacías. El override `docker-compose.secrets.yml` se conserva
+compatible para despliegues existentes, pero ya no hace falta incluirlo:
 
 ```bash
 ./docker/generate-secrets.sh      # crea secrets.d/ (0700, ficheros 0600)
-docker compose -f docker-compose.yml -f docker-compose.secrets.yml up -d
+sudo chown 10001:10001 secrets.d/acc_*   # legibles por la app (uid 10001)
+docker compose --env-file .env.docker up -d
 ```
 
 | Fichero | Variable que lo lee | Uso |
@@ -160,8 +169,13 @@ Notas:
 - El script **no sobrescribe** ficheros existentes: se puede ejecutar en cada
   despliegue sin invalidar sesiones ni rotar contraseñas.
 - Funciona **sin conexión**: solo usa `openssl` del sistema.
+- Los Docker secrets de fichero de Compose conservan propietario y modo del
+  host. Como la app corre como uid 10001, los ficheros deben pertenecer a
+  `10001:10001` con modo `0600`; si no, el contenedor no podrá leerlos.
 - `secrets.d/` está excluido por `.gitignore` y `.dockerignore`, así que nunca
   se versiona ni entra en la imagen.
+- Si defines `secrets.d` en otra ruta, indica `ACC_SECRETS_FILES_DIR` en
+  `.env.docker`; el compose la usa para los tres ficheros.
 - La contraseña recién generada está en `secrets.d/acc_admin_password`; puedes
   rotarla después con `flask --app app init-admin`.
 
@@ -241,6 +255,7 @@ ofrecen a los gestores de contraseñas del navegador.
 |---|---|---|
 | `hora-admin_acc_data` | `/data` | SQLite, clave de sesión y pepper |
 | `hora-admin_acc_secrets` | `/secrets` | Vault cifrado y temporales |
+| `hora-admin_acc_scheduler_keys` | `/scheduler-keys` | Clave Fernet del planificador (M3) |
 | `hora-admin_acc_logs` | `/logs` | Logs rotados |
 | `hora-admin_acc_ssh` | `/home/acc/.ssh` | `known_hosts` |
 | `./certs` (bind) | `/etc/nginx/certs` | Certificado TLS |
@@ -248,8 +263,9 @@ ofrecen a los gestores de contraseñas del navegador.
 
 `./certs` y `./certs-ca` son **dos directorios distintos a propósito**:
 
-- `./certs` lo escribe Nginx (que corre como `root`) y contiene la clave
-  privada TLS. Debe ser `0750` como máximo y la clave `0600`.
+- `./certs` lo escribe Nginx (que corre sin privilegios, uid 101) y contiene
+  la clave privada TLS. Debe pertenecer a `101:101`, ser `0750` como máximo y
+  la clave `0600`.
 - `./certs-ca` solo lo lee la aplicación (uid 10001 en el contenedor) y
   contiene la CA pública de LDAPS. Recomendación simple y segura: `0755`
   con el `.pem` en `0644` (la CA es un certificado público). Si prefieres
@@ -263,23 +279,42 @@ proteja la clave privada deja a la aplicación sin poder leer la CA y LDAPS
 falla en producción. Para prepararlos:
 
 ```bash
-sudo install -d -m 0750 -o root -g root certs
+sudo install -d -m 0750 -o 101 -g 101 certs
 sudo install -d -m 0755 -o root -g root certs-ca
 sudo install -m 0644 -o root -g root certs-ca/ca-etecsa.pem
 python tools/check_permissions.py    # verifica modos y avisa si no coinciden
 ```
 
+### 5.1 Clave del planificador y rotación (M3)
 
-Copia de seguridad de SQLite y del vault:
+La clave Fernet que cifra las credenciales de las programaciones vive en un
+volumen propio, `/scheduler-keys` (`hora-admin_acc_scheduler_keys`), fuera de
+`/secrets`. Se puede inyectar una clave externa con `ACC_SCHEDULER_KEY` o
+`ACC_SCHEDULER_KEY_FILE`.
+
+Para rotarla y recifrar las programaciones existentes:
+
+```bash
+docker compose --env-file .env.docker exec app flask --app app scheduler-rotate-key
+```
+
+La rotación descifra primero todas las credenciales con la clave vigente y solo
+entonces escribe la nueva; si algún token no se puede descifrar, no modifica
+nada. Conserva la clave anterior como respaldo temporal durante la operación.
+Incluye el volumen `hora-admin_acc_scheduler_keys` en las copias de seguridad.
+
+
+Copia de seguridad de SQLite, del vault y de la clave del planificador:
 
 ```bash
 docker compose stop app
 docker run --rm --user 0:0 \
   -v hora-admin_acc_data:/data:ro \
   -v hora-admin_acc_secrets:/secrets:ro \
+  -v hora-admin_acc_scheduler_keys:/scheduler-keys:ro \
   -v "$PWD/backup:/backup" \
   --entrypoint tar "ansible-control-center:$(cat VERSION)" \
-  czf /backup/ansible-control-center-$(date +%F).tgz -C / data secrets
+  czf /backup/ansible-control-center-$(date +%F).tgz -C / data secrets scheduler-keys
 docker compose start app
 ```
 
@@ -326,8 +361,10 @@ marcha declara esa versión. No genera el paquete offline: eso es
 1. Coloca el certificado y la clave en `./certs/`:
    - `certs/fullchain.pem`
    - `certs/privkey.pem`
-2. Ajusta `TLS_CN`/`TLS_SAN` a tu dominio si hace falta.
-3. Reinicia Nginx:
+2. Asegura el propietario para el Nginx sin privilegios:
+   `sudo chown -R 101:101 certs && sudo chmod 600 certs/privkey.pem`.
+3. Ajusta `TLS_CN`/`TLS_SAN` a tu dominio si hace falta.
+4. Reinicia Nginx:
 
 ```bash
 docker compose restart nginx
@@ -363,7 +400,7 @@ docker compose exec app flask --app app reconcile-batches
 | `403 Forbidden` al construir | Registro Docker bloqueado o sin login | Configura un mirror o `docker login` |
 | `pull access denied` o límite de pulls | Límite anónimo de Docker Hub | Autentica con `docker login` y repite |
 | `image not found` con `--no-build` | El `.tar` no se cargó o es de otra etiqueta | `docker load -i imagenes/ansible-control-center-images.tar` |
-| Nginx no arranca | Certificado ausente/corrupto | Borra `certs/*.pem` (con `sudo`: los crea el contenedor) y reinicia nginx |
+| Nginx no arranca | Certificado ausente/corrupto o `./certs` no pertenece a uid 101 | Ejecuta `sudo chown -R 101:101 certs`, borra `certs/*.pem` y reinicia nginx |
 | `permission denied` en `/data` | Volumen con propietario incorrecto | Recrea el volumen o ajusta UID 10001 |
 | Ansible no conecta | `known_hosts` vacío o red | Añade claves o revisa `HOST_KEY_CHECKING` |
 | Progreso SSE se corta | Proxy/timeout | El timeout de Nginx es 360 s; revisa la red intermedia |
@@ -410,6 +447,7 @@ de lectura:
 | `.env.docker.example` | Plantilla de configuración |
 | `certs/` | Vacío; el certificado se genera al arrancar |
 | `certs-ca/` | CA pública del directorio para LDAPS (`LEEME.txt`) |
+| `herramientas/generate-secrets.sh` | Genera `secrets.d/` por fichero (M4) |
 | `herramientas/respaldo-datos.sh` | Respaldo de volúmenes y configuración para migrar |
 | `herramientas/restaurar-datos.sh` | Restauración en la PC destino |
 | `herramientas/verificar-despliegue.sh` | Comprobación de imágenes, config y `/healthz` |
@@ -425,7 +463,10 @@ Copia esa carpeta a la PC de destino y allí:
 ```bash
 sha256sum -c sha256sums.txt
 docker load -i imagenes/ansible-control-center-images.tar
-cp .env.docker.example .env.docker   # ajusta claves, TLS_CN y TLS_SAN
+cp .env.docker.example .env.docker   # ajusta ACC_ALLOWED_NETWORKS, TLS_CN y TLS_SAN
+./herramientas/generate-secrets.sh   # crea secrets.d/ con la clave y la contraseña inicial
+sudo chown 10001:10001 secrets.d/acc_*  # legibles por la app (uid 10001)
+sudo chown -R 101:101 certs          # propietario requerido por Nginx sin privilegios
 docker compose --env-file .env.docker up -d --no-build
 curl -fk https://localhost/healthz
 ```
@@ -476,7 +517,7 @@ etiqueta cada release así:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.23` | Versión exacta; la usa el paquete offline |
+| `ansible-control-center:0.9.24` | Versión exacta; la usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |

@@ -16,7 +16,8 @@ equipo de salto.
 > **Alcance.** Esta guía asume que producción corre con Docker Compose usando
 > el paquete offline `dist/hora-admin-despliegue/` y que los datos viven en los
 > volúmenes `hora-admin_acc_data`, `hora-admin_acc_secrets`,
-> `hora-admin_acc_ssh` y `hora-admin_acc_logs`.
+> `hora-admin_acc_scheduler_keys`, `hora-admin_acc_ssh` y
+> `hora-admin_acc_logs`.
 > Si producción se instaló con `systemd` + `venv`, usa
 > [OPERACION](OPERACION.md) §8.1 en lugar de esta guía.
 
@@ -24,7 +25,7 @@ equipo de salto.
   Internet o no; aquí solo se prepara y se transfiere el paquete.
 - **Salto:** `172.29.33.18`. No tiene Internet. Solo se usa para reenviar SSH.
 - **Destino:** `172.20.65.40`. No tiene Internet. Aquí corre producción.
-- **Versión de ejemplo:** `0.9.23`. Cambia `NEW` por la versión real del
+- **Versión de ejemplo:** `0.9.24`. Cambia `NEW` por la versión real del
   paquete que vayas a instalar y `OLD` por la que esté en producción.
 
 No hace falta `git`, `pip`, `apt` ni `docker pull` en el destino. Todo lo que
@@ -73,7 +74,7 @@ sudo ./actualizar.sh --yes     # actualiza y verifica
 Sin `--yes`, muestra un resumen y pide escribir `ACTUALIZAR`. Opciones útiles:
 
 ```bash
-sudo ./actualizar.sh --yes --target /opt/hora-admin-0.9.23
+sudo ./actualizar.sh --yes --target /opt/hora-admin-0.9.24
 sudo ./actualizar.sh --yes --force   # reinstalar o bajar versión a propósito
 ```
 
@@ -83,8 +84,10 @@ Qué hace:
 2. Localiza el despliegue actual por la etiqueta de Compose y comprueba que la
    versión nueva es mayor. Si no lo encuentra, se detiene sin tocar nada.
 3. Ejecuta `herramientas/respaldo-datos.sh` y valida el respaldo.
-4. Copia el paquete a `/opt/hora-admin-<versión>` (o al `--target` indicado) y
-   reutiliza `.env.docker`, `certs/` y `certs-ca/` del despliegue anterior.
+4. Copia el paquete a `/opt/hora-admin-<versión>` (o al `--target` indicado),
+   reutiliza `.env.docker`, `secrets.d/` (o migra los secretos en claro del
+   `.env.docker` anterior), `certs/` y `certs-ca/`. Ajusta `certs/` al uid
+   101 que usa Nginx sin privilegios.
 5. Carga las imágenes, valida Compose, recrea los contenedores y espera a que
    `app` y `nginx` estén sanos.
 6. Comprueba `/healthz`, la versión en ejecución y ejecuta
@@ -174,8 +177,9 @@ grep -E '^(ACC_ENV|ACC_IMAGE_TAG|ACC_ALLOWED_NETWORKS|ACC_HTTPS_PORT|TLS_SAN|ACC
   "$OLD_DIR/.env.docker"
 ```
 
-No copies el `.env.docker` a ningún sitio compartido: contiene
-`ACC_SECRET_KEY`, contraseñas y secretos de LDAPS.
+No copies el `.env.docker` a ningún sitio compartido: en instalaciones
+antiguas contiene `ACC_SECRET_KEY`, contraseñas y secretos de LDAPS; desde M4
+los secretos viven en `secrets.d/` (también con permisos 0600).
 
 ---
 
@@ -336,7 +340,7 @@ ssh acc-prod
 Define la versión nueva en esa sesión:
 
 ```bash
-NEW=0.9.23          # <-- cámbialo por la versión real del paquete
+NEW=0.9.24          # <-- cámbialo por la versión real del paquete
 ```
 
 ### 4.1. Verificar la transferencia
@@ -403,9 +407,10 @@ cd "$OLD_DIR"
 
 El script crea `respaldo/<fecha>/` con:
 
-- `datos.tgz`: volúmenes `data`, `secrets` y `ssh` (SQLite, vault, pepper,
-  `known_hosts`).
-- `configuracion.tgz`: `.env.docker`, `VERSION`, `certs/` y `certs-ca/`.
+- `datos.tgz`: volúmenes `data`, `secrets`, `scheduler-keys` y `ssh` (SQLite,
+  vault, pepper, clave Fernet del planificador y `known_hosts`).
+- `configuracion.tgz`: `.env.docker`, `VERSION`, `secrets.d/`, `certs/` y
+  `certs-ca/`.
 - `MANIFIESTO.txt`: versión, imagen, commit, fecha y equipo de origen.
 
 Comprueba el resultado y **saca la copia del servidor** (contiene secretos):
@@ -425,9 +430,10 @@ Verifica que la copia se puede leer y que el `MANIFIESTO.txt` muestra la
 versión antigua. Guarda también el paquete anterior completo (o al menos su
 `.tar` de imágenes) hasta que la actualización esté aceptada.
 
-> El respaldo contiene el vault cifrado, el `password_pepper` y la contraseña
-> de bind de LDAPS. No lo dejes en `/tmp`, en el salto ni en un recurso
-> compartido sin cifrar. Bórralo con `shred -u` cuando ya no lo necesites.
+> El respaldo contiene el vault cifrado, el `password_pepper`, la contraseña
+> de bind de LDAPS, la clave del planificador y (`secrets.d/`) la clave de
+> sesión. No lo dejes en `/tmp`, en el salto ni en un recurso compartido sin
+> cifrar. Bórralo con `shred -u` cuando ya no lo necesites.
 
 ---
 
@@ -468,6 +474,10 @@ OLD_DIR=$(docker inspect hora-admin-app-1 \
 cd "/opt/hora-admin-${NEW}"
 
 sudo cp -a "$OLD_DIR/.env.docker" .env.docker
+sudo install -d -m 0700 secrets.d
+if [ -d "$OLD_DIR/secrets.d" ]; then
+  sudo cp -a "$OLD_DIR/secrets.d/." secrets.d/
+fi
 sudo cp -a "$OLD_DIR/certs/." certs/
 if [ -d "$OLD_DIR/certs-ca" ]; then
   sudo cp -a "$OLD_DIR/certs-ca/." certs-ca/
@@ -475,6 +485,51 @@ fi
 
 sudo chown "$USER":"$USER" .env.docker
 chmod 600 .env.docker
+```
+
+**Migrar los secretos a ficheros (M4).** El `docker-compose.yml` nuevo lee
+`secrets.d/acc_secret_key`, `acc_admin_password` y `acc_ldap_bind_password`, y
+deja vacías las variables directas. Si el despliegue anterior tenía secretos en
+claro en `.env.docker`, migra antes de retirarlos:
+
+```bash
+for pair in acc_secret_key:ACC_SECRET_KEY \
+            acc_admin_password:ACC_ADMIN_PASSWORD \
+            acc_ldap_bind_password:ACC_LDAP_BIND_PASSWORD; do
+  name="${pair%%:*}"; var="${pair#*:}"
+  if [ ! -s "secrets.d/$name" ]; then
+    value="$(sed -n "s/^${var}=//p" .env.docker | tail -n1)"
+    if [ -n "$value" ]; then
+      ( umask 077; printf '%s\n' "$value" > "secrets.d/$name" )
+    fi
+  fi
+done
+```
+
+Si una instalación antigua guardaba el bind de LDAPS en el volumen
+`/secrets/acc_ldap_bind_password`, recupéralo antes de cambiar de compose:
+
+```bash
+OLD_IMAGE="ansible-control-center:$(sed -n 's/^ACC_IMAGE_TAG=//p' .env.docker | tail -n1)"
+docker run --rm -v hora-admin_acc_secrets:/vol:ro --entrypoint sh "$OLD_IMAGE" \
+  -c 'cat /vol/acc_ldap_bind_password' > secrets.d/acc_ldap_bind_password 2>/dev/null || true
+```
+
+Completa los que falten (sin sobrescribir los existentes) y fija permisos:
+
+```bash
+./herramientas/generate-secrets.sh
+chmod 700 secrets.d && chmod 600 secrets.d/*
+sudo chown 10001:10001 secrets.d/acc_*
+sed -i -E '/^ACC_SECRET_KEY=/d; /^ACC_ADMIN_PASSWORD=/d; /^ACC_LDAP_BIND_PASSWORD=/d' .env.docker
+```
+
+Ajusta el propietario de `certs/` para el Nginx sin privilegios (uid 101):
+
+```bash
+sudo chown -R 101:101 certs
+sudo chmod 750 certs
+[ -f certs/privkey.pem ] && sudo chmod 600 certs/privkey.pem
 ```
 
 > Si es un reintento y el contenedor ya apunta al directorio nuevo, no uses el
@@ -517,7 +572,7 @@ cd "/opt/hora-admin-${NEW}"
 docker compose --env-file .env.docker up -d --no-build
 ```
 
-Compose detecta el proyecto `hora-admin`, reutiliza los cuatro volúmenes y
+Compose detecta el proyecto `hora-admin`, reutiliza los cinco volúmenes y
 recrea `hora-admin-app-1` y `hora-admin-nginx-1` con la imagen nueva. La
 indisponibilidad es de segundos.
 
@@ -572,6 +627,9 @@ comprueba:
 - [ ] **Ejecuciones**: el historial anterior sigue visible.
 - [ ] **Inventario**: los grupos e IPs/rangos anteriores siguen ahí.
 - [ ] **Programaciones**: las programaciones siguen activas y con sus fechas.
+      Si había credenciales cifradas, siguen descifrándose con la clave
+      migrada en `/scheduler-keys`; la clave se rota con
+      `flask --app app scheduler-rotate-key`.
 - [ ] **Usuarios**: las cuentas locales y el estado de LDAPS se mantienen.
 - [ ] **Sistema → Auditoría**: el historial no se ha perdido.
 
@@ -666,6 +724,8 @@ docker image inspect "ansible-control-center:${OLD_TAG}" >/dev/null 2>&1 \
 BACKUP=$(ls -1dt respaldo/*/ | head -n1)
 tar xzf "${BACKUP}configuracion.tgz" -C .
 chmod 600 .env.docker
+[ -d secrets.d ] && chmod 700 secrets.d && chmod 600 secrets.d/* && sudo chown 10001:10001 secrets.d/acc_*
+[ -d certs ] && sudo chown -R 101:101 certs
 
 # 3) Restaura los volúmenes (pide confirmación o usa --yes)
 ./herramientas/restaurar-datos.sh "${BACKUP}datos.tgz" --yes --limpiar
@@ -745,7 +805,7 @@ scp -J TU_USUARIO_SALTO@172.29.33.18 \
 
 ```bash
 set -euo pipefail
-NEW=0.9.23          # <-- versión del paquete transferido
+NEW=0.9.24          # <-- versión del paquete transferido
 
 cd /tmp
 sha256sum -c "hora-admin-${NEW}.tgz.sha256"
@@ -770,10 +830,26 @@ docker image inspect "ansible-control-center:${NEW}" \
 
 # Configuración y certificados actuales
 sudo cp -a "$OLD_DIR/.env.docker" .env.docker
+sudo install -d -m 0700 secrets.d
+[ -d "$OLD_DIR/secrets.d" ] && sudo cp -a "$OLD_DIR/secrets.d/." secrets.d/
 sudo cp -a "$OLD_DIR/certs/." certs/
 [ -d "$OLD_DIR/certs-ca" ] && sudo cp -a "$OLD_DIR/certs-ca/." certs-ca/
 sudo chown "$USER":"$USER" .env.docker
 chmod 600 .env.docker
+for pair in acc_secret_key:ACC_SECRET_KEY \
+            acc_admin_password:ACC_ADMIN_PASSWORD \
+            acc_ldap_bind_password:ACC_LDAP_BIND_PASSWORD; do
+  name="${pair%%:*}"; var="${pair#*:}"
+  if [ ! -s "secrets.d/$name" ]; then
+    value="$(sed -n "s/^${var}=//p" .env.docker | tail -n1)"
+    [ -n "$value" ] && ( umask 077; printf '%s\n' "$value" > "secrets.d/$name" )
+  fi
+done
+./herramientas/generate-secrets.sh
+chmod 700 secrets.d && chmod 600 secrets.d/*
+sudo chown 10001:10001 secrets.d/acc_*
+sed -i -E '/^ACC_SECRET_KEY=/d; /^ACC_ADMIN_PASSWORD=/d; /^ACC_LDAP_BIND_PASSWORD=/d' .env.docker
+sudo chown -R 101:101 certs
 sed -i "s/^ACC_IMAGE_TAG=.*/ACC_IMAGE_TAG=${NEW}/" .env.docker
 docker compose --env-file .env.docker config --quiet
 
@@ -799,8 +875,8 @@ curl -fk https://127.0.0.1/healthz
 | `docker: permission denied` | Usuario fuera del grupo `docker` | Usa `sudo docker ...` o añade el usuario al grupo y vuelve a iniciar sesión |
 | `pull access denied` o intento de descargar | Se ejecutó `build`/`pull` sin Internet | Usa siempre `up -d --no-build`; las imágenes ya están cargadas |
 | `image ... not found` | El `docker load` no terminó o el tag no coincide | Repite `docker load`; compara `ACC_IMAGE_TAG` con `VERSION` |
-| `app` reinicia en bucle | Configuración inválida o esquema incompatible | `docker compose logs app`; revisa `/healthz`, `ACC_ALLOWED_NETWORKS` y `PRAGMA user_version` |
-| `healthz` no responde pero `app` está `Up` | Nginx aún arrancando o TLS mal configurado | Espera 30 s; `docker compose logs nginx`; prueba `curl -fk https://127.0.0.1/healthz` |
+| `app` reinicia en bucle | Configuración inválida, faltan secretos o esquema incompatible | `docker compose logs app`; ejecuta `./herramientas/generate-secrets.sh`, revisa `ACC_ALLOWED_NETWORKS` y `PRAGMA user_version` |
+| `healthz` no responde pero `app` está `Up` | Nginx aún arrancando, `certs/` de otro uid o TLS mal configurado | Espera 30 s; `docker compose logs nginx`; ejecuta `sudo chown -R 101:101 certs`; prueba `curl -fk https://127.0.0.1/healthz` |
 | El navegador avisa del certificado | Se regeneró el autofirmado al no copiar `certs/` | Copia `certs/` del despliegue anterior (paso 6.2) o acepta el aviso |
 | La app no arranca: «schema vN más nuevo que vM» | Se intentó volver a una versión anterior tras migrar | Restaura el respaldo (8.2); no fuerces el esquema |
 | Datos vacíos tras actualizar | Se cambió `name:` o se usó otro proyecto Compose | Restaura el respaldo; no cambies `name: hora-admin` y no uses `down -v` |
@@ -826,7 +902,7 @@ curl -fk https://127.0.0.1/healthz
 - [ ] Extraído en `/opt/hora-admin-<NEW>`.
 - [ ] Sumas internas verificadas (sin `respaldo/`).
 - [ ] Imágenes cargadas y etiquetas comprobadas.
-- [ ] `.env.docker`, `certs/` y `certs-ca/` copiados.
+- [ ] `.env.docker`, `secrets.d/`, `certs/` y `certs-ca/` copiados; `certs/` de uid 101.
 - [ ] `ACC_IMAGE_TAG=<NEW>` y `docker compose config --quiet` correctos.
 - [ ] `up -d --no-build` completado.
 

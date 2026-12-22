@@ -121,6 +121,64 @@ def test_audit_checkpoint_firmado_y_truncamiento(entorno):
     assert "checkpoint" in truncado["reason"]
 
 
+def test_audit_checkpoint_usa_clave_derivada_y_acepta_firma_heredada(entorno):
+    """L4: la firma usa una clave derivada con dominio propio y acepta el
+    formato antiguo (HMAC directo con la clave de sesión) al verificar."""
+    from services.audit_chain import (
+        derive_audit_key,
+        sign_checkpoint,
+        verify_checkpoint,
+    )
+
+    db_path = entorno["db_path"]
+    AuthEvent.record("alice", "10.0.0.5", "login_ok", "local", db_path=db_path)
+    checkpoint = AuthEvent.create_checkpoint("secreto", note="L4", db_path=db_path)
+
+    derived_key = derive_audit_key("secreto")
+    assert derived_key and derived_key != "secreto"
+    assert checkpoint["signature"] == sign_checkpoint(
+        derived_key,
+        checkpoint["upto_event_id"],
+        checkpoint["last_hash"],
+        checkpoint["created_at"],
+    )
+    assert checkpoint["signature"] != sign_checkpoint(
+        "secreto",
+        checkpoint["upto_event_id"],
+        checkpoint["last_hash"],
+        checkpoint["created_at"],
+    )
+    assert verify_checkpoint(
+        derived_key,
+        checkpoint["upto_event_id"],
+        checkpoint["last_hash"],
+        checkpoint["created_at"],
+        checkpoint["signature"],
+    )
+    assert (
+        AuthEvent.verify_chain(db_path=db_path, secret="secreto")["checkpoint"][
+            "verified_signature"
+        ]
+        is True
+    )
+
+    # Checkpoint heredado firmado directamente con la clave de sesión.
+    legacy_signature = sign_checkpoint(
+        "secreto",
+        checkpoint["upto_event_id"],
+        checkpoint["last_hash"],
+        checkpoint["created_at"],
+    )
+    with get_connection(db_path) as conn:
+        conn.execute(
+            "UPDATE audit_checkpoints SET signature = ?",
+            (legacy_signature,),
+        )
+    legacy = AuthEvent.verify_chain(db_path=db_path, secret="secreto")
+    assert legacy["ok"] is True
+    assert legacy["checkpoint"]["verified_signature"] is True
+
+
 def test_audit_export_incluye_eventos_y_cadena(entorno):
     db_path = entorno["db_path"]
     AuthEvent.record("alice", "10.0.0.5", "login_ok", "local", db_path=db_path)

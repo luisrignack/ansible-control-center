@@ -85,13 +85,54 @@ if docker image inspect "$IMAGE" >/dev/null 2>&1; then
 fi
 
 # --- Configuración de producción -----------------------------------------
+# Secretos por fichero (M4): docker-compose.yml los monta en /run/secrets.
+# El directorio puede cambiarse con ACC_SECRETS_FILES_DIR en .env.docker.
+SECRETS_FILES_DIR="$(env_value ACC_SECRETS_FILES_DIR)"
+SECRETS_FILES_DIR="${ACC_SECRETS_FILES_DIR:-${SECRETS_FILES_DIR:-./secrets.d}}"
+if [ ! -d "$SECRETS_FILES_DIR" ] && [ -d "./secrets.d" ]; then
+  SECRETS_FILES_DIR="./secrets.d"
+fi
+
 ACC_ENV="$(env_value ACC_ENV)"
 ACC_ENV="${ACC_ENV:-production}"
 if [ "$ACC_ENV" = "production" ]; then
   ok "ACC_ENV=production"
-  [ -n "$(env_value ACC_SECRET_KEY)" ] \
-    && ok "ACC_SECRET_KEY definida" \
-    || fail "ACC_SECRET_KEY vacía: la aplicación no arrancará en producción"
+  if [ -s "$SECRETS_FILES_DIR/acc_secret_key" ]; then
+    ok "Secreto acc_secret_key presente en $SECRETS_FILES_DIR"
+  else
+    fail "Falta $SECRETS_FILES_DIR/acc_secret_key: ejecuta ./herramientas/generate-secrets.sh"
+  fi
+  if [ -d "$SECRETS_FILES_DIR" ]; then
+    for secret_file in acc_secret_key acc_admin_password acc_ldap_bind_password; do
+      [ -e "$SECRETS_FILES_DIR/$secret_file" ] || continue
+      secret_uid="$(stat -c '%u' "$SECRETS_FILES_DIR/$secret_file" 2>/dev/null || echo 0)"
+      secret_gid="$(stat -c '%g' "$SECRETS_FILES_DIR/$secret_file" 2>/dev/null || echo 0)"
+      secret_mode="$(stat -c '%a' "$SECRETS_FILES_DIR/$secret_file" 2>/dev/null || echo 0)"
+      # La app corre como uid 10001. Los file secrets de Compose conservan
+      # propietario y modo del host; con 0600 de otro uid la app no lee.
+      if [ "$secret_uid" = "10001" ] \
+         || { [ "$secret_gid" = "10001" ] && [ $((8#$secret_mode & 8#040)) -ne 0 ]; } \
+         || [ $((8#$secret_mode & 8#004)) -ne 0 ]; then
+        :
+      else
+        fail "$secret_file no es legible por uid 10001: ejecuta sudo chown 10001:10001 $SECRETS_FILES_DIR/$secret_file"
+      fi
+    done
+  fi
+  if [ -f "$SECRETS_FILES_DIR/acc_admin_password" ]; then
+    ok "Secreto acc_admin_password presente"
+  else
+    fail "Falta $SECRETS_FILES_DIR/acc_admin_password (puede estar vacío si ya hay usuarios)"
+  fi
+  if [ -f "$SECRETS_FILES_DIR/acc_ldap_bind_password" ]; then
+    ok "Secreto acc_ldap_bind_password presente (vacío si no se usa LDAPS)"
+  else
+    fail "Falta $SECRETS_FILES_DIR/acc_ldap_bind_password (créalo vacío: ./herramientas/generate-secrets.sh)"
+  fi
+  if [ -n "$(env_value ACC_SECRET_KEY)" ] || [ -n "$(env_value ACC_ADMIN_PASSWORD)" ] \
+     || [ -n "$(env_value ACC_LDAP_BIND_PASSWORD)" ]; then
+    warn "Hay secretos en claro en .env.docker; con M4 se ignoran: migra a secrets.d y rótalos"
+  fi
   [ -n "$(env_value ACC_ALLOWED_NETWORKS)" ] \
     && ok "ACC_ALLOWED_NETWORKS=$(env_value ACC_ALLOWED_NETWORKS)" \
     || fail "ACC_ALLOWED_NETWORKS vacía: la aplicación no arrancará en producción"
@@ -100,7 +141,21 @@ if [ "$ACC_ENV" = "production" ]; then
     || warn "ACC_HSTS=0: actívalo cuando el certificado sea de una CA de confianza"
 else
   warn "ACC_ENV=$ACC_ENV: es un entorno de desarrollo/laboratorio, no producción"
-  [ -n "$(env_value ACC_SECRET_KEY)" ] || warn "ACC_SECRET_KEY vacía; se generará una clave local"
+  [ -s "$SECRETS_FILES_DIR/acc_secret_key" ] \
+    || warn "Sin secreto acc_secret_key; se generará una clave local"
+fi
+
+# Nginx corre sin privilegios (uid 101). El bind ./certs debe ser escribible
+# por ese uid para generar o leer la clave privada TLS.
+if [ -d certs ]; then
+  CERT_OWNER="$(stat -c '%u' certs 2>/dev/null || echo desconocido)"
+  if [ "$CERT_OWNER" = "101" ]; then
+    ok "Directorio certs propiedad de uid 101 (Nginx sin privilegios)"
+  else
+    fail "certs pertenece a uid $CERT_OWNER; ejecuta: sudo chown -R 101:101 certs"
+  fi
+else
+  warn "No existe ./certs; se creará al arrancar (debe pertenecer a uid 101)"
 fi
 
 [ "$(env_value ACC_HOST_KEY_CHECKING)" = "0" ] \
@@ -116,6 +171,9 @@ fi
   || ok "DRY_RUN desactivado"
 
 if [ "$(env_value ACC_LDAP_ENABLED)" = "1" ]; then
+  [ -s "$SECRETS_FILES_DIR/acc_ldap_bind_password" ] \
+    && ok "Secreto acc_ldap_bind_password presente" \
+    || fail "ACC_LDAP_ENABLED=1 requiere $SECRETS_FILES_DIR/acc_ldap_bind_password"
   CA_FILE="$(env_value ACC_LDAP_TLS_CA_FILE)"
   if [ -n "$CA_FILE" ]; then
     CA_REL="${CA_FILE#/certs/}"
@@ -167,7 +225,7 @@ if command -v curl >/dev/null 2>&1; then
 fi
 if [ -z "$HEALTH_JSON" ] && printf '%s\n' "$RUNNING" | grep -qx nginx; then
   HEALTH_JSON="$("${COMPOSE[@]}" --env-file .env.docker exec -T nginx \
-    curl -fk --max-time 5 https://127.0.0.1/healthz 2>/dev/null || true)"
+    curl -fk --max-time 5 https://127.0.0.1:8443/healthz 2>/dev/null || true)"
 fi
 
 case "$HEALTH_JSON" in

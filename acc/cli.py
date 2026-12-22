@@ -19,6 +19,7 @@ from acc.task_state import _purge_retention
 from config import (
     ADMIN_PASSWORD_MIN_LENGTH,
     ADMIN_USERNAME,
+    AUDIT_HMAC_KEY,
     RETENTION_INTERVAL_HOURS,
     ROLES,
 )
@@ -29,6 +30,16 @@ from models.user import AuthEvent, User
 from services import scheduler
 from services.demo_data import purge_demo_data, seed_demo_data
 from services.ssh_host_keys import ensure_host_keys
+
+
+def _audit_key() -> str:
+    """Clave usada para firmar/verificar checkpoints de auditoría.
+
+    Si ``ACC_AUDIT_KEY`` está definida se usa como material dedicado; si no,
+    se parte de la clave de sesión y ``models.user`` deriva una clave con
+    dominio propio para la auditoría (L4).
+    """
+    return AUDIT_HMAC_KEY or str(current_app.secret_key or "")
 
 
 def register_cli(flask_app: Flask) -> None:
@@ -105,6 +116,19 @@ def register_cli(flask_app: Flask) -> None:
             scheduler.stop()
             click.echo("Scheduler detenido.")
 
+    @flask_app.cli.command("scheduler-rotate-key")
+    def scheduler_rotate_key_command():
+        """Rota la clave Fernet del planificador y recifra sus credenciales."""
+        try:
+            result = scheduler.rotate_key(str(runtime.get_db_path()))
+        except RuntimeError as exc:
+            raise click.ClickException(str(exc)) from exc
+        click.echo(
+            "Clave del planificador rotada: "
+            f"{result['schedules']} programación(es), "
+            f"{result['secrets']} secreto(s) recifrado(s)."
+        )
+
     @flask_app.cli.command("reconcile-batches")
     def reconcile_batches_command():
         """Marca como error los lotes que quedaron en curso."""
@@ -116,7 +140,7 @@ def register_cli(flask_app: Flask) -> None:
         """Verifica la cadena SHA-256 de eventos y el último checkpoint."""
         result = AuthEvent.verify_chain(
             db_path=runtime.get_db_path(),
-            secret=str(current_app.secret_key or ""),
+            secret=_audit_key(),
         )
         click.echo(json.dumps(result, ensure_ascii=False, indent=2))
         if not result["ok"]:
@@ -132,7 +156,7 @@ def register_cli(flask_app: Flask) -> None:
     def audit_checkpoint_command(note: str):
         """Firma un ancla del estado actual de la cadena de auditoría."""
         checkpoint = AuthEvent.create_checkpoint(
-            str(current_app.secret_key or ""),
+            _audit_key(),
             note=note,
             db_path=runtime.get_db_path(),
         )
@@ -151,9 +175,7 @@ def register_cli(flask_app: Flask) -> None:
         db_path = runtime.get_db_path()
         payload = {
             "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
-            "chain": AuthEvent.verify_chain(
-                db_path=db_path, secret=str(current_app.secret_key or "")
-            ),
+            "chain": AuthEvent.verify_chain(db_path=db_path, secret=_audit_key()),
             "checkpoint": AuthEvent.latest_checkpoint(db_path=db_path),
             "events": AuthEvent.export_events(since_id=since_id, db_path=db_path),
         }

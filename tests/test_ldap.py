@@ -501,8 +501,9 @@ def test_admin_disables_and_reenables_ldap_account(client, fake_ldap):
             "username": "luis.cu",
             "active": "0",
         },
+        follow_redirects=True,
     )
-    assert response.status_code == 302
+    assert response.status_code == 200
     disabled = User.get_by_username("luis.cu", db_path=runtime.get_db_path())
     assert not disabled.is_active
 
@@ -510,7 +511,10 @@ def test_admin_disables_and_reenables_ldap_account(client, fake_ldap):
     _logout(client)
     response = _login_ldap(client, fake_ldap, username="luis.cu")
     assert response.status_code == 200
-    assert b"desactivada" in response.data
+    body = response.get_data(as_text=True)
+    # L1: una cuenta LDAP desactivada recibe el mismo mensaje genérico.
+    assert "Usuario o contraseña incorrectos." in body
+    assert "desactivada" not in body.lower()
 
     # Y el admin la reactiva.
     _login_admin(client)

@@ -1,9 +1,9 @@
 """Secretos por fichero en Docker Compose (2026-11-14).
 
-El compose base mantiene las variables de entorno para no romper el arranque
-en desarrollo ni las instalaciones existentes. El override
-``docker-compose.secrets.yml`` es la vía recomendada en producción: monta los
-secretos en ``/run/secrets`` y la aplicación los lee con ``*_FILE``.
+Desde M4 el compose base monta los secretos en ``/run/secrets`` y deja vacías
+las variables directas; la aplicación los lee con ``*_FILE``. El override
+``docker-compose.secrets.yml`` se conserva compatible para despliegues que lo
+usan explícitamente.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
+BASE = ROOT / "docker-compose.yml"
 OVERRIDE = ROOT / "docker-compose.secrets.yml"
 GENERATOR = ROOT / "docker" / "generate-secrets.sh"
 
@@ -24,8 +25,54 @@ SECRETS = ("acc_secret_key", "acc_admin_password", "acc_ldap_bind_password")
 
 
 @pytest.fixture(scope="module")
+def base() -> dict:
+    return yaml.safe_load(BASE.read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
 def override() -> dict:
     return yaml.safe_load(OVERRIDE.read_text(encoding="utf-8"))
+
+
+def test_base_compose_defines_file_secrets_by_default(base):
+    assert set(base["secrets"]) == set(SECRETS)
+    for name, spec in base["secrets"].items():
+        assert spec["file"].endswith(f"/{name}")
+        assert "secrets.d" in spec["file"]
+
+
+def test_base_services_use_file_secrets_without_plaintext(base):
+    app = base["services"]["app"]
+    assert set(app["secrets"]) == set(SECRETS)
+    for name in SECRETS:
+        variable = name.upper()
+        assert app["environment"][f"{variable}_FILE"] == f"/run/secrets/{name}"
+        assert app["environment"][variable] == ""
+
+    # El planificador hereda la configuración de ``app`` (extends) y no
+    # vuelve a introducir secretos en claro.
+    scheduler = base["services"]["scheduler"]
+    assert scheduler["extends"]["service"] == "app"
+    assert not any(name.upper() in scheduler["environment"] for name in SECRETS)
+
+
+def test_base_compose_hardens_containers_and_isolates_scheduler_key(base):
+    app = base["services"]["app"]
+    assert app["read_only"] is True
+    assert app["cap_drop"] == ["ALL"]
+    assert "acc_scheduler_keys:/scheduler-keys" in app["volumes"]
+    assert app["environment"]["ACC_SCHEDULER_KEY_FILE"] == (
+        "/scheduler-keys/scheduler_password.key"
+    )
+
+    nginx = base["services"]["nginx"]
+    assert nginx["read_only"] is True
+    assert nginx["cap_drop"] == ["ALL"]
+    assert "8080" in nginx["ports"][0]
+    assert "8443" in nginx["ports"][1]
+    assert (ROOT / "docker" / "nginx" / "Dockerfile").read_text(encoding="utf-8").find(
+        "USER nginx"
+    ) >= 0
 
 
 def test_override_defines_every_secret(override):

@@ -821,8 +821,37 @@ cambiarla desde `/usuarios` con el botón «Contraseña» de tu propia cuenta.
 ### 8.4. Rotar `SECRET_KEY`
 
 1. Genera una nueva: `openssl rand -hex 32`.
-2. Actualiza `ACC_SECRET_KEY` en `.env`.
+2. Actualiza `ACC_SECRET_KEY` en `.env`, o el fichero apuntado por
+   `ACC_SECRET_KEY_FILE` (`secrets.d/acc_secret_key` en Docker).
 3. Reinicia el servicio. **Todas las sesiones activas se invalidan.**
+4. Si no defines `ACC_AUDIT_KEY`, los checkpoints de auditoría firmados con la
+   clave anterior dejan de verificar; conserva la clave anterior mientras
+   custodias el histórico o define una clave dedicada para la auditoría.
+
+### 8.4.1. Rotar la clave Fernet del planificador (M3)
+
+La clave que cifra las credenciales de las programaciones vive en un
+directorio/volumen propio (`ACC_SCHEDULER_KEY_FILE`, por defecto
+`/etc/ansible-control-center/scheduler-keys/scheduler_password.key`; en Docker
+`/scheduler-keys/scheduler_password.key` en el volumen
+`hora-admin_acc_scheduler_keys`), fuera de `ACC_SECRETS_DIR`. Si existe una
+clave heredada en `SECRETS_DIR/scheduler_password.key`, se migra automáticamente
+al arrancar y se retira del volumen de secretos.
+
+```bash
+# Instalación con systemd/venv
+sudo -u ansible-control-center .venv/bin/flask --app app scheduler-rotate-key
+
+# Docker
+docker compose --env-file .env.docker exec app flask --app app scheduler-rotate-key
+```
+
+La rotación descifra primero todas las credenciales con las claves vigentes y
+solo entonces escribe la clave nueva y recifra las programaciones; si alguna
+credencial no se puede descifrar, no modifica nada. Si la clave se inyecta con
+`ACC_SCHEDULER_KEY`, el comando se niega: rótala en el gestor de secretos y
+recifra las credenciales con la nueva clave. Incluye el directorio o volumen de
+la clave del planificador en las copias de seguridad.
 
 ### 8.5. Rotar la contraseña maestra del vault
 
@@ -962,7 +991,7 @@ El despliegue de producción es el stack Docker de la aplicación + Nginx:
 | Usuario SSH | `rootmca` |
 | Docker | requiere `sudo` (el usuario no está en el grupo `docker`) |
 | Contenedores | `hora-admin-app-1`, `hora-admin-nginx-1` |
-| Datos | volúmenes `hora-admin_acc_data`, `_logs`, `_secrets`, `_ssh` |
+| Datos | volúmenes `hora-admin_acc_data`, `_logs`, `_secrets`, `_scheduler_keys`, `_ssh` |
 
 La contraseña **no se guarda en el repositorio** (regla del proyecto): se
 entrega por el canal habitual del área de operaciones y se usa en el momento
@@ -991,7 +1020,10 @@ Es el mismo esquema que genera `docker/export-images.sh` en
 `dist/hora-admin-despliegue/imagenes/`: la carpeta de despliegue debe
 regenerarse con la versión nueva antes de copiarla al servidor. Si el
 servidor está dentro de la red corporativa, las imágenes base del espejo
-interno se documentan en `DOCKER.md` §2.1.
+interno se documentan en `DOCKER.md` §2.1. Desde la 0.9.24 los secretos se
+leen de `secrets.d/` (`10001:10001`, `0600`) y `./certs` pertenece a uid 101;
+el procedimiento completo de migración está en
+[ACTUALIZACION_PRODUCCION](ACTUALIZACION_PRODUCCION.md).
 
 Antes de cambiar de versión conviene dejar una etiqueta de rollback y copia
 de la configuración (despliegue del 2026-12-07 a 0.9.15):
@@ -1016,6 +1048,8 @@ docker compose --env-file .env.docker up -d --no-build
   systemd documentado usa `User=ansible-control-center`. Alinea ambos (ver
   [DEPLOYMENT](../DEPLOYMENT.md#servicio-systemd)).
 - Mantén `.env` en `0600` y el vault en `0600`.
+- En Docker, `secrets.d/` en `0700`, sus ficheros `0600` propiedad de
+  `10001:10001`; `./certs` propiedad de `101:101` y `privkey.pem` en `0600`.
 - No compartas la contraseña maestra por chat/correo; usa un gestor de secretos.
 - Los campos de contraseña maestra del vault no se autocompletan ni se guardan
   en el navegador; escríbela cada vez que se solicite.

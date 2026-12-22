@@ -18,7 +18,7 @@
 #   sudo ./actualizar.sh                 # pide una confirmación
 #   sudo ./actualizar.sh --yes           # sin confirmación
 #   sudo ./actualizar.sh --check         # solo comprueba, no modifica nada
-#   sudo ./actualizar.sh --target /opt/hora-admin-0.9.23
+#   sudo ./actualizar.sh --target /opt/hora-admin-0.9.24
 #   sudo ./actualizar.sh --force         # permite reinstalar o bajar versión
 #
 # No descarga nada de Internet. No borra volúmenes. No elimina el respaldo ni
@@ -94,6 +94,66 @@ set_env() {
   else
     printf '\n%s=%s\n' "$key" "$value" >> "$file"
   fi
+}
+
+prepare_file_secrets() {
+  # M4: el compose base lee secretos de secrets.d/ y deja vacías las
+  # variables directas. Si el despliegue anterior tenía secretos en claro en
+  # .env.docker o ya usaba secrets.d/, se migran sin cambiar la clave de
+  # sesión ni la contraseña de bind.
+  local env_file="$TARGET_DIR/.env.docker"
+  local secrets_dir="$TARGET_DIR/secrets.d"
+  local name env_name value target
+
+  mkdir -p "$secrets_dir"
+  chmod 700 "$secrets_dir"
+
+  for pair in \
+      "acc_secret_key:ACC_SECRET_KEY" \
+      "acc_admin_password:ACC_ADMIN_PASSWORD" \
+      "acc_ldap_bind_password:ACC_LDAP_BIND_PASSWORD"; do
+    name="${pair%%:*}"
+    env_name="${pair#*:}"
+    target="$secrets_dir/$name"
+    if [ -s "$target" ]; then
+      continue
+    fi
+    value="$(env_get "$env_name" "$env_file")"
+    if [ -z "$value" ] && [ "$name" = "acc_ldap_bind_password" ] \
+       && [ -n "$OLD_IMAGE" ] \
+       && docker volume inspect hora-admin_acc_secrets >/dev/null 2>&1; then
+      # Instalaciones antiguas guardaban el bind en /secrets dentro del
+      # volumen; se conserva al migrar a Docker secrets.
+      value="$(docker run --rm -v hora-admin_acc_secrets:/vol:ro \
+        --entrypoint sh "$OLD_IMAGE" \
+        -c 'cat /vol/acc_ldap_bind_password 2>/dev/null' 2>/dev/null || true)"
+    fi
+    if [ -n "$value" ]; then
+      ( umask 077; printf '%s\n' "$value" > "$target" )
+      chmod 600 "$target"
+      log "Secreto $env_name migrado al directorio secrets.d/$name."
+    fi
+  done
+
+  # Completa los ficheros que falten (clave de sesión/contraseña aleatorias)
+  # y crea el marcador vacío de LDAPS si no aplica.
+  if [ -x "$TARGET_DIR/herramientas/generate-secrets.sh" ]; then
+    "$TARGET_DIR/herramientas/generate-secrets.sh" "$secrets_dir" >/dev/null
+  else
+    ( cd "$TARGET_DIR" && ./docker/generate-secrets.sh "$secrets_dir" >/dev/null )
+  fi
+  chmod 700 "$secrets_dir"
+  chmod 600 "$secrets_dir"/*
+  # Los secretos de fichero de Compose conservan uid/gid/modo del host y la
+  # app corre como uid 10001: deben pertenecerle para poder leerlos (0600).
+  chown 10001:10001 "$secrets_dir"/acc_secret_key \
+    "$secrets_dir"/acc_admin_password "$secrets_dir"/acc_ldap_bind_password
+
+  # Las variables directas ya no las lee docker-compose.yml (M4). Se retiran
+  # del .env.docker destino para no dejar secretos en claro en disco; el
+  # .env.docker del despliegue anterior se conserva intacto para el rollback.
+  sed -i -E '/^ACC_SECRET_KEY=/d; /^ACC_ADMIN_PASSWORD=/d; /^ACC_LDAP_BIND_PASSWORD=/d' \
+    "$env_file"
 }
 
 check_command() {
@@ -321,6 +381,9 @@ chmod +x "$TARGET_DIR/actualizar.sh" "$TARGET_DIR"/herramientas/*.sh 2>/dev/null
 
 if [ "$OLD_DIR" != "$TARGET_DIR" ]; then
   cp -a "$OLD_DIR/.env.docker" "$TARGET_DIR/.env.docker"
+  if [ -d "$OLD_DIR/secrets.d" ]; then
+    cp -a "$OLD_DIR/secrets.d" "$TARGET_DIR/secrets.d"
+  fi
   mkdir -p "$TARGET_DIR/certs" "$TARGET_DIR/certs-ca"
   cp -a "$OLD_DIR/certs/." "$TARGET_DIR/certs/" 2>/dev/null || true
   cp -a "$OLD_DIR/certs-ca/." "$TARGET_DIR/certs-ca/" 2>/dev/null || true
@@ -338,6 +401,15 @@ chmod 600 "$TARGET_DIR/.env.docker"
 set_env ACC_IMAGE_TAG "$NEW_VERSION" "$TARGET_DIR/.env.docker"
 HTTPS_PORT="$(env_get ACC_HTTPS_PORT "$TARGET_DIR/.env.docker")"
 HTTPS_PORT="${HTTPS_PORT:-443}"
+
+prepare_file_secrets
+
+# Nginx pasa a correr sin privilegios (uid 101, L3): ./certs y los .pem
+# copiados deben pertenecer a ese uid para poder generar/leer la clave TLS.
+mkdir -p "$TARGET_DIR/certs"
+chown -R 101:101 "$TARGET_DIR/certs"
+chmod 750 "$TARGET_DIR/certs"
+[ -f "$TARGET_DIR/certs/privkey.pem" ] && chmod 600 "$TARGET_DIR/certs/privkey.pem"
 
 # ---------------------------------------------------------------------------
 # 4. Cargar imágenes y validar compose

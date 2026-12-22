@@ -38,6 +38,11 @@ from services.rate_limiter import LIMITER
 
 logger = logging.getLogger("acc")
 
+# Mensaje único para cualquier fallo de autenticación (credenciales
+# incorrectas, cuenta inexistente, desactivada o bloqueada). El motivo real
+# queda en la auditoría y en el log, nunca en la respuesta al usuario.
+LOGIN_ERROR_MESSAGE = "Usuario o contraseña incorrectos."
+
 
 from acc.web.registry import RouteRegistry
 
@@ -143,14 +148,9 @@ def _register_login_failure(
         db_path=runtime.get_db_path(),
     )
     logger.warning("Intento de login fallido para usuario=%r", username)
-    if locked:
-        flash(
-            "Demasiados intentos fallidos: la cuenta quedó bloqueada "
-            f"durante {LOGIN_LOCKOUT_MINUTES} minutos.",
-            "danger",
-        )
-    else:
-        flash("Usuario o contraseña incorrectos.", "danger")
+    # El bloqueo recién activado tampoco se anuncia en la interfaz: un mensaje
+    # distinto permitiría confirmar qué nombres de usuario existen (L1).
+    flash(LOGIN_ERROR_MESSAGE, "danger")
 
 
 def _try_ldap_login(
@@ -175,7 +175,7 @@ def _try_ldap_login(
             db_path=runtime.get_db_path(),
         )
         logger.info("Login LDAP rechazado: %r es una cuenta local", username)
-        flash("Usuario o contraseña incorrectos.", "danger")
+        flash(LOGIN_ERROR_MESSAGE, "danger")
         return
 
     if user is not None and not user.is_active:
@@ -186,11 +186,8 @@ def _try_ldap_login(
             "Cuenta LDAP desactivada por el admin",
             db_path=runtime.get_db_path(),
         )
-        flash(
-            "La cuenta está desactivada. Pide al administrador que la "
-            "active de nuevo.",
-            "danger",
-        )
+        logger.warning("Login LDAP rechazado para usuario desactivado %r", username)
+        flash(LOGIN_ERROR_MESSAGE, "danger")
         return
 
     try:
@@ -245,7 +242,7 @@ def _try_ldap_login(
                 "Login LDAP rechazado por conflicto de origen para %r",
                 username,
             )
-            flash("Usuario o contraseña incorrectos.", "danger")
+            flash(LOGIN_ERROR_MESSAGE, "danger")
             return
         first_login = True
         AuthEvent.record(
@@ -300,11 +297,9 @@ def login():
             logger.warning(
                 "Login bloqueado para usuario=%r (cuenta bloqueada)", username
             )
-            flash(
-                "La cuenta está bloqueada temporalmente por demasiados intentos "
-                "fallidos. Inténtalo más tarde.",
-                "danger",
-            )
+            # Mismo mensaje genérico que el resto de fallos: el estado de
+            # bloqueo solo queda en auditoría y en el log (L1).
+            flash(LOGIN_ERROR_MESSAGE, "danger")
         elif user is not None and user.is_active and user.check_password(password):
             # Ruta local: el admin (y cualquier cuenta creada aquí) primero.
             return _finish_session_login(

@@ -24,6 +24,9 @@ htmlcov/
 .idea/
 .vscode/
 
+# Artefactos locales de Playwright MCP (capturas y registros de UI)
+.playwright-mcp/
+
 # Docker
 .env.docker
 certs/*.pem

@@ -811,15 +811,80 @@ def test_scheduler_secret_roundtrip_creates_key_0600(client, monkeypatch, tmp_pa
     import config as config_module
 
     secrets_dir = tmp_path / "scheduler-secrets"
+    keys_dir = tmp_path / "scheduler-keys"
+    key_file = keys_dir / "scheduler_password.key"
     monkeypatch.setattr(config_module, "SECRETS_DIR", str(secrets_dir))
+    monkeypatch.setattr(config_module, "SCHEDULER_KEY_FILE", str(key_file))
+    monkeypatch.setattr(config_module, "SCHEDULER_KEY", "")
 
     token = scheduler_module.encrypt_secret("clave-maestra")
     assert token and token != "clave-maestra"
     assert scheduler_module.decrypt_secret(token) == "clave-maestra"
 
-    key_file = secrets_dir / "scheduler_password.key"
+    # La clave vive en su propio directorio/volumen, fuera de SECRETS_DIR (M3).
     assert key_file.exists()
     assert (key_file.stat().st_mode & 0o777) == 0o600
+    assert not (secrets_dir / "scheduler_password.key").exists()
+
+
+def test_scheduler_legacy_key_migrates_out_of_secrets_dir(
+    client, monkeypatch, tmp_path
+):
+    from cryptography.fernet import Fernet
+
+    import config as config_module
+
+    secrets_dir = tmp_path / "scheduler-secrets"
+    secrets_dir.mkdir(mode=0o700)
+    keys_dir = tmp_path / "scheduler-keys"
+    legacy = secrets_dir / "scheduler_password.key"
+    legacy.write_bytes(Fernet.generate_key())
+    legacy.chmod(0o600)
+    old_fernet = Fernet(legacy.read_bytes())
+    token = old_fernet.encrypt(b"clave-heredada").decode("utf-8")
+
+    new_key = keys_dir / "scheduler_password.key"
+    monkeypatch.setattr(config_module, "SECRETS_DIR", str(secrets_dir))
+    monkeypatch.setattr(config_module, "SCHEDULER_KEY_FILE", str(new_key))
+    monkeypatch.setattr(config_module, "SCHEDULER_KEY", "")
+
+    assert scheduler_module.decrypt_secret(token) == "clave-heredada"
+    assert new_key.exists()
+    assert (new_key.stat().st_mode & 0o777) == 0o600
+    assert not legacy.exists(), "la clave antigua debe salir del volumen de secretos"
+    # El token antiguo sigue siendo descifrable con la clave migrada.
+    assert scheduler_module.decrypt_secret(token) == "clave-heredada"
+
+
+def test_scheduler_rotate_key_reencrypts_schedules(client, monkeypatch, tmp_path):
+    import config as config_module
+
+    secrets_dir = tmp_path / "scheduler-secrets"
+    keys_dir = tmp_path / "scheduler-keys"
+    key_file = keys_dir / "scheduler_password.key"
+    monkeypatch.setattr(config_module, "SECRETS_DIR", str(secrets_dir))
+    monkeypatch.setattr(config_module, "SCHEDULER_KEY_FILE", str(key_file))
+    monkeypatch.setattr(config_module, "SCHEDULER_KEY", "")
+
+    old_token = scheduler_module.encrypt_secret("clave-maestra")
+    schedule = Schedule.create(
+        name="rotacion",
+        task_id="tz",
+        run_at=datetime.now(UTC) + timedelta(hours=2),
+        params={"master_password_enc": old_token},
+        db_path=runtime.get_db_path(),
+    )
+
+    result = scheduler_module.rotate_key(db_path=str(runtime.get_db_path()))
+
+    assert result == {"schedules": 1, "secrets": 1}
+    updated = Schedule.get(schedule.id, db_path=runtime.get_db_path())
+    new_token = updated.params["master_password_enc"]
+    assert new_token != old_token
+    assert scheduler_module.decrypt_secret(new_token) == "clave-maestra"
+    assert not key_file.with_name(key_file.name + ".old").exists()
+    # La clave anterior se retiró: el token viejo ya no se puede descifrar.
+    assert scheduler_module.decrypt_secret(old_token) == ""
 
 
 def _future_run_at() -> str:

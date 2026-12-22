@@ -31,6 +31,7 @@ Navegador ──HTTPS(443)──> nginx ──HTTP(8000)──> app (Gunicorn)
 | `VERSION` | Versión exacta del paquete; también fija `ACC_IMAGE_TAG` |
 | `certs/` | Vacío; el certificado autofirmado se genera aquí al arrancar |
 | `certs-ca/` | CA pública del directorio para LDAPS (opcional) |
+| `herramientas/generate-secrets.sh` | Genera `secrets.d/` con los secretos por fichero |
 | `herramientas/respaldo-datos.sh` | Exporta volúmenes y configuración para migrar |
 | `herramientas/restaurar-datos.sh` | Restaura los volúmenes en la PC destino |
 | `herramientas/verificar-despliegue.sh` | Comprueba imágenes, configuración y `/healthz` |
@@ -74,19 +75,21 @@ sha256sum -c sha256sums.txt
 # 1. Cargar las imágenes
 docker load -i imagenes/ansible-control-center-images.tar
 
-# 2. Crear la configuración
+# 2. Crear la configuración y los secretos por fichero (M4)
 cp .env.docker.example .env.docker
 chmod 600 .env.docker
-openssl rand -hex 32        # copia el resultado en ACC_SECRET_KEY
+./herramientas/generate-secrets.sh   # crea secrets.d/ (0700, ficheros 0600)
+sudo chown 10001:10001 secrets.d/acc_*  # legibles por la app (uid 10001)
+sudo chown -R 101:101 certs          # Nginx corre sin privilegios (uid 101)
 
 # 3. Editar .env.docker
 #    ACC_IMAGE_TAG ya viene fijado a la versión exacta del paquete
-#    (por ejemplo 0.9.4); no lo cambies por latest en producción.
-#    ACC_SECRET_KEY=<la clave del paso 2>
-#    ACC_ADMIN_PASSWORD=<mínimo 12 caracteres>
+#    (por ejemplo 0.9.24); no lo cambies por latest en producción.
 #    ACC_ENV=production
 #    ACC_ALLOWED_NETWORKS=<redes que puede administrar, p. ej. 10.0.0.0/8>
 #    TLS_CN / TLS_SAN=<nombre o IP real de acceso>
+#    No escribas ACC_SECRET_KEY ni ACC_ADMIN_PASSWORD en claro: se leen de
+#    secrets.d/ (acc_secret_key y acc_admin_password).
 
 # 4. Arrancar (sin reconstruir: no hace falta el código)
 docker compose --env-file .env.docker up -d --no-build
@@ -98,13 +101,18 @@ curl -fk https://localhost/healthz
 ```
 
 `verificar-despliegue.sh` comprueba la arquitectura, la versión de la imagen,
-las sumas del paquete, la configuración de producción, el estado de los
-contenedores y `/healthz`. Devuelve un código de error si algo obligatorio
-falla. Puedes ejecutarlo antes de arrancar (avisa de lo que falta) y después
-de arrancar (valida el servicio).
+las sumas del paquete, la configuración de producción, los secretos por
+fichero, el propietario de `certs/`, el estado de los contenedores y
+`/healthz`. Devuelve un código de error si algo obligatorio falla. Puedes
+ejecutarlo antes de arrancar (avisa de lo que falta) y después de arrancar
+(valida el servicio).
 
 Abre `https://localhost` (o el nombre/IP configurado) e inicia sesión con
-`ACC_ADMIN_USERNAME` / `ACC_ADMIN_PASSWORD`.
+`ACC_ADMIN_USERNAME` / la contraseña de `secrets.d/acc_admin_password`:
+
+```bash
+cat secrets.d/acc_admin_password
+```
 
 > Con `ACC_ENV=production` (valor por defecto) la aplicación **no arranca** si
 > `ACC_ALLOWED_NETWORKS` está vacía. Es una protección deliberada: indica qué
@@ -120,10 +128,12 @@ hay que aceptar una vez. `curl` necesita `-k` (o `--cacert certs/fullchain.pem`)
 
 | Variable | Por defecto | Descripción |
 |---|---|---|
-| `ACC_SECRET_KEY` | — | **Obligatoria.** Clave de sesión Flask |
+| `ACC_SECRETS_FILES_DIR` | `./secrets.d` | Directorio de los secretos que monta `docker-compose.yml` |
+| `ACC_SECRET_KEY` / `_FILE` | `secrets.d/acc_secret_key` | **Obligatoria.** Clave de sesión Flask (el compose base usa `_FILE`) |
 | `ACC_ENV` | `production` | `production` activa las validaciones de seguridad (allowlist, clave y SSH) |
 | `ACC_ADMIN_USERNAME` | `admin` | Usuario inicial |
-| `ACC_ADMIN_PASSWORD` | — | Contraseña inicial (≥ 12 caracteres). Solo se usa si aún no hay usuarios |
+| `ACC_ADMIN_PASSWORD` / `_FILE` | `secrets.d/acc_admin_password` | Contraseña inicial (≥ 12 caracteres). Solo se usa si aún no hay usuarios |
+| `ACC_AUDIT_KEY` / `_FILE` | derivada de la sesión | Clave dedicada opcional para firmar checkpoints de auditoría (L4) |
 | `ACC_DRY_RUN` | `1` | Modo simulación inicial. Después se controla en **Sistema → Ajustes** |
 | `ACC_HOST_KEY_CHECKING` | `1` | Verificación estricta de clave SSH |
 | `ACC_SSH_HOST_KEY_POLICY` | `strict` | `strict` exige la huella registrada; `accept-new` la registra en el primer contacto y rechaza cambios de clave |
@@ -137,7 +147,7 @@ hay que aceptar una vez. `curl` necesita `-k` (o `--cacert certs/fullchain.pem`)
 | `ACC_LDAP_ENABLED` | `0` | Estado **inicial** del acceso por LDAPS; después se conmuta en la web (`/usuarios`, solo admin local) |
 | `ACC_LDAP_URL` | `ldaps://ldap.example.local:636` | URL del directorio corporativo (ajusta el dominio) |
 | `ACC_LDAP_BIND_DN` | `uid=rouser,ou=Special Users,dc=example,dc=local` | Usuario de solo lectura para buscar |
-| `ACC_LDAP_BIND_PASSWORD` / `_FILE` | — | Contraseña del bind (preferible `ACC_LDAP_BIND_PASSWORD_FILE` como secret) |
+| `ACC_LDAP_BIND_PASSWORD` / `_FILE` | `secrets.d/acc_ldap_bind_password` | Contraseña del bind (en el compose base se lee por `_FILE`) |
 | `ACC_LDAP_USER_BASE` | `ou=people,dc=example,dc=local` | Base de búsqueda de usuarios |
 | `ACC_LDAP_USER_FILTER` | `(objectClass=person)` | Filtro de búsqueda |
 | `ACC_LDAP_USER_SCOPE` | `onelevel` | `onelevel` o `subtree` |
@@ -189,16 +199,17 @@ La app autentica con la cuenta corporativa además del admin local. El
 LDAPS entran con rol `viewer` en su primer login y deben ser promovidos a
 `operator`/`admin` desde la vista **Usuarios** de la aplicación.
 
-1. Contraseña del binding de solo lectura en un archivo del volumen
-   `/secrets` (nunca en el `.env.docker` en claro):
+1. Contraseña del binding de solo lectura en
+   `secrets.d/acc_ldap_bind_password` (nunca en `.env.docker` en claro):
 
    ```bash
-   # En el host que ejecuta Docker (ajusta el nombre del volumen si el
-   # proyecto compose no es "hora-admin"):
-   echo 'contraseña-del-rouser' \
-     | sudo tee /var/lib/docker/volumes/hora-admin_acc_secrets/_data/acc_ldap_bind_password
-   sudo chmod 600 /var/lib/docker/volumes/hora-admin_acc_secrets/_data/acc_ldap_bind_password
+   printf '%s\n' 'contraseña-del-rouser' | sudo tee secrets.d/acc_ldap_bind_password >/dev/null
+   sudo chown 10001:10001 secrets.d/acc_ldap_bind_password
+   sudo chmod 600 secrets.d/acc_ldap_bind_password
    ```
+
+   El compose base la monta en `/run/secrets/acc_ldap_bind_password` y la
+   aplicación la lee con `ACC_LDAP_BIND_PASSWORD_FILE`.
 
 2. Certificado de la CA del directorio (si TLS con CA propia) en
    `certs-ca/` del paquete. Se monta como `/certs` (solo lectura) y no
@@ -209,9 +220,9 @@ LDAPS entran con rol `viewer` en su primer login y deben ser promovidos a
    ```
 
 3. En `.env.docker` descomenta el bloque `ACC_LDAP_*` (URL del directorio,
-   bind DN, base de búsqueda, `ACC_LDAP_BIND_PASSWORD_FILE=/secrets/acc_ldap_bind_password`,
-   `ACC_LDAP_TLS_CA_FILE=/certs/ca-etecsa.pem`). Todas las variables ya están
-   mapeadas en el `docker-compose.yml` del paquete.
+   bind DN, base de búsqueda, `ACC_LDAP_TLS_CA_FILE=/certs/ca-etecsa.pem`).
+   La contraseña del bind ya se monta desde `secrets.d/`; todas las variables
+   están mapeadas en el `docker-compose.yml` del paquete.
 
 4. `docker compose --env-file .env.docker up -d` y, en la web:
    **Usuarios → “Activar acceso LDAPS”** (solo lo ve y lo usa el admin
@@ -263,15 +274,18 @@ El contenedor de Nginx genera el par en el primer arranque:
 | `certs/fullchain.pem` | Certificado |
 | `certs/privkey.pem` | Clave privada |
 
-Para regenerarlo (los `.pem` los crea el contenedor como `root`):
+Para regenerarlo (Nginx corre sin privilegios, uid 101, y escribe en
+`certs/`):
 
 ```bash
+sudo chown -R 101:101 certs
 sudo rm -f certs/fullchain.pem certs/privkey.pem
 docker compose --env-file .env.docker restart nginx
 ```
 
 Para usar un certificado real: coloca `fullchain.pem` y `privkey.pem` en
-`certs/` y reinicia Nginx. El script no sobrescribe archivos existentes.
+`certs/`, ejecuta `sudo chown -R 101:101 certs` y reinicia Nginx. El script no
+sobrescribe archivos existentes; deja `privkey.pem` en `0600`.
 Cuando el certificado sea de confianza, activa HSTS:
 
 ```env
@@ -350,9 +364,10 @@ contenedor o usa un certificado de confianza; evita
 |---|---|---|
 | `hora-admin_acc_data` | `/data` | SQLite, clave de sesión y pepper |
 | `hora-admin_acc_secrets` | `/secrets` | Vault cifrado (`ansible-vault`) |
+| `hora-admin_acc_scheduler_keys` | `/scheduler-keys` | Clave Fernet del planificador (M3) |
 | `hora-admin_acc_logs` | `/logs` | Logs rotados |
 | `hora-admin_acc_ssh` | `/home/acc/.ssh` | `known_hosts` |
-| `./certs` (bind) | `/etc/nginx/certs` | Certificado TLS |
+| `./certs` (bind) | `/etc/nginx/certs` | Certificado TLS (propietario uid 101) |
 | `./certs-ca` (bind) | `/certs` | CA pública para LDAPS (solo lectura) |
 
 ### 7.1 Copia de seguridad
@@ -362,13 +377,13 @@ arrancarla al terminar:
 
 ```bash
 ./herramientas/respaldo-datos.sh
-# respaldo/<fecha>/datos.tgz          data + secrets + ssh
-# respaldo/<fecha>/configuracion.tgz  .env.docker + certs + certs-ca
+# respaldo/<fecha>/datos.tgz          data + secrets + scheduler-keys + ssh
+# respaldo/<fecha>/configuracion.tgz  .env.docker + secrets.d + certs + certs-ca
 # respaldo/<fecha>/MANIFIESTO.txt     versión, imagen y commit
 ```
 
 Guarda la carpeta `respaldo/` cifrada y con permisos `0600`: contiene el
-vault, el pepper y secretos LDAPS.
+vault, el pepper, secretos LDAPS y la clave del planificador.
 
 ### 7.2 Migrar los datos a otra PC
 
@@ -383,9 +398,11 @@ Copia el paquete nuevo **y** la carpeta `respaldo/` a la PC destino. Allí:
 ```bash
 # 1) Configuración y certificados
 tar xzf respaldo/<fecha>/configuracion.tgz -C .
-chmod 600 .env.docker
+chmod 600 .env.docker secrets.d/* && chmod 700 secrets.d
+sudo chown 10001:10001 secrets.d/acc_*
+sudo chown -R 101:101 certs
 
-# 2) Datos (data, secrets y ssh)
+# 2) Datos (data, secrets, scheduler-keys y ssh)
 ./herramientas/restaurar-datos.sh respaldo/<fecha>/datos.tgz
 
 # 3) Si el destino ya tenía datos y quieres sustituirlos por completo
@@ -458,11 +475,11 @@ Vistas útiles de la interfaz (según rol):
 
 | Síntoma | Causa probable | Solución |
 |---|---|---|
-| `RuntimeError: Configuración insegura` | `ACC_ENV=production` sin clave o allowlist | Define `ACC_SECRET_KEY` y `ACC_ALLOWED_NETWORKS` en `.env.docker` |
+| `RuntimeError: Configuración insegura` | `ACC_ENV=production` sin secretos o sin allowlist | Ejecuta `./herramientas/generate-secrets.sh` y define `ACC_ALLOWED_NETWORKS` en `.env.docker` |
 | El contenedor reinicia en bucle | `docker compose` sin `--env-file .env.docker` | Usa siempre `--env-file .env.docker` (o crea un `.env` equivalente) |
 | `image not found` con `--no-build` | El `.tar` no se cargó | `docker load -i imagenes/ansible-control-center-images.tar` |
 | `port is already allocated` | 80/443 ocupados | Cambia `ACC_HTTP_PORT`/`ACC_HTTPS_PORT` |
-| Nginx no arranca | Certificado corrupto | `sudo rm -f certs/*.pem` y reinicia nginx |
+| Nginx no arranca | Certificado corrupto o `certs/` de otro uid | `sudo chown -R 101:101 certs`, `sudo rm -f certs/*.pem` y reinicia nginx |
 | Aviso de certificado en el navegador | Autofirmado | Acéptalo una vez o instala uno real |
 | `permission denied` en `/data` | Volumen con propietario incorrecto | Ejecuta `restaurar-datos.sh --limpiar` o ajusta UID 10001 |
 | LDAPS no conecta | CA no montada o 636 bloqueado | Copia la CA en `certs-ca/`, define `ACC_LDAP_TLS_CA_FILE` y revisa el firewall |
@@ -489,8 +506,16 @@ Vistas útiles de la interfaz (según rol):
   guarda en SQLite y sobrevive a los reinicios.
 - El certificado autofirmado **cifra** el tráfico pero no protege frente a un
   atacante en la red: sustitúyelo por uno de una CA de confianza.
-- No copies fuera de este equipo `.env.docker`, `certs/privkey.pem` ni los
-  volúmenes `acc_secrets`/`acc_data`.
+- Los secretos de fichero de Compose conservan propietario y modo del host:
+  deben pertenecer a `10001:10001` (`0600`) para que la app los lea.
+- No copies fuera de este equipo `.env.docker`, `secrets.d/`, `certs/privkey.pem`
+  ni los volúmenes `acc_secrets`/`acc_data`/`acc_scheduler_keys`.
+- La clave del planificador se guarda en `/scheduler-keys` (fuera de
+  `/secrets`); rótala con
+  `docker compose exec app flask --app app scheduler-rotate-key`.
+- Los checkpoints de auditoría usan una clave derivada con dominio propio; si
+  quieres custodiar una clave dedicada, define `ACC_AUDIT_KEY` o
+  `ACC_AUDIT_KEY_FILE`.
 - Roles `admin`, `operator` y `viewer` (sin MFA). Usa `ACC_ALLOWED_NETWORKS`
   para acotar los destinos.
 - **Cuentas LDAPS**: un uid del directorio nunca puede tomar el nombre de la

@@ -36,8 +36,8 @@ El procedimiento completo está en [AGENTS.md](AGENTS.md).
 Fases **P0–P4, P4.1, P4.2 y bloque de operación continua** completadas,
 junto con las correcciones de alta prioridad del
 [análisis profundo 2026-11-06](docs/ANALISIS_PROFUNDO_2026-11-06.md).
-Suite de pruebas: **642 tests en verde y 1 integración SSH opcional omitida
-por defecto** (643 recopilados). Incluye empaquetado Docker con Nginx y TLS.
+Suite de pruebas: **654 tests en verde y 1 integración SSH opcional omitida
+por defecto** (655 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 | Fase | Contenido |
 |---|---|
@@ -56,11 +56,11 @@ por defecto** (643 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.23`) y los tags de Docker:
+de Git (`v0.9.24`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.23` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.24` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -207,7 +207,8 @@ conserva una copia de `VERSION`.
 
 ### Seguridad
 
-- Login con Flask-Login y hash Werkzeug.
+- Login con Flask-Login y hash Werkzeug, con mensaje genérico único ante
+  credenciales incorrectas, cuenta bloqueada o desactivada y fallo LDAPS (L1).
 - **Login corporativo opcional por LDAPS**: la app busca el `uid` en el
   directorio (bind de solo lectura) y valida la contraseña con un bind
   simple al DN del usuario (modelo Nuxeo). La
@@ -417,9 +418,13 @@ El certificado es autofirmado y se genera en el primer arranque.
 
 ```bash
 cp .env.docker.example .env.docker
+chmod 600 .env.docker
 
-# Genera una clave de sesión y edítala en .env.docker
-openssl rand -hex 32
+# Secretos por fichero (M4): crea secrets.d/ con la clave de sesión y la
+# contraseña inicial del administrador.
+./docker/generate-secrets.sh
+sudo chown 10001:10001 secrets.d/acc_*     # la app corre como uid 10001
+sudo chown -R 101:101 certs                # Nginx corre como uid 101
 
 docker compose --env-file .env.docker up -d --build
 curl -fk https://localhost/healthz
@@ -437,6 +442,11 @@ reconstruir nada:
 # en la PC de destino, dentro de esa carpeta:
 sha256sum -c sha256sums.txt
 docker load -i imagenes/ansible-control-center-images.tar
+cp .env.docker.example .env.docker
+chmod 600 .env.docker
+./herramientas/generate-secrets.sh
+sudo chown 10001:10001 secrets.d/acc_*
+sudo chown -R 101:101 certs
 docker compose --env-file .env.docker up -d --no-build
 ./herramientas/verificar-despliegue.sh
 ```
@@ -462,7 +472,12 @@ una `ACC_SECRET_KEY` aleatoria.
 
 | Variable | Por defecto | Descripción |
 |---|---|---|
-| `ACC_SECRET_KEY` | generada | Clave de sesión Flask |
+| `ACC_SECRET_KEY` / `_FILE` | generada | Clave de sesión Flask; `_FILE` permite un Docker secret o credencial externa |
+| `ACC_PASSWORD_PEPPER` / `_FILE` | generado | Pepper de hashes de contraseñas; se persiste en `DATA_DIR` |
+| `ACC_ADMIN_PASSWORD` / `_FILE` | vacío | Contraseña del administrador inicial (solo si no hay usuarios) |
+| `ACC_AUDIT_KEY` / `_FILE` | derivada de la sesión | Clave dedicada opcional para firmar checkpoints de auditoría (L4) |
+| `ACC_SCHEDULER_KEY` | vacío | Clave Fernet externa del planificador (M3); alternativa a `ACC_SCHEDULER_KEY_FILE` |
+| `ACC_SCHEDULER_KEY_FILE` | `<SECRETS_DIR>/../scheduler-keys/scheduler_password.key` | Fichero de la clave Fernet del planificador, fuera del volumen de secretos |
 | `ACC_SECRETS_DIR` | `/etc/ansible-control-center/secrets` | Secretos y vault |
 | `ACC_DATA_DIR` | `/var/lib/ansible-control-center` | SQLite y clave de sesión |
 | `ACC_LOG_DIR` | `/var/log/ansible-control-center` | Logs |
@@ -589,6 +604,7 @@ lote, en lugar de enviar la contraseña en claro.
 | `ACC_APPROVAL_REQUEST_TTL_HOURS` | `24` | Plazo de una solicitud pendiente de decisión |
 | `ACC_APPROVAL_TTL_MINUTES` | `1440` | Validez de una aprobación ya concedida (24 h). El compose incluido usa `30` |
 | `ACC_ALLOW_DESTRUCTIVE_SCHEDULES` | `0` | Permite programar tareas `destructive`. Con `0` se rechazan al crear/editar y el disparo desactiva las existentes; actívalo solo con un control humano externo |
+| `ACC_SCHEDULER_KEY_FILE` | como en la tabla de rutas | Clave Fernet del planificador; se rota con `flask --app app scheduler-rotate-key` |
 
 ### Logging
 
@@ -954,6 +970,12 @@ nada y se ejecuta también en `DRY_RUN` y en la vista previa.
 - En producción: HTTPS, `ACC_COOKIE_SECURE=1`, `ACC_HSTS=1`,
   `ACC_TRUST_PROXY=1` solo tras proxy de confianza y usuario de
   servicio sin privilegios.
+- Secretos por fichero (`*_FILE`) en el compose base (M4), imágenes fijadas
+  por digest e instalación con `--require-hashes` (L2), contenedores sin
+  privilegios con raíz de solo lectura (L3) y clave Fernet del planificador en
+  un volumen propio con rotación (M3).
+- Checkpoints de auditoría firmados con una clave derivada con dominio propio
+  y opcionalmente con `ACC_AUDIT_KEY`; se aceptan firmas heredadas (L4).
 
 ---
 

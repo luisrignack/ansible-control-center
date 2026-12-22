@@ -17,8 +17,8 @@ Se identificaron **4 hallazgos de severidad media** y **4 de severidad baja**, t
 |---|---:|---|
 | Crítica | 0 | — |
 | Alta | 0 | — |
-| Media | 4 | 2 corregidos (M1/M2), 2 abiertos (M3/M4) |
-| Baja | 4 | Confirmados |
+| Media | 4 | 4 corregidos (M1–M4) |
+| Baja | 4 | 4 corregidos (L1–L4) |
 | Informativo / falso positivo | 5 | Triageados |
 
 **Riesgo residual principal:** ausencia de MFA (ya documentada por el propio proyecto) y la posibilidad de que una cuenta `admin` comprometida con la contraseña maestra programe cambios destructivos sin una segunda aprobación.
@@ -27,8 +27,16 @@ Se identificaron **4 hallazgos de severidad media** y **4 de severidad baja**, t
 corregidos. Las programaciones destructivas se rechazan por defecto
 (`ACC_ALLOW_DESTRUCTIVE_SCHEDULES=0`) y el cambio de contraseña invalida las
 sesiones y cookies «remember» anteriores (`session_version`, esquema v22).
-**M3** y **M4** siguen abiertos y requieren una decisión operativa sobre la
-gestión de secretos.
+
+**Estado de remediación (v0.9.24, 2026-12-22):** **M3**, **M4**, **L1**,
+**L2**, **L3** y **L4** están corregidos. La clave Fernet del planificador vive
+en un volumen propio y se puede rotar (M3); el compose base usa secretos por
+fichero en `/run/secrets` (M4); el mensaje de login es genérico (L1); las
+imágenes están fijadas por digest y el lock instala con hashes (L2); los
+contenedores se ejecutan sin privilegios y con raíz de solo lectura (L3); y
+los checkpoints de auditoría usan una clave derivada con dominio propio y
+`ACC_AUDIT_KEY` opcional (L4). El escaneo continuo de vulnerabilidades de
+imagen/SO sigue pendiente de un entorno con acceso a la base de datos.
 
 ---
 
@@ -110,6 +118,16 @@ gestión de secretos.
 - Rotar la clave y volver a cifrar los secretos existentes.
 - Restringir el acceso al volumen de secretos al usuario del contenedor y auditar montajes.
 
+**Estado: Corregido en v0.9.24.** La clave vive en un directorio/volumen
+propio (`ACC_SCHEDULER_KEY_FILE`, por defecto
+`SECRETS_DIR/../scheduler-keys/scheduler_password.key`, en Docker
+`/scheduler-keys` en el volumen `hora-admin_acc_scheduler_keys`). La clave
+heredada en `SECRETS_DIR` se migra automáticamente y se retira; se puede
+inyectar una clave externa con `ACC_SCHEDULER_KEY` y rotar con
+`flask --app app scheduler-rotate-key`, que descifra todo antes de recifrar y
+deja la clave anterior como respaldo temporal durante la operación.
+
+
 ---
 
 #### M4 — Secretos sensibles por variables de entorno en el despliegue por defecto
@@ -126,6 +144,15 @@ gestión de secretos.
 - Evitar `ACC_SECRET_KEY` y `ACC_ADMIN_PASSWORD` en el entorno del contenedor.
 - Rotar cualquier secreto que haya estado expuesto en entornos reales.
 
+**Estado: Corregido en v0.9.24.** `docker-compose.yml` monta por defecto
+`secrets.d/acc_secret_key`, `acc_admin_password` y `acc_ldap_bind_password` en
+`/run/secrets` y deja vacías las variables directas. La aplicación y el
+entrypoint leen los secretos con `*_FILE` sin exportarlos al entorno; el
+override `docker-compose.secrets.yml` se conserva compatible y los scripts de
+generación, verificación, actualización, respaldo y restauración trabajan con
+ficheros (`secrets.d/` en `0700`, ficheros `0600` propiedad de uid `10001`).
+
+
 ---
 
 ### 4.2 Severidad baja
@@ -139,6 +166,12 @@ gestión de secretos.
 **Impacto:** un atacante puede confirmar qué nombres de usuario son válidos provocando el bloqueo. El rate limit (`config.py:360-361`, 10 intentos/300 s) y el bloqueo a los 5 fallos reducen la viabilidad, pero el canal de enumeración existe.
 
 **Remediación:** devolver siempre el mismo mensaje genérico, incluido el caso de cuenta bloqueada, y registrar el motivo solo en auditoría.
+
+**Estado: Corregido en v0.9.24.** Las cuentas bloqueadas, desactivadas y los
+fallos LDAPS devuelven el mismo mensaje genérico («Usuario o contraseña
+incorrectos.») que el resto de fallos de autenticación; el motivo detallado
+queda solo en los logs y la auditoría.
+
 
 ---
 
@@ -156,6 +189,13 @@ gestión de secretos.
 - Generar el lock con hashes (`pip-compile --generate-hashes` o `uv lock`) e instalar con `--require-hashes`.
 - Añadir SBOM y escaneo de imagen en CI cuando el mirror de vulnerabilidades esté disponible.
 
+**Estado: Corregido en v0.9.24.** Los Dockerfile y `docker-compose.yml`
+fijan `python:3.12-slim` y `nginx:1.27-alpine` por digest; `requirements.lock`
+incluye las dependencias transitivas con hashes y las imágenes instalan con
+`pip install --require-hashes`. Queda pendiente añadir SBOM y escaneo de
+imagen/SO en CI cuando el mirror de vulnerabilidades esté disponible.
+
+
 ---
 
 #### L3 — Endurecimiento de contenedores incompleto
@@ -172,6 +212,14 @@ gestión de secretos.
 - Añadir `read_only: true` a la app y `tmpfs` para `/tmp` y rutas de escritura necesarias.
 - Mantener `cap_drop: ALL` también en Nginx.
 
+**Estado: Corregido en v0.9.24.** La app y Nginx usan `read_only: true`,
+`tmpfs` para `/tmp` y `cap_drop: [ALL]` con `no-new-privileges`; Nginx corre
+como usuario `nginx` (uid 101) y escucha en 8080/8443, que el host publica en
+80/443. La app usa `/tmp` para `ANSIBLE_HOME` y temporales de Ansible. El
+directorio `./certs` del host debe pertenecer a uid 101 para el certificado
+TLS.
+
+
 ---
 
 #### L4 — La firma HMAC de los checkpoints de auditoría reutiliza la clave de sesión
@@ -183,6 +231,14 @@ gestión de secretos.
 **Impacto:** la misma clave firma sesiones y anclas de auditoría. Su compromiso afecta a ambos controles, y la rotación de una obliga a reconsiderar la otra. La cadena de auditoría es evidencia de manipulación, no prueba criptográfica frente a quien posee la clave.
 
 **Remediación:** derivar una clave dedicada para la auditoría (`HKDF` o variable `ACC_AUDIT_KEY`) y documentar que la cadena no protege frente a un administrador con acceso al secreto.
+
+**Estado: Corregido en v0.9.24.** La firma del checkpoint deriva una clave
+con dominio propio (`HMAC-SHA256(clave_base, "acc-audit-checkpoint-key-v1")`) y
+admite `ACC_AUDIT_KEY` / `ACC_AUDIT_KEY_FILE` como material dedicado. La
+verificación acepta también las firmas heredadas (HMAC directo con la clave de
+sesión) para no invalidar los checkpoints existentes. La cadena sigue sin ser
+inmutable frente a quien controle la clave y el propio SQLite.
+
 
 ---
 
@@ -224,10 +280,10 @@ gestión de secretos.
 ## 7. Riesgo residual
 
 1. **Sin MFA:** una contraseña comprometida, especialmente de `admin`, es suficiente para operar. La doble aprobación mitiga tareas destructivas manuales y, desde v0.9.19, las programaciones destructivas están deshabilitadas por defecto (M1).
-2. **Contraseña maestra del vault en memoria/proceso:** es necesaria para operar; su exposición depende de la higiene del host y del volumen de secretos (M3/M4).
-3. **Auditoría no inmutable:** la cadena detecta manipulación ordinaria, pero no resiste a un atacante con la clave de sesión (L4) ni el borrado del propio SQLite sin copias externas.
+2. **Contraseña maestra del vault en memoria/proceso:** es necesaria para operar; su exposición depende de la higiene del host y de los volúmenes de secretos y de la clave del planificador, que ya están separados (M3/M4).
+3. **Auditoría no inmutable:** la cadena detecta manipulación ordinaria y usa una clave derivada con dominio propio (y `ACC_AUDIT_KEY` opcional), pero no resiste a un atacante que controle la clave de firma y el propio SQLite sin copias externas (L4).
 4. **Dependencias del SO no verificadas:** la imagen puede contener CVEs no auditadas por el bloqueo de Trivy.
-5. **Despliegue por defecto:** el `docker-compose.yml` está pensado para comodidad; en producción conviene el perfil endurecido con secretos en fichero, allowlist obligatoria y TLS real.
+5. **Despliegue por defecto:** el `docker-compose.yml` ya usa secretos por fichero, raíz de solo lectura y Nginx sin privilegios; siguen siendo obligatorias la allowlist, una clave de sesión real y TLS confiable en producción.
 
 ---
 
@@ -237,12 +293,12 @@ gestión de secretos.
 |---|---|---|
 | 1 | Exigir doble aprobación (o deshabilitar) en programaciones destructivas | M1 ✅ v0.9.19 |
 | 2 | Invalidar sesiones y cookies `remember` al cambiar contraseña | M2 ✅ v0.9.19 |
-| 3 | Sacar la clave Fernet del volumen de secretos y rotarla | M3 |
-| 4 | Migrar secretos a `_FILE`/Docker secrets por defecto | M4 |
-| 5 | Fijar imágenes por digest y lock con hashes; SBOM en CI | L2 |
-| 6 | Unificar mensajes de login para evitar enumeración | L1 |
-| 7 | Endurecer contenedores (Nginx no-root, `read_only`) | L3 |
-| 8 | Clave dedicada para HMAC de auditoría | L4 |
+| 3 | Sacar la clave Fernet del volumen de secretos y rotarla | M3 ✅ v0.9.24 |
+| 4 | Migrar secretos a `_FILE`/Docker secrets por defecto | M4 ✅ v0.9.24 |
+| 5 | Fijar imágenes por digest y lock con hashes; SBOM en CI | L2 ✅ v0.9.24 (SBOM/escaneo pendiente) |
+| 6 | Unificar mensajes de login para evitar enumeración | L1 ✅ v0.9.24 |
+| 7 | Endurecer contenedores (Nginx no-root, `read_only`) | L3 ✅ v0.9.24 |
+| 8 | Clave dedicada para HMAC de auditoría | L4 ✅ v0.9.24 |
 | 9 | Ejecutar Trivy/OSV en un entorno con acceso a la base de vulnerabilidades | Limitación |
 
 ---
@@ -251,7 +307,7 @@ gestión de secretos.
 
 El proyecto está en un estado de seguridad **razonablemente maduro** para una herramienta de administración interna. Los controles fundamentales (autenticación, autorización, CSRF, aislamiento de secretos, validación de configuración y ejecución sin shell) están bien implementados y documentados. Los hallazgos encontrados no permiten una explotación remota no autenticada ni una escalada directa; se concentran en el gobierno de tareas destructivas programadas, la respuesta a incidentes y rotación de credenciales, la gestión y separación de secretos y la cadena de suministro.
 
-Corregir M3, M4 y L2 elevaría el nivel de seguridad de forma significativa sin
-cambios arquitectónicos profundos. Las comprobaciones de vulnerabilidades de
-imagen/SO quedan pendientes de un entorno con acceso a la base de datos de
-Trivy/OSV, por lo que **no deben considerarse cubiertas**.
+M3, M4 y L1–L4 se corrigieron en la v0.9.24 sin cambios arquitectónicos
+profundos. Las comprobaciones de vulnerabilidades de imagen/SO y la generación
+de SBOM/escaneo continuo quedan pendientes de un entorno con acceso a la base
+de datos de Trivy/OSV, por lo que **no deben considerarse cubiertas**.

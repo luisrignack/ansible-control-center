@@ -249,8 +249,8 @@ CONTENIDO DE LA CARPETA
   certs/                      vacío: el certificado se genera al arrancar
   certs-ca/                   CA pública del directorio para LDAPS
   actualizar.sh               actualización automática desde este paquete
-  herramientas/               respaldo, restauración, verificación y
-                              actualización
+  herramientas/               secretos, respaldo, restauración, verificación
+                              y actualización
   05-ACTUALIZACION-PRODUCCION.md  guía para actualizar producción sin
                               Internet a través de un salto SSH
   sha256sums.txt              para verificar la integridad del paquete
@@ -261,16 +261,20 @@ ARRANQUE EN 5 PASOS (detalles y comprobaciones: guía 02, §3)
        sha256sum -c sha256sums.txt
        docker load -i imagenes/ansible-control-center-images.tar
 
-  2) Crear la configuración:
+  2) Crear la configuración y los secretos por fichero (M4):
        cp .env.docker.example .env.docker && chmod 600 .env.docker
-       openssl rand -hex 32        # pégalo en ACC_SECRET_KEY
+       ./herramientas/generate-secrets.sh
+       sudo chown 10001:10001 secrets.d/acc_*  # la app corre como uid 10001
+       sudo chown -R 101:101 certs   # Nginx corre sin privilegios (uid 101)
+     La contraseña inicial queda en secrets.d/acc_admin_password (0600).
 
   3) Editar .env.docker. Mínimo obligatorio (tabla completa: guía 02, §4):
        ACC_ENV=production
-       ACC_SECRET_KEY=<paso 2>
-       ACC_ADMIN_PASSWORD=<mínimo 12 caracteres>
        ACC_ALLOWED_NETWORKS=10.0.0.0/8,192.168.1.0/24   # redes a administrar
        TLS_SAN=DNS:servidor.local,IP=10.0.0.5           # cómo se accederá
+     No escribas ACC_SECRET_KEY ni ACC_ADMIN_PASSWORD en claro: se leen
+     de secrets.d/. La clave Fernet del planificador vive aparte, en el
+     volumen acc_scheduler_keys (/scheduler-keys).
 
   4) Arrancar (no es necesario código fuente ni internet):
        docker compose --env-file .env.docker up -d --no-build
@@ -278,7 +282,7 @@ ARRANQUE EN 5 PASOS (detalles y comprobaciones: guía 02, §3)
   5) Comprobar y entrar:
        ./herramientas/verificar-despliegue.sh
        https://localhost  (acepta el aviso del certificado autofirmado)
-       Usuario: ACC_ADMIN_USERNAME / ACC_ADMIN_PASSWORD
+       Usuario: ACC_ADMIN_USERNAME / contraseña de secrets.d/acc_admin_password
 
 ACTUALIZAR UNA INSTALACIÓN EXISTENTE
    Copia esta carpeta a la VM, entra en ella y ejecuta:
@@ -293,7 +297,9 @@ SI VIENES DE OTRA PC CON DATOS
        ./herramientas/respaldo-datos.sh
   Copia la carpeta respaldo/ junto a este paquete y, en el destino:
        tar xzf respaldo/<fecha>/configuracion.tgz -C .
-       chmod 600 .env.docker
+       chmod 600 .env.docker secrets.d/* && chmod 700 secrets.d
+       sudo chown 10001:10001 secrets.d/acc_*
+       sudo chown -R 101:101 certs
        ./herramientas/restaurar-datos.sh respaldo/<fecha>/datos.tgz
   Detalles y advertencias: guía 02, §7.
 
@@ -335,9 +341,9 @@ ANTES DE PRODUCCIÓN
 EOF
 
 cp -a docker-compose.yml Dockerfile .env.docker.example VERSION "$DEST/"
-cp -a docker/entrypoint.sh "$DEST/docker/"
-cp -a docker/nginx/Dockerfile docker/nginx/default.conf docker/nginx/self-signed.sh \
-  "$DEST/docker/nginx/"
+cp -a docker/entrypoint.sh docker/generate-secrets.sh "$DEST/docker/"
+cp -a docker/nginx/Dockerfile docker/nginx/nginx.conf docker/nginx/default.conf \
+  docker/nginx/self-signed.sh docker/nginx/entrypoint.sh "$DEST/docker/nginx/"
 # Guía completa y checklist, numeradas en el orden de lectura.
 cp -a docker/despliegue-portable.md "$DEST/02-GUIA-COMPLETA-DESPLIEGUE.md"
 cp -a docker/CHECKLIST-PRODUCCION.md "$DEST/04-CHECKLIST-PRODUCCION.md"
@@ -346,6 +352,7 @@ cp -a docker/herramientas/actualizar-produccion.sh "$DEST/actualizar.sh"
 cp -a docker/herramientas/respaldo-datos.sh \
       docker/herramientas/restaurar-datos.sh \
       docker/herramientas/verificar-despliegue.sh "$DEST/herramientas/"
+cp -a docker/generate-secrets.sh "$DEST/herramientas/generate-secrets.sh"
 chmod +x "$DEST/actualizar.sh" "$DEST/herramientas/"*.sh
 : > "$DEST/certs/.gitkeep"
 
@@ -403,8 +410,9 @@ $NGINX_IMAGE
 El paquete fija ACC_IMAGE_TAG=$VERSION en .env.docker.example. Usa siempre
 esa etiqueta exacta; latest es solo un alias de consulta.
 
-Incluye además herramientas/respaldo-datos.sh, restaurar-datos.sh y
-verificar-despliegue.sh, la guía 02 y la checklist 04 de producción.
+Incluye además herramientas/generate-secrets.sh, respaldo-datos.sh,
+restaurar-datos.sh y verificar-despliegue.sh, la guía 02 y la checklist 04
+de producción.
 
 Cargar con:
   docker load -i imagenes/ansible-control-center-images.tar
