@@ -444,6 +444,32 @@ LDAP_DEFAULT_ROLE = os.environ.get("ACC_LDAP_DEFAULT_ROLE", "viewer").strip().lo
 if LDAP_DEFAULT_ROLE not in ("viewer", "operator"):
     LDAP_DEFAULT_ROLE = "viewer"
 
+# ---------------------------------------------------------------------------
+# Verificación en dos pasos (TOTP)
+# ---------------------------------------------------------------------------
+# Estado INICIAL del interruptor. Después de la primera conmutación desde
+# /usuarios manda la base de datos, sin reiniciar el servicio (igual que el
+# interruptor LDAPS). Con el interruptor apagado, los secretos guardados se
+# conservan pero no se piden al iniciar sesión.
+TOTP_ENABLED = _env_bool("ACC_TOTP_ENABLED", False)
+# Nombre que aparece en la app de autenticación.
+TOTP_ISSUER = (
+    os.environ.get("ACC_TOTP_ISSUER", "Ansible Control Center").strip()
+    or "Ansible Control Center"
+)
+# Pasos de 30 s aceptados a cada lado del actual (relojes desviados).
+TOTP_WINDOW = _env_int("ACC_TOTP_WINDOW", 1, minimum=0, maximum=5)
+# Vigencia del primer paso (contraseña correcta, código pendiente).
+TOTP_PENDING_MINUTES = _env_int("ACC_TOTP_PENDING_MINUTES", 5, minimum=1, maximum=30)
+# Códigos de recuperación de un solo uso generados al activar.
+TOTP_RECOVERY_CODES = _env_int("ACC_TOTP_RECOVERY_CODES", 8, minimum=4, maximum=16)
+# Solo los administradores usan el segundo factor; el resto de roles no.
+TOTP_REQUIRE_ADMIN = _env_bool("ACC_TOTP_REQUIRE_ADMIN", True)
+# Clave Fernet que cifra el secreto TOTP guardado en SQLite. Vive en DATA_DIR
+# con permisos 0600, como el pepper de contraseñas, y no en el volumen de
+# secretos del vault.
+TOTP_KEY_FILE = _env_path("ACC_TOTP_KEY_FILE", DATA_DIR / "totp.key")
+
 ADMIN_USERNAME = (
     os.environ.get("ACC_ADMIN_USERNAME") or os.environ.get("ACC_USERNAME") or "admin"
 ).strip() or "admin"

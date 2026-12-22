@@ -308,3 +308,71 @@ def register_cli(flask_app: Flask) -> None:
             for host in missing:
                 click.echo(f"  - {host}")
             raise click.ClickException("No se pudieron obtener todas las huellas SSH.")
+
+    @flask_app.cli.command("totp-status")
+    @click.option("--username", default=None, help="Consulta una sola cuenta.")
+    def totp_status_command(username: str | None):
+        """Muestra el interruptor global y el alta de cada cuenta.
+
+        No muestra secretos ni códigos: solo si el segundo factor está activo.
+        """
+        db_path = runtime.get_db_path()
+        click.echo(
+            "Interruptor global: "
+            + ("activo" if runtime.load_totp_setting() else "inactivo")
+        )
+        if username:
+            single = User.get_by_username(username, db_path=db_path)
+            if single is None:
+                raise click.ClickException(f"El usuario '{username}' no existe.")
+            users: list[User] = [single]
+        else:
+            users = User.all(db_path=db_path)
+        if not users:
+            click.echo("No hay cuentas creadas.")
+            return
+        for user in users:
+            state = "configurada" if user.totp_configured else "sin configurar"
+            kind = "local" if user.auth_source == "local" else "ldaps"
+            click.echo(
+                f"  - {user.username} ({user.role}, {kind}): {state}"
+                + (" [cuenta desactivada]" if not user.is_active else "")
+            )
+
+    @flask_app.cli.command("totp-disable")
+    @click.argument("username")
+    @click.option(
+        "--yes",
+        "confirmed",
+        is_flag=True,
+        help="No pide confirmación (para automatización).",
+    )
+    def totp_disable_command(username: str, confirmed: bool):
+        """Quita el segundo factor de una cuenta (soporte de emergencia).
+
+        Es la vía cuando el usuario pierde el dispositivo y los códigos de
+        recuperación. Invalida sus sesiones abiertas y queda en la auditoría.
+        """
+        db_path = runtime.get_db_path()
+        user = User.get_by_username(username, db_path=db_path)
+        if user is None:
+            raise click.ClickException(f"El usuario '{username}' no existe.")
+        if not user.totp_configured:
+            click.echo(f"La cuenta '{username}' no tiene el segundo factor activo.")
+            return
+        if not confirmed and not click.confirm(
+            f"¿Quitar la verificación en dos pasos de '{username}'?"
+        ):
+            raise click.Abort()
+        User.disable_totp(username, bump_session=True, db_path=db_path)
+        AuthEvent.record(
+            username,
+            "cli",
+            "totp_disabled",
+            "El segundo factor se quitó desde el CLI de soporte",
+            db_path=db_path,
+        )
+        click.echo(
+            f"Segundo factor eliminado para '{username}'. Sus sesiones quedaron "
+            "invalidadas."
+        )

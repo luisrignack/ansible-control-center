@@ -97,6 +97,11 @@ DRY_RUN_SETTING_KEY = "dry_run"
 LDAP_ACCESS_SETTING_KEY = "ldap_access_enabled"
 
 
+# Interruptor global de la verificación en dos pasos (TOTP). Como el de LDAPS,
+# antes del primer cambio manda el entorno y después decide la base de datos.
+TOTP_SETTING_KEY = "totp_enabled"
+
+
 _dry_run_lock = threading.Lock()
 
 
@@ -155,6 +160,26 @@ def load_ldap_access_setting() -> bool:
 def persist_ldap_access(enabled: bool) -> None:
     set_setting(
         LDAP_ACCESS_SETTING_KEY,
+        "1" if enabled else "0",
+        db_path=get_db_path(),
+    )
+
+
+def load_totp_setting() -> bool:
+    """Estado del interruptor global de TOTP.
+
+    Antes del primer cambio desde /usuarios manda ``ACC_TOTP_ENABLED``;
+    después de cualquier conmutación decide la base de datos, sin reinicios.
+    """
+    stored = get_setting(TOTP_SETTING_KEY, db_path=get_db_path())
+    if stored is None:
+        return bool(config.TOTP_ENABLED)
+    return str(stored).strip().lower() in {"1", "true", "yes", "on", "si", "sí"}
+
+
+def persist_totp_setting(enabled: bool) -> None:
+    set_setting(
+        TOTP_SETTING_KEY,
         "1" if enabled else "0",
         db_path=get_db_path(),
     )

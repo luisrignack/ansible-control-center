@@ -25,6 +25,9 @@ URL_MAP_ESPERADO = [
     ("configuracion", "/configuracion", ["GET"]),
     ("credenciales", "/credenciales", ["GET", "POST"]),
     ("cuenta", "/cuenta", ["GET"]),
+    ("cuenta_totp_activar", "/cuenta/totp/activar", ["POST"]),
+    ("cuenta_totp_desactivar", "/cuenta/totp/desactivar", ["POST"]),
+    ("cuenta_totp_iniciar", "/cuenta/totp/iniciar", ["POST"]),
     ("ejecuciones", "/ejecuciones", ["GET"]),
     ("ejecuciones_borrar", "/ejecuciones/borrar", ["POST"]),
     ("ejecuciones_exportar", "/ejecuciones/exportar", ["GET"]),
@@ -45,6 +48,7 @@ URL_MAP_ESPERADO = [
     ("inventario_exportar_csv", "/inventario/exportar.csv", ["GET"]),
     ("inventario_importar_csv", "/inventario/importar", ["POST"]),
     ("login", "/login", ["GET", "POST"]),
+    ("login_totp", "/login/totp", ["GET", "POST"]),
     ("logout", "/logout", ["POST"]),
     ("metricas", "/metricas", ["GET"]),
     ("mis_solicitudes", "/mis-solicitudes", ["GET"]),
@@ -79,6 +83,7 @@ URL_MAP_ESPERADO = [
     ("usuarios_ldaps", "/usuarios/ldaps", ["POST"]),
     ("usuarios_password", "/usuarios/password", ["POST"]),
     ("usuarios_rol", "/usuarios/rol", ["POST"]),
+    ("usuarios_totp", "/usuarios/totp", ["POST"]),
 ]
 
 
@@ -99,6 +104,8 @@ def test_comandos_del_cli_siguen_disponibles():
         "scheduler",
         "reconcile-batches",
         "sync-known-hosts",
+        "totp-status",
+        "totp-disable",
     } <= set(app_module.app.cli.commands)
 
 

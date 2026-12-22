@@ -23,8 +23,10 @@ from acc import runtime
 from acc.runtime import (
     apply_dry_run,
     load_ldap_access_setting,
+    load_totp_setting,
     persist_dry_run,
     persist_ldap_access,
+    persist_totp_setting,
     request_metrics,
 )
 from acc.security import (
@@ -250,9 +252,49 @@ def usuarios():
         roles_in_ui=("viewer", "operator", "admin"),
         ldap_supported=ldap_on,
         ldap_configured=ldap_auth.ldap_configured(),
+        totp_policy_on=load_totp_setting(),
         last_login=last_login,
         password_min_length=ADMIN_PASSWORD_MIN_LENGTH,
     )
+
+
+@app.route("/usuarios/totp", methods=["POST"])
+@roles_required("admin")
+def usuarios_totp():
+    """Enciende o apaga la verificación en dos pasos: solo el admin local.
+
+    El interruptor es global (política de la instalación). No borra los
+    secretos ya guardados: con la opción apagada se conservan pero no se piden
+    al iniciar sesión, y vuelven a exigirse si se enciende otra vez.
+    """
+    if current_user.auth_source != "local":
+        abort(403)
+
+    enabled = not load_totp_setting()
+    persist_totp_setting(enabled)
+    AuthEvent.record(
+        current_user.username,
+        _client_ip(),
+        "totp_access_changed",
+        f"El admin local '{current_user.username}' "
+        + ("activó" if enabled else "desactivó")
+        + " la verificación en dos pasos",
+        db_path=runtime.get_db_path(),
+    )
+    if enabled:
+        flash(
+            "Verificación en dos pasos activada. Los administradores que la "
+            "tienen configurada la necesitarán al iniciar sesión; los demás "
+            "pueden activarla en Mi cuenta.",
+            "success",
+        )
+    else:
+        flash(
+            "Verificación en dos pasos desactivada. Los secretos guardados se "
+            "conservan y no se piden al iniciar sesión.",
+            "info",
+        )
+    return redirect(url_for("usuarios"))
 
 
 @app.route("/usuarios/ldaps", methods=["POST"])

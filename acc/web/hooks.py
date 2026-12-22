@@ -12,6 +12,7 @@ from flask_login import current_user
 from acc import runtime
 from acc.runtime import (
     is_dry_run,
+    load_totp_setting,
     request_metrics,
 )
 from config import (
@@ -116,9 +117,23 @@ def _security_context():
         }
         for task in task_catalog.TASK_CATALOG
     ]
+    totp_policy_on = False
+    totp_setup_pending = False
+    if current_user.is_authenticated:
+        try:
+            totp_policy_on = load_totp_setting()
+            totp_setup_pending = bool(
+                totp_policy_on
+                and current_user.is_admin
+                and not current_user.totp_configured
+            )
+        except Exception:  # noqa: BLE001 - el contexto nunca rompe la página
+            totp_policy_on = False
     return {
         "csrf_token": generate_csrf_token,
         "csp_nonce": getattr(g, "csp_nonce", ""),
+        "totp_policy_on": totp_policy_on,
+        "totp_setup_pending": totp_setup_pending,
         "dry_run": is_dry_run(),
         "is_production": IS_PRODUCTION,
         "max_hosts": MAX_HOSTS,

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Códigos de recuperación{% endblock %}
+
+{% block breadcrumb %}Mi cuenta{% endblock %}
+
+{% block content %}
+<div class="page-head fade-in">
+    <div>
+        <div class="eyebrow">Seguridad</div>
+        <h1>Guarda tus códigos de recuperación</h1>
+        <p class="sub">
+            Se muestran una sola vez. Cada código sirve para un único inicio de
+            sesión si pierdes el teléfono.
+        </p>
+    </div>
+</div>
+
+<section class="card fade-in" aria-labelledby="recovery-codes">
+    <div class="card-head">
+        <h2 class="card-title" id="recovery-codes">
+            <i class="bi bi-life-preserver" aria-hidden="true"></i>
+            Códigos de recuperación
+        </h2>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-warning small" role="alert">
+            Guárdalos en un lugar seguro y sin conexión. No se podrán ver otra vez.
+        </div>
+        <ul class="list-unstyled mb-4 totp-codes" id="recoveryCodeList">
+            {% for code in recovery_codes %}
+            <li><code>{{ code }}</code></li>
+            {% endfor %}
+        </ul>
+        <a class="btn btn-acento" href="{{ url_for('cuenta') }}">
+            <i class="bi bi-check2" aria-hidden="true"></i> He guardado los códigos
+        </a>
+    </div>
+</section>
+{% endblock %}

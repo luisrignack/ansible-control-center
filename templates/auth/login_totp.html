@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Verificación en dos pasos{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+    <div class="auth-brand">
+        {% include "_brand_logo.html" %}
+        <div>
+            <h1>Verificación en dos pasos</h1>
+            <p>Código de la app de autenticación</p>
+        </div>
+    </div>
+
+    <p class="text-secondary small">
+        La contraseña de <strong>{{ username }}</strong> es correcta. Escribe el
+        código de 6 dígitos de tu app de autenticación. También puedes usar uno
+        de tus códigos de recuperación.
+    </p>
+
+    <form id="totpForm" method="POST" action="{{ url_for('login_totp') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+            <label for="code" class="form-label">
+                <i class="bi bi-shield-lock" aria-hidden="true"></i> Código
+            </label>
+            <input type="text" class="form-control" id="code" name="code"
+                   inputmode="numeric" autocomplete="one-time-code"
+                   autofocus required maxlength="32"
+                   placeholder="123456">
+        </div>
+
+        <button type="submit" class="btn btn-acento btn-lg w-100">
+            <i class="bi bi-check2-circle" aria-hidden="true"></i> Verificar
+        </button>
+    </form>
+
+    <p class="auth-footer">
+        <a href="{{ url_for('login') }}">Volver al inicio de sesión</a>
+    </p>
+</div>
+{% endblock %}

@@ -37,6 +37,21 @@
         {% else %}
         <span class="badge bg-warning text-dark" title="Solo se autentican cuentas locales">Solo local</span>
         {% endif %}
+        {% if current_user.auth_source == 'local' %}
+        <form method="post" action="{{ url_for('usuarios_totp') }}" class="d-inline ms-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm {% if totp_policy_on %}btn-outline-danger{% else %}btn-outline-success{% endif %}"
+                    title="Afecta a todos los administradores que tengan el segundo factor configurado">
+                <i class="bi {% if totp_policy_on %}bi-shield-fill-check{% else %}bi-shield-slash{% endif %}" aria-hidden="true"></i>
+                {{ 'Desactivar verificación en dos pasos' if totp_policy_on else 'Activar verificación en dos pasos' }}
+            </button>
+        </form>
+        {% endif %}
+        {% if totp_policy_on %}
+        <span class="badge bg-success" title="Los administradores con alta de TOTP deben usar un código">Dos pasos activa</span>
+        {% else %}
+        <span class="badge bg-secondary" title="El segundo factor no se pide al iniciar sesión">Dos pasos inactiva</span>
+        {% endif %}
     </div>
 </div>
 

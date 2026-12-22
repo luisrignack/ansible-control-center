@@ -6,6 +6,33 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.25] — 2026-12-22
+
+### Añadido
+
+- **Verificación en dos pasos (TOTP) configurable.** Un interruptor en
+  **Usuarios** (solo el admin local) activa o desactiva la política para toda
+  la instalación; se guarda en SQLite y no requiere reiniciar el servicio.
+  Con la política activa, un administrador que haya dado de alta el segundo
+  factor debe escribir el código de 6 dígitos —o un código de recarga— tras
+  la contraseña. El resto de roles no cambia.
+- Alta en **Mi cuenta**: clave base32 y enlace `otpauth://` para la app de
+  autenticación, confirmación con un código y entrega única de 8 códigos de
+  recuperación de un solo uso. Baja con un código vigente, que además invalida
+  las sesiones abiertas.
+- El secreto TOTP se guarda **cifrado con Fernet** y una clave local `0600`
+  (`ACC_TOTP_KEY_FILE`, por defecto en `ACC_DATA_DIR`). Un código no se puede
+  reutilizar (`totp_last_step`) y la auditoría registra altas, bajas y fallos.
+- Comandos de soporte `flask --app app totp-status` y
+  `flask --app app totp-disable USUARIO` para cuando se pierde el dispositivo.
+- **Escaneo de vulnerabilidades de las imágenes** en el CI con Trivy
+  (`CRITICAL`/`HIGH` con corrección disponible), en la app y en Nginx.
+
+### Cambiado
+
+- Esquema de SQLite v23: columnas TOTP en `users`.
+- `totp-status` no imprime secretos ni códigos.
+
 ## [0.9.24] — 2026-12-14
 
 ### Añadido

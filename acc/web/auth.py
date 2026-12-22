@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+import time
 
 from flask import flash, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
@@ -13,6 +14,7 @@ from acc import runtime
 from acc.extensions import login_manager
 from acc.runtime import (
     load_ldap_access_setting,
+    load_totp_setting,
 )
 from acc.security import (
     _check_rate_limit,
@@ -26,13 +28,14 @@ from config import (
     LOGIN_LOCKOUT_THRESHOLD,
     LOGIN_RATE_LIMIT,
     LOGIN_RATE_WINDOW,
+    TOTP_PENDING_MINUTES,
 )
 from models.db import get_connection
 from models.user import (
     AuthEvent,
     User,
 )
-from services import ldap_auth
+from services import ldap_auth, totp
 from services.csrf import rotate_csrf_token
 from services.rate_limiter import LIMITER
 
@@ -42,6 +45,12 @@ logger = logging.getLogger("acc")
 # incorrectas, cuenta inexistente, desactivada o bloqueada). El motivo real
 # queda en la auditoría y en el log, nunca en la respuesta al usuario.
 LOGIN_ERROR_MESSAGE = "Usuario o contraseña incorrectos."
+
+# Claves de sesión del flujo TOTP:
+#   * ``totp_pending``: la contraseña ya se validó y falta el código.
+#   * ``totp_setup_secret``: secreto de un alta empezada en /cuenta.
+TOTP_PENDING_KEY = "totp_pending"
+TOTP_SETUP_KEY = "totp_setup_secret"
 
 
 from acc.web.registry import RouteRegistry
@@ -88,8 +97,19 @@ def healthz():
     return response
 
 
-def _finish_session_login(user: User, client_ip: str, event: str, detail: str):
+def _finish_session_login(
+    user: User,
+    client_ip: str,
+    event: str,
+    detail: str,
+    remember: bool | None = None,
+    next_url: str | None = None,
+):
     """Completa el flujo común tras validar credenciales (local o LDAPS)."""
+    if remember is None:
+        remember = bool(request.form.get("remember"))
+    if next_url is None:
+        next_url = request.args.get("next") or request.form.get("next")
     user.register_success(db_path=runtime.get_db_path())
     AuthEvent.record(
         user.username,
@@ -104,11 +124,41 @@ def _finish_session_login(user: User, client_ip: str, event: str, detail: str):
     session.clear()
     rotate_csrf_token()
     session.permanent = True
-    login_user(user, remember=bool(request.form.get("remember")))
-    next_url = request.args.get("next") or request.form.get("next")
+    login_user(user, remember=remember)
     return redirect(
         next_url if next_url and _is_safe_redirect(next_url) else home_url()
     )
+
+
+def _totp_required(user: User) -> bool:
+    """Indica si este inicio de sesión debe pedir el segundo factor."""
+    if not load_totp_setting():
+        return False
+    if config.TOTP_REQUIRE_ADMIN and not user.is_admin:
+        return False
+    return user.totp_configured
+
+
+def _start_totp_challenge(user: User, client_ip: str, event: str, detail: str):
+    """Guarda el primer paso validado y pide el código TOTP.
+
+    La contraseña ya se comprobó, pero la sesión todavía no se emite. El
+    estado pendiente vive en la cookie de sesión firmada y caduca en
+    ``ACC_TOTP_PENDING_MINUTES``.
+    """
+    session.clear()
+    session[TOTP_PENDING_KEY] = {
+        "user_id": user.id,
+        "username": user.username,
+        "remember": bool(request.form.get("remember")),
+        "next": request.args.get("next") or request.form.get("next") or "",
+        "expires": time.time() + TOTP_PENDING_MINUTES * 60,
+        "event": event,
+        "detail": detail,
+    }
+    rotate_csrf_token()
+    logger.info("Segundo factor solicitado para usuario=%r", user.username)
+    return redirect(url_for("login_totp"))
 
 
 def _register_login_failure(
@@ -253,12 +303,11 @@ def _try_ldap_login(
             "promoción por el admin",
             db_path=runtime.get_db_path(),
         )
-    return _finish_session_login(
-        user,
-        client_ip,
-        "ldap_first_login" if first_login else "login_success",
-        f"Autenticación LDAPS ({user.role})",
-    )
+    event = "ldap_first_login" if first_login else "login_success"
+    detail = f"Autenticación LDAPS ({user.role})"
+    if _totp_required(user):
+        return _start_totp_challenge(user, client_ip, event, detail)
+    return _finish_session_login(user, client_ip, event, detail)
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -302,6 +351,10 @@ def login():
             flash(LOGIN_ERROR_MESSAGE, "danger")
         elif user is not None and user.is_active and user.check_password(password):
             # Ruta local: el admin (y cualquier cuenta creada aquí) primero.
+            if _totp_required(user):
+                return _start_totp_challenge(
+                    user, client_ip, "login_success", "Inicio de sesión correcto"
+                )
             return _finish_session_login(
                 user, client_ip, "login_success", "Inicio de sesión correcto"
             )
@@ -324,6 +377,123 @@ def login():
     return render_template("auth/login.html", no_admin=no_admin)
 
 
+@app.route("/login/totp", methods=["GET", "POST"])
+def login_totp():
+    """Segundo paso del inicio de sesión: código TOTP o de recuperación."""
+    pending = session.get(TOTP_PENDING_KEY)
+    if not isinstance(pending, dict):
+        flash(
+            "La verificación en dos pasos no está pendiente. Inicia sesión.", "warning"
+        )
+        return redirect(url_for("login"))
+    if time.time() > float(pending.get("expires") or 0):
+        session.pop(TOTP_PENDING_KEY, None)
+        flash("La verificación en dos pasos caducó. Inicia sesión de nuevo.", "warning")
+        return redirect(url_for("login"))
+
+    try:
+        user = User.get_by_id(
+            int(pending.get("user_id") or 0), db_path=runtime.get_db_path()
+        )
+    except (TypeError, ValueError):
+        user = None
+    if user is None or not user.is_active:
+        session.pop(TOTP_PENDING_KEY, None)
+        flash(LOGIN_ERROR_MESSAGE, "danger")
+        return redirect(url_for("login"))
+
+    # Si el interruptor se apagó o el alta desapareció, no se bloquea el acceso
+    # con una contraseña ya validada.
+    if not _totp_required(user):
+        session.pop(TOTP_PENDING_KEY, None)
+        return _finish_session_login(
+            user,
+            _client_ip(),
+            str(pending.get("event") or "login_success"),
+            str(pending.get("detail") or "Inicio de sesión correcto"),
+            remember=bool(pending.get("remember")),
+            next_url=str(pending.get("next") or "") or None,
+        )
+
+    if request.method == "POST":
+        client_ip = _client_ip()
+        retry_after = _check_rate_limit(
+            f"totp:{client_ip}", LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW
+        )
+        if retry_after is not None:
+            return _rate_limited_response(
+                retry_after,
+                "Demasiados intentos de código. Espera antes de reintentar.",
+            )
+
+        raw = request.form.get("code", "")
+        step: int | None = None
+        used_recovery = False
+        if len(totp.normalize_code(raw)) != totp.DIGITS:
+            used_recovery = User.use_recovery_code(
+                user.username, raw, db_path=runtime.get_db_path()
+            )
+        if not used_recovery:
+            step, _reason = totp.verify(
+                user.totp_plain_secret(), raw, last_step=user.totp_last_step
+            )
+
+        if used_recovery or step is not None:
+            if step is not None:
+                User.record_totp_step(
+                    user.username, step, db_path=runtime.get_db_path()
+                )
+            session.pop(TOTP_PENDING_KEY, None)
+            AuthEvent.record(
+                user.username,
+                client_ip,
+                "totp_success",
+                (
+                    "Segundo factor superado con código de recuperación"
+                    if used_recovery
+                    else "Segundo factor superado"
+                ),
+                db_path=runtime.get_db_path(),
+            )
+            return _finish_session_login(
+                user,
+                client_ip,
+                str(pending.get("event") or "login_success"),
+                str(pending.get("detail") or "Inicio de sesión correcto"),
+                remember=bool(pending.get("remember")),
+                next_url=str(pending.get("next") or "") or None,
+            )
+
+        locked = False
+        try:
+            locked = user.register_failure(
+                LOGIN_LOCKOUT_THRESHOLD,
+                LOGIN_LOCKOUT_MINUTES,
+                db_path=runtime.get_db_path(),
+            )
+        except Exception:  # pragma: no cover - no tumbar el login
+            logger.exception("No se pudo registrar el fallo del segundo factor")
+        AuthEvent.record(
+            user.username,
+            client_ip,
+            "totp_failure",
+            "Código de segundo factor incorrecto"
+            + (" (cuenta bloqueada)" if locked else ""),
+            db_path=runtime.get_db_path(),
+        )
+        logger.warning("Código TOTP incorrecto para usuario=%r", user.username)
+        if locked:
+            session.pop(TOTP_PENDING_KEY, None)
+            flash(LOGIN_ERROR_MESSAGE, "danger")
+            return redirect(url_for("login"))
+        flash(
+            "Código incorrecto. Revisa la app de autenticación e inténtalo de nuevo.",
+            "danger",
+        )
+
+    return render_template("auth/login_totp.html", username=user.username)
+
+
 @app.route("/logout", methods=["POST"])
 @login_required
 def logout():
@@ -341,13 +511,134 @@ def cuenta():
         "operator": "Operador",
         "viewer": "Consulta",
     }
+    setup_secret = ""
+    if request.args.get("totp") == "alta":
+        candidate = session.get(TOTP_SETUP_KEY)
+        if isinstance(candidate, str) and candidate:
+            setup_secret = candidate
     return render_template(
         "cuenta.html",
         role_label=role_labels.get(current_user.role, current_user.role),
         auth_source_label=(
             "LDAPS" if current_user.auth_source == "ldaps" else "Cuenta local"
         ),
+        totp_policy_on=load_totp_setting(),
+        totp_required=_totp_required(current_user),
+        totp_setup_secret=setup_secret,
+        totp_setup_uri=(
+            totp.provisioning_uri(current_user.username, setup_secret)
+            if setup_secret
+            else ""
+        ),
     )
+
+
+@app.route("/cuenta/totp/iniciar", methods=["POST"])
+@login_required
+def cuenta_totp_iniciar():
+    """Empieza el alta del segundo factor y muestra el secreto."""
+    if current_user.auth_source != "local":
+        flash(
+            "Las cuentas LDAPS cambian su contraseña en el directorio; el "
+            "segundo factor se activa en una cuenta local.",
+            "warning",
+        )
+        return redirect(url_for("cuenta"))
+    if current_user.totp_configured:
+        flash("La verificación en dos pasos ya está activa.", "info")
+        return redirect(url_for("cuenta"))
+    session[TOTP_SETUP_KEY] = totp.generate_secret()
+    return redirect(url_for("cuenta", totp="alta"))
+
+
+@app.route("/cuenta/totp/activar", methods=["POST"])
+@login_required
+def cuenta_totp_activar():
+    """Confirma el alta con un código válido y muestra los códigos de rescate."""
+    secret = session.get(TOTP_SETUP_KEY)
+    if not isinstance(secret, str) or not secret:
+        flash("No hay un alta en curso. Empieza el proceso de nuevo.", "danger")
+        return redirect(url_for("cuenta"))
+
+    step, _reason = totp.verify(secret, request.form.get("code", ""), last_step=0)
+    if step is None:
+        AuthEvent.record(
+            current_user.username,
+            _client_ip(),
+            "totp_setup_failed",
+            "Código de confirmación del alta incorrecto",
+            db_path=runtime.get_db_path(),
+        )
+        flash(
+            "El código no es válido. Comprueba la hora del equipo y vuelve a "
+            "intentarlo.",
+            "danger",
+        )
+        return redirect(url_for("cuenta", totp="alta"))
+
+    codes = totp.generate_recovery_codes()
+    db_path = runtime.get_db_path()
+    User.set_totp_secret(current_user.username, secret, db_path=db_path)
+    User.enable_totp(
+        current_user.username, totp.hash_recovery_codes(codes), db_path=db_path
+    )
+    # El código de confirmación no se marca como usado: el usuario suele
+    # entrar justo después y, si no, tendría que esperar al siguiente paso.
+    session.pop(TOTP_SETUP_KEY, None)
+    AuthEvent.record(
+        current_user.username,
+        _client_ip(),
+        "totp_enabled",
+        "El usuario activó la verificación en dos pasos",
+        db_path=db_path,
+    )
+    return render_template("cuenta_totp_codigos.html", recovery_codes=codes)
+
+
+@app.route("/cuenta/totp/desactivar", methods=["POST"])
+@login_required
+def cuenta_totp_desactivar():
+    """Desactiva el segundo factor; exige un código vigente de la cuenta."""
+    if not current_user.totp_configured:
+        flash("La verificación en dos pasos no está activa.", "info")
+        return redirect(url_for("cuenta"))
+
+    raw = request.form.get("code", "")
+    step: int | None = None
+    if len(totp.normalize_code(raw)) == totp.DIGITS:
+        step, _reason = totp.verify(current_user.totp_plain_secret(), raw, last_step=0)
+    valid = step is not None or User.use_recovery_code(
+        current_user.username, raw, db_path=runtime.get_db_path()
+    )
+    if not valid:
+        AuthEvent.record(
+            current_user.username,
+            _client_ip(),
+            "totp_disable_failed",
+            "Intento de desactivar el segundo factor con un código incorrecto",
+            db_path=runtime.get_db_path(),
+        )
+        flash("Código incorrecto. No se ha desactivado.", "danger")
+        return redirect(url_for("cuenta"))
+
+    User.disable_totp(
+        current_user.username, bump_session=True, db_path=runtime.get_db_path()
+    )
+    AuthEvent.record(
+        current_user.username,
+        _client_ip(),
+        "totp_disabled",
+        "El usuario desactivó la verificación en dos pasos",
+        db_path=runtime.get_db_path(),
+    )
+    # ``disable_totp`` incrementa ``session_version``: la sesión actual y las
+    # demás quedan invalidadas. Se pide iniciar sesión de nuevo.
+    session.clear()
+    flash(
+        "Verificación en dos pasos desactivada. Inicia sesión de nuevo.",
+        "info",
+    )
+    return redirect(url_for("login"))
 
 
 def register(flask_app) -> None:

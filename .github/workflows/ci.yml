@@ -171,3 +171,26 @@ jobs:
             --build-arg APP_VERSION="$(cat VERSION)" \
             --build-arg APP_COMMIT="${GITHUB_SHA}" \
             -t ansible-control-center-nginx:ci docker/nginx
+
+      # Escaneo de vulnerabilidades de las imágenes (SCA de contenedor).
+      # Falla solo con CRITICAL/HIGH que tengan corrección disponible: las
+      # vulnerabilidades sin parche no se pueden resolver aquí y se revisan a
+      # mano. El proyecto no tenía este control porque faltaba acceso al
+      # registro de datos de Trivy desde la red del CI.
+      - name: Escanear imagen de la aplicación (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ansible-control-center:ci
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Escanear imagen de Nginx (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ansible-control-center-nginx:ci
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"

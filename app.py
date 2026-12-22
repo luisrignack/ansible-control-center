@@ -71,6 +71,7 @@ from acc.operations import (
 from acc.runtime import (
     DRY_RUN_SETTING_KEY,
     LDAP_ACCESS_SETTING_KEY,
+    TOTP_SETTING_KEY,
     _db_path_cache,
     _dry_run_lock,
     _get_host_semaphore,
@@ -85,9 +86,11 @@ from acc.runtime import (
     is_dry_run,
     load_dry_run_setting,
     load_ldap_access_setting,
+    load_totp_setting,
     logger,
     persist_dry_run,
     persist_ldap_access,
+    persist_totp_setting,
     request_metrics,
 )
 from acc.safety import (
@@ -172,6 +175,7 @@ from acc.web.admin import (
     usuarios_ldaps,
     usuarios_password,
     usuarios_rol,
+    usuarios_totp,
 )
 from acc.web.approvals import (
     aprobaciones,
@@ -184,9 +188,13 @@ from acc.web.auth import (
     _register_login_failure,
     _try_ldap_login,
     cuenta,
+    cuenta_totp_activar,
+    cuenta_totp_desactivar,
+    cuenta_totp_iniciar,
     healthz,
     load_user,
     login,
+    login_totp,
     logout,
 )
 from acc.web.errors import (
@@ -279,6 +287,7 @@ __all__ = [
     "OS_PASSWORD_DEFAULT_USER",
     "TASK_CATALOG",
     "TERMINAL_STATES",
+    "TOTP_SETTING_KEY",
     "VALID_ACTIONS",
     "_CONSOLE_MAX_LINES",
     "_CONSOLE_MAX_LINE_LENGTH",
@@ -404,6 +413,9 @@ __all__ = [
     "create_task",
     "credenciales",
     "cuenta",
+    "cuenta_totp_activar",
+    "cuenta_totp_desactivar",
+    "cuenta_totp_iniciar",
     "ejecuciones",
     "ejecutar_aprobacion",
     "execute_execution",
@@ -424,10 +436,12 @@ __all__ = [
     "launch_scheduled",
     "load_dry_run_setting",
     "load_ldap_access_setting",
+    "load_totp_setting",
     "load_user",
     "logger",
     "login",
     "login_manager",
+    "login_totp",
     "logout",
     "metricas",
     "mis_solicitudes",
@@ -442,6 +456,7 @@ __all__ = [
     "passwords",
     "persist_dry_run",
     "persist_ldap_access",
+    "persist_totp_setting",
     "preview_detail",
     "preview_execution",
     "programacion_nueva",
@@ -474,6 +489,7 @@ __all__ = [
     "usuarios_ldaps",
     "usuarios_password",
     "usuarios_rol",
+    "usuarios_totp",
 ]
 
 

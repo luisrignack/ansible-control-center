@@ -191,6 +191,22 @@
             {% endfor %}
         {% endwith %}
 
+        {% if current_user.is_authenticated and totp_setup_pending %}
+        <div class="banner banner-warn" role="status">
+            <div class="banner-icon" aria-hidden="true">
+                <i class="bi bi-shield-exclamation"></i>
+            </div>
+            <div>
+                <div class="banner-title">
+                    La verificación en dos pasos está activa, pero tu cuenta no
+                    la tiene configurada. Actívala en
+                    <a href="{{ url_for('cuenta') }}#segundo-factor">Mi cuenta</a>
+                    para proteger el acceso de administrador.
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
         {% block content %}{% endblock %}
 
 {% if current_user.is_authenticated %}

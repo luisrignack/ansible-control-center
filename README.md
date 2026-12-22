@@ -36,8 +36,9 @@ El procedimiento completo está en [AGENTS.md](AGENTS.md).
 Fases **P0–P4, P4.1, P4.2 y bloque de operación continua** completadas,
 junto con las correcciones de alta prioridad del
 [análisis profundo 2026-11-06](docs/ANALISIS_PROFUNDO_2026-11-06.md).
-Suite de pruebas: **654 tests en verde y 1 integración SSH opcional omitida
-por defecto** (655 recopilados). Incluye empaquetado Docker con Nginx y TLS.
+Suite de pruebas: **671 tests en verde y 1 integración SSH opcional omitida
+por defecto** (672 recopilados). Incluye empaquetado Docker con Nginx y TLS, y
+escaneo de vulnerabilidades de las imágenes con Trivy en el CI.
 
 | Fase | Contenido |
 |---|---|
@@ -56,11 +57,11 @@ por defecto** (655 recopilados). Incluye empaquetado Docker con Nginx y TLS.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.24`) y los tags de Docker:
+de Git (`v0.9.25`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.24` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.25` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -209,6 +210,15 @@ conserva una copia de `VERSION`.
 
 - Login con Flask-Login y hash Werkzeug, con mensaje genérico único ante
   credenciales incorrectas, cuenta bloqueada o desactivada y fallo LDAPS (L1).
+- **Verificación en dos pasos (TOTP) configurable**: un interruptor en
+  `/usuarios` (solo el admin local) la activa o desactiva para toda la
+  instalación. Con el interruptor activo, un administrador que haya dado de
+  alta el segundo factor debe escribir el código de 6 dígitos al iniciar
+  sesión. El alta se hace en **Mi cuenta** y entrega una sola vez los códigos
+  de recuperación. El secreto se guarda cifrado con Fernet y clave local
+  `0600`; un código no se puede reutilizar. Los administradores sin alta pueden
+  entrar con un aviso persistente (no se bloquea el único admin). Soporte de
+  emergencia: `flask --app app totp-disable USUARIO`.
 - **Login corporativo opcional por LDAPS**: la app busca el `uid` en el
   directorio (bind de solo lectura) y valida la contraseña con un bind
   simple al DN del usuario (modelo Nuxeo). La
@@ -550,6 +560,13 @@ una `ACC_SECRET_KEY` aleatoria.
 | `ACC_CSP_ENABLED` | `1` | Content-Security-Policy con nonce |
 | `ACC_CSRF_ENABLED` | `1` | Protección CSRF |
 | `ACC_CSRF_TIME_LIMIT` | `28800` | Caducidad del token CSRF (s) |
+| `ACC_TOTP_ENABLED` | `0` | Estado inicial del interruptor de verificación en dos pasos; después manda la BD |
+| `ACC_TOTP_ISSUER` | `Ansible Control Center` | Nombre de la cuenta en la app de autenticación |
+| `ACC_TOTP_WINDOW` | `1` | Pasos de 30 s aceptados a cada lado (0–5) |
+| `ACC_TOTP_PENDING_MINUTES` | `5` | Vigencia del primer paso del login (1–30 min) |
+| `ACC_TOTP_RECOVERY_CODES` | `8` | Códigos de recuperación generados al activar (4–16) |
+| `ACC_TOTP_REQUIRE_ADMIN` | `1` | Solo los administradores usan el segundo factor |
+| `ACC_TOTP_KEY_FILE` | `<DATA_DIR>/totp.key` | Clave Fernet del secreto TOTP, `0600` |
 | `ACC_RATE_LIMIT_ENABLED` | `1` | Rate limiting |
 | `ACC_LOGIN_RATE_LIMIT` | `10` | Intentos de login por ventana |
 | `ACC_LOGIN_RATE_WINDOW` | `300` | Ventana de login (s) |
@@ -725,6 +742,7 @@ administrador desactiva **Modo simulación** en **Sistema → Ajustes**
 | Método | Ruta | Auth | Descripción |
 |---|---|---:|---|
 | GET/POST | `/login` | No | Inicio de sesión |
+| GET/POST | `/login/totp` | No | Segundo paso: código TOTP o de recuperación |
 | GET | `/healthz` | No | Salud para Docker/balanceadores |
 | POST | `/logout` | Sí | Cierre de sesión |
 | GET/POST | `/` | Sí | Panel de control; POST de operaciones desde el catálogo |
@@ -745,7 +763,10 @@ administrador desactiva **Modo simulación** en **Sistema → Ajustes**
 | GET/POST | `/solicitudes/<id>/ejecutar` | Operador | Ejecuta una solicitud propia aprobada y vigente |
 | GET | `/credenciales` | Sí | Gestión del vault de credenciales |
 | GET | `/sistema` | Admin | Sistema: `tab=auditoria`, `rendimiento`, `ajustes`, `acerca-de` |
-| GET | `/cuenta` | Sí | Cuenta y preferencias del usuario |
+| GET | `/cuenta` | Sí | Cuenta, preferencias y alta del segundo factor (`?totp=alta`) |
+| POST | `/cuenta/totp/iniciar` | Sí | Empieza el alta del segundo factor |
+| POST | `/cuenta/totp/activar` | Sí | Confirma el alta y muestra los códigos de recuperación |
+| POST | `/cuenta/totp/desactivar` | Sí | Desactiva el segundo factor (exige un código vigente) |
 | GET | `/progress/<task_id>` | Sí | Página de progreso |
 | GET | `/progress/<task_id>/events` | Sí | Stream SSE de progreso |
 | GET | `/api/task-status/<task_id>` | Sí | Estado JSON de la tarea |
@@ -757,6 +778,7 @@ administrador desactiva **Modo simulación** en **Sistema → Ajustes**
 | POST | `/usuarios/crear` | Admin | Alta de cuenta local con contraseña |
 | POST | `/usuarios/password` | Admin | Cambio de contraseña local |
 | POST | `/usuarios/eliminar` | Admin | Baja de cuenta local con transferencia de datos |
+| POST | `/usuarios/totp` | Admin local | Enciende o apaga la verificación en dos pasos |
 
 Rutas antiguas conservadas como redirecciones de compatibilidad:
 
@@ -779,6 +801,8 @@ flask --app app init-db
 flask --app app init-admin [--username USUARIO] [--role viewer|operator|admin]
 flask --app app reconcile-batches
 flask --app app seed-demo --yes [--reset | --purge] [--no-running] [--force]
+flask --app app totp-status [--username USUARIO]
+flask --app app totp-disable USUARIO [--yes]
 ```
 
 ---
@@ -835,7 +859,10 @@ actualización por política (migración o espacio) y guarda en `after_state`
 `users`, `passwords`, `executions`, `execution_summaries`. El historial
 principal es el lote; `executions` se conserva por compatibilidad.
 
-Esquema actual: `PRAGMA user_version = 22`.
+Esquema actual: `PRAGMA user_version = 23`. La tabla `users` guarda además el
+segundo factor: `totp_secret` (cifrado con Fernet), `totp_enabled`,
+`totp_confirmed_at`, `totp_last_step` (evita reutilizar un código) y
+`totp_recovery_hashes` (JSON con hashes de códigos de un solo uso).
 
 ---
 
@@ -1096,6 +1123,9 @@ Módulos:
   usuario y de la repetición, playbooks `chpasswd`/inspección, exclusión del
   secreto en aprobaciones y formulario.
 - `test_safety_2026_11_07.py`: criticidad, ventanas y migraciones de esquema.
+- `test_totp_2026_12_22.py`: vector RFC 6238, cifrado del secreto, interruptor
+  global, alta y baja, segundo paso del login, replay, códigos de recuperación
+  y comando `totp-disable`.
 - `test_ssh_container.py`: integración opcional con un contenedor SSH; se
   omite salvo `ACC_RUN_SSH_TESTS=1` y Docker disponible.
 

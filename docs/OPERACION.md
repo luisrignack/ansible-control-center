@@ -379,6 +379,58 @@ nunca la contraseña nueva ni la maestra.
 
 ---
 
+### 2.10. Verificación en dos pasos (TOTP)
+
+**Qué hace.** Añade un segundo factor al inicio de sesión de los
+administradores: además de la contraseña, se pide un código de 6 dígitos de una
+app de autenticación. Es una **opción configurable**: el administrador local la
+enciende o apaga en **Usuarios → Activar/Desactivar verificación en dos pasos**.
+La decisión se guarda en SQLite y no requiere reiniciar el servicio.
+
+**Alta de una cuenta.**
+
+1. Entra en **Mi cuenta → Verificación en dos pasos → Activar**.
+2. Aparecen la **clave** y el **enlace `otpauth://`**. Añade la cuenta a la app
+   (escanea el enlace o escribe la clave a mano).
+3. Escribe el código de 6 dígitos para confirmar.
+4. Guarda los **códigos de recuperación**: se muestran una sola vez y cada uno
+   sirve para un único inicio de sesión.
+
+La baja exige un código vigente o un código de recuperación. Al desactivarla se
+cierran todas las sesiones de la cuenta.
+
+**Qué pasa con la política encendida.**
+
+- Un administrador **con alta** debe escribir el código al iniciar sesión.
+- Un administrador **sin alta** entra con un aviso persistente. No se bloquea
+  el acceso del único administrador; el aviso pide activarla.
+- Los roles `operator` y `viewer` no cambian (salvo
+  `ACC_TOTP_REQUIRE_ADMIN=0`, que aplica la política a todas las cuentas).
+
+**Buenas prácticas.**
+
+- Sincroniza la hora de los equipos y de los teléfonos: el código depende de
+  ella. `ACC_TOTP_WINDOW` (1 por defecto) tolera un paso de 30 s.
+- Un código ya usado se rechaza: no se puede reutilizar uno observado.
+- El secreto se guarda cifrado con Fernet y una clave local `0600`
+  (`ACC_TOTP_KEY_FILE`, por defecto `ACC_DATA_DIR/totp.key`). Incluye esa clave
+  en las copias de seguridad; sin ella, los secretos no se pueden descifrar y
+  hay que dar de alta de nuevo cada cuenta.
+- La auditoría registra `totp_access_changed`, `totp_enabled`, `totp_disabled`,
+  `totp_success` y `totp_failure`.
+
+**Si el usuario pierde el dispositivo y los códigos.**
+
+```bash
+flask --app app totp-status --username USUARIO   # consulta sin mostrar secretos
+flask --app app totp-disable USUARIO --yes       # quita el segundo factor
+```
+
+El comando invalida las sesiones de la cuenta y deja el cambio en la auditoría.
+Después, el usuario puede volver a darse de alta en **Mi cuenta**.
+
+---
+
 ## 3. Interpretación de resultados
 
 ### 3.1. Resultado por host

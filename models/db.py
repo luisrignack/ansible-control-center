@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 # Versión de esquema actual. Se guarda en ``PRAGMA user_version``.
-SCHEMA_VERSION = 22
+SCHEMA_VERSION = 23
 
 
 def _secure_sqlite_files(path: str) -> None:
@@ -827,6 +827,35 @@ def _migrate_v22(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migrate_v23(conn: sqlite3.Connection) -> None:
+    """Añade el segundo factor TOTP por usuario.
+
+    ``totp_secret`` guarda el secreto cifrado con Fernet (clave local 0600),
+    ``totp_enabled`` indica que el usuario terminó el alta, ``totp_last_step``
+    impide reutilizar un código ya aceptado y ``totp_recovery_hashes`` es una
+    lista JSON de códigos de recuperación de un solo uso.
+    """
+    _ensure_column(conn, "users", "totp_secret", "totp_secret TEXT NOT NULL DEFAULT ''")
+    _ensure_column(
+        conn, "users", "totp_enabled", "totp_enabled INTEGER NOT NULL DEFAULT 0"
+    )
+    _ensure_column(
+        conn,
+        "users",
+        "totp_confirmed_at",
+        "totp_confirmed_at TEXT NOT NULL DEFAULT ''",
+    )
+    _ensure_column(
+        conn, "users", "totp_last_step", "totp_last_step INTEGER NOT NULL DEFAULT 0"
+    )
+    _ensure_column(
+        conn,
+        "users",
+        "totp_recovery_hashes",
+        "totp_recovery_hashes TEXT NOT NULL DEFAULT '[]'",
+    )
+
+
 def init_schema(db_path: str) -> None:
     """Crea o migra el esquema de forma idempotente y no destructiva.
 
@@ -870,6 +899,7 @@ def init_schema(db_path: str) -> None:
         _migrate_v20(conn, backfill=version < 20)
         _migrate_v21(conn, backfill=version < 21)
         _migrate_v22(conn)
+        _migrate_v23(conn)
         # No se rebaja la versión de una base creada por una versión más nueva.
         if version < SCHEMA_VERSION:
             conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")

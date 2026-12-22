@@ -57,6 +57,106 @@
     </dl>
 </section>
 
+<section class="card account-card fade-in mt-3" id="segundo-factor" aria-labelledby="account-totp">
+    <div class="card-head">
+        <h2 class="card-title" id="account-totp">
+            <i class="bi bi-shield-lock" aria-hidden="true"></i>
+            Verificación en dos pasos
+        </h2>
+    </div>
+
+    {% if totp_setup_secret %}
+    <div class="card-body">
+        <p class="text-secondary small">
+            Añade esta cuenta a tu app de autenticación. Puedes escanear el
+            enlace o escribir la clave a mano. Después escribe el código de 6
+            dígitos para confirmar.
+        </p>
+        <dl class="account-facts">
+            <div class="account-fact">
+                <dt>Clave</dt>
+                <dd><code id="totpSecret">{{ totp_setup_secret }}</code></dd>
+            </div>
+            <div class="account-fact">
+                <dt>Enlace para la app</dt>
+                <dd><code class="small" id="totpUri">{{ totp_setup_uri }}</code></dd>
+            </div>
+        </dl>
+        <form method="post" action="{{ url_for('cuenta_totp_activar') }}" class="mt-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="totp_code" class="form-label">Código de confirmación</label>
+            <div class="totp-form">
+                <input type="text" class="form-control" id="totp_code" name="code"
+                       inputmode="numeric" autocomplete="one-time-code"
+                       maxlength="32" required placeholder="123456">
+                <button type="submit" class="btn btn-acento">Confirmar</button>
+            </div>
+        </form>
+        <p class="small text-secondary mt-2 mb-0">
+            Si el código no es válido, revisa la hora del equipo y vuelve a
+            intentarlo. La clave de alta caduca al cerrar la sesión.
+        </p>
+    </div>
+    {% elif current_user.totp_configured %}
+    <div class="pref-row">
+        <div class="pref-copy">
+            <strong>Activa</strong>
+            <small>
+                Desde el {{ current_user.totp_confirmed_at[:10] or 'alta' }} se
+                pide un código al iniciar sesión{% if totp_policy_on %} y la
+                política de la instalación la exige a los administradores{% endif %}.
+            </small>
+        </div>
+        <div class="pref-control">
+            <span class="badge bg-success">Configurada</span>
+        </div>
+    </div>
+    <div class="card-body pt-0">
+        <form method="post" action="{{ url_for('cuenta_totp_desactivar') }}"
+              class="totp-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" class="form-control" name="code" required
+                   inputmode="numeric" autocomplete="one-time-code"
+                   maxlength="32" placeholder="Código actual o de recuperación"
+                   aria-label="Código para desactivar">
+            <button type="submit" class="btn btn-outline-danger">Desactivar</button>
+        </form>
+        <p class="small text-secondary mt-2 mb-0">
+            Al desactivarla se cierran todas tus sesiones. Si pierdes el
+            dispositivo, un administrador puede quitarla con
+            <code>flask --app app totp-disable</code>.
+        </p>
+    </div>
+    {% else %}
+    <div class="pref-row">
+        <div class="pref-copy">
+            <strong>Desactivada</strong>
+            <small>
+                {% if current_user.auth_source == 'ldaps' %}
+                Las cuentas LDAPS activan el segundo factor en una cuenta local.
+                {% elif totp_policy_on %}
+                La política de la instalación la exige a los administradores.
+                {% else %}
+                Opcional: añade un código de la app de autenticación al iniciar sesión.
+                {% endif %}
+            </small>
+        </div>
+        <div class="pref-control">
+            {% if current_user.auth_source == 'ldaps' %}
+            <span class="badge bg-secondary">No disponible</span>
+            {% else %}
+            <form method="post" action="{{ url_for('cuenta_totp_iniciar') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-acento">
+                    Activar
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+
 <section class="card account-card fade-in mt-3" id="preferencias" aria-labelledby="account-prefs">
     <div class="card-head">
         <h2 class="card-title" id="account-prefs">

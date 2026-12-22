@@ -100,6 +100,11 @@ class User(UserMixin):
         locked_until: str | None = None,
         auth_source: str = "local",
         session_version: int = 0,
+        totp_secret: str = "",
+        totp_enabled: int = 0,
+        totp_confirmed_at: str = "",
+        totp_last_step: int = 0,
+        totp_recovery_hashes: str = "[]",
     ):
         self.id = id
         self.username = username
@@ -116,6 +121,13 @@ class User(UserMixin):
         # Versión de la credencial. Se incluye en ``get_id`` para que un cambio
         # de contraseña invalide las sesiones y cookies «remember» anteriores.
         self.session_version = int(session_version or 0)
+        # Segundo factor TOTP: secreto cifrado (Fernet), alta confirmada,
+        # último paso aceptado y códigos de recuperación (hashes JSON).
+        self.totp_secret = totp_secret or ""
+        self.totp_enabled = bool(totp_enabled)
+        self.totp_confirmed_at = totp_confirmed_at or ""
+        self.totp_last_step = int(totp_last_step or 0)
+        self.totp_recovery_hashes = totp_recovery_hashes or "[]"
 
     def get_id(self) -> str:  # Flask-Login
         """Identificador de sesión ligado a la versión de la contraseña."""
@@ -130,6 +142,116 @@ class User(UserMixin):
         if not self.password_hash:
             return False
         return check_password_hash(self.password_hash, password)
+
+    # ------------------------------------------------------------------
+    # Segundo factor TOTP
+    # ------------------------------------------------------------------
+    @property
+    def totp_configured(self) -> bool:
+        """``True`` si el usuario terminó el alta del segundo factor."""
+        return bool(self.totp_enabled and self.totp_secret)
+
+    def totp_plain_secret(self) -> str:
+        """Devuelve el secreto descifrado, o cadena vacía si no se puede."""
+        from services import totp
+
+        return totp.decrypt_secret(self.totp_secret)
+
+    @classmethod
+    def set_totp_secret(
+        cls, username: str, secret: str, db_path: str | None = None
+    ) -> None:
+        """Guarda un secreto pendiente de confirmar (alta sin terminar).
+
+        El secreto se guarda cifrado. La cuenta queda con el segundo factor
+        desactivado hasta que el usuario confirme un código válido.
+        """
+        from services import totp
+
+        if db_path is None:
+            db_path = _default_db_path()
+        user = cls.get_by_username(username, db_path=db_path)
+        if user is None:
+            raise ValueError(f"El usuario '{username}' no existe.")
+        with get_connection(db_path) as conn:
+            conn.execute(
+                "UPDATE users SET totp_secret = ?, totp_enabled = 0, "
+                "totp_confirmed_at = '', totp_last_step = 0, "
+                "totp_recovery_hashes = '[]' WHERE id = ?",
+                (totp.encrypt_secret(secret), user.id),
+            )
+
+    @classmethod
+    def enable_totp(
+        cls, username: str, recovery_hashes: str, db_path: str | None = None
+    ) -> None:
+        """Confirma el alta: activa el segundo factor y guarda los códigos."""
+        if db_path is None:
+            db_path = _default_db_path()
+        user = cls.get_by_username(username, db_path=db_path)
+        if user is None:
+            raise ValueError(f"El usuario '{username}' no existe.")
+        with get_connection(db_path) as conn:
+            conn.execute(
+                "UPDATE users SET totp_enabled = 1, totp_confirmed_at = ?, "
+                "totp_last_step = 0, totp_recovery_hashes = ? WHERE id = ?",
+                (_now_iso(), recovery_hashes, user.id),
+            )
+
+    @classmethod
+    def disable_totp(
+        cls, username: str, bump_session: bool = True, db_path: str | None = None
+    ) -> bool:
+        """Borra el segundo factor. Opcionalmente invalida las sesiones."""
+        if db_path is None:
+            db_path = _default_db_path()
+        user = cls.get_by_username(username, db_path=db_path)
+        if user is None:
+            return False
+        with get_connection(db_path) as conn:
+            cursor = conn.execute(
+                "UPDATE users SET totp_secret = '', totp_enabled = 0, "
+                "totp_confirmed_at = '', totp_last_step = 0, "
+                "totp_recovery_hashes = '[]', "
+                "session_version = session_version + ? WHERE id = ?",
+                (1 if bump_session else 0, user.id),
+            )
+            return bool(cursor.rowcount)
+
+    @classmethod
+    def record_totp_step(
+        cls, username: str, step: int, db_path: str | None = None
+    ) -> None:
+        """Registra el último paso aceptado para impedir reutilizar un código."""
+        if db_path is None:
+            db_path = _default_db_path()
+        with get_connection(db_path) as conn:
+            conn.execute(
+                "UPDATE users SET totp_last_step = ? WHERE username = ?",
+                (int(step), username),
+            )
+
+    @classmethod
+    def use_recovery_code(
+        cls, username: str, code: str, db_path: str | None = None
+    ) -> bool:
+        """Consume un código de recuperación de un solo uso."""
+        from services import totp
+
+        if db_path is None:
+            db_path = _default_db_path()
+        user = cls.get_by_username(username, db_path=db_path)
+        if user is None or not user.totp_configured:
+            return False
+        remaining, used = totp.consume_recovery_code(user.totp_recovery_hashes, code)
+        if not used:
+            return False
+        with get_connection(db_path) as conn:
+            conn.execute(
+                "UPDATE users SET totp_recovery_hashes = ? WHERE id = ?",
+                (remaining, user.id),
+            )
+        return True
 
     # ------------------------------------------------------------------
     # Roles y bloqueo
@@ -361,7 +483,9 @@ class User(UserMixin):
 
     _SELECT = (
         "SELECT id, username, password_hash, is_active, created_at, role, "
-        "failed_attempts, locked_until, auth_source, session_version FROM users "
+        "failed_attempts, locked_until, auth_source, session_version, "
+        "totp_secret, totp_enabled, totp_confirmed_at, totp_last_step, "
+        "totp_recovery_hashes FROM users "
     )
 
     @classmethod

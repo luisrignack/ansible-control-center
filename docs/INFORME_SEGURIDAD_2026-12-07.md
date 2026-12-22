@@ -35,8 +35,9 @@ fichero en `/run/secrets` (M4); el mensaje de login es genérico (L1); las
 imágenes están fijadas por digest y el lock instala con hashes (L2); los
 contenedores se ejecutan sin privilegios y con raíz de solo lectura (L3); y
 los checkpoints de auditoría usan una clave derivada con dominio propio y
-`ACC_AUDIT_KEY` opcional (L4). El escaneo continuo de vulnerabilidades de
-imagen/SO sigue pendiente de un entorno con acceso a la base de datos.
+`ACC_AUDIT_KEY` opcional (L4). El escaneo de vulnerabilidades de imagen se
+añadió en la v0.9.25: el CI construye las dos imágenes y las analiza con
+Trivy (falla con `CRITICAL`/`HIGH` que tengan corrección disponible).
 
 ---
 
@@ -192,8 +193,8 @@ queda solo en los logs y la auditoría.
 **Estado: Corregido en v0.9.24.** Los Dockerfile y `docker-compose.yml`
 fijan `python:3.12-slim` y `nginx:1.27-alpine` por digest; `requirements.lock`
 incluye las dependencias transitivas con hashes y las imágenes instalan con
-`pip install --require-hashes`. Queda pendiente añadir SBOM y escaneo de
-imagen/SO en CI cuando el mirror de vulnerabilidades esté disponible.
+`pip install --require-hashes`. El escaneo de imagen se añadió en la v0.9.25
+con Trivy en el CI. La generación de SBOM sigue pendiente.
 
 
 ---
@@ -295,11 +296,11 @@ inmutable frente a quien controle la clave y el propio SQLite.
 | 2 | Invalidar sesiones y cookies `remember` al cambiar contraseña | M2 ✅ v0.9.19 |
 | 3 | Sacar la clave Fernet del volumen de secretos y rotarla | M3 ✅ v0.9.24 |
 | 4 | Migrar secretos a `_FILE`/Docker secrets por defecto | M4 ✅ v0.9.24 |
-| 5 | Fijar imágenes por digest y lock con hashes; SBOM en CI | L2 ✅ v0.9.24 (SBOM/escaneo pendiente) |
+| 5 | Fijar imágenes por digest y lock con hashes; SBOM en CI | L2 ✅ v0.9.24 (escaneo ✅ v0.9.25; SBOM pendiente) |
 | 6 | Unificar mensajes de login para evitar enumeración | L1 ✅ v0.9.24 |
 | 7 | Endurecer contenedores (Nginx no-root, `read_only`) | L3 ✅ v0.9.24 |
 | 8 | Clave dedicada para HMAC de auditoría | L4 ✅ v0.9.24 |
-| 9 | Ejecutar Trivy/OSV en un entorno con acceso a la base de vulnerabilidades | Limitación |
+| 9 | Ejecutar Trivy/OSV en un entorno con acceso a la base de vulnerabilidades | ✅ v0.9.25 (Trivy en GitHub Actions) |
 
 ---
 
@@ -308,6 +309,7 @@ inmutable frente a quien controle la clave y el propio SQLite.
 El proyecto está en un estado de seguridad **razonablemente maduro** para una herramienta de administración interna. Los controles fundamentales (autenticación, autorización, CSRF, aislamiento de secretos, validación de configuración y ejecución sin shell) están bien implementados y documentados. Los hallazgos encontrados no permiten una explotación remota no autenticada ni una escalada directa; se concentran en el gobierno de tareas destructivas programadas, la respuesta a incidentes y rotación de credenciales, la gestión y separación de secretos y la cadena de suministro.
 
 M3, M4 y L1–L4 se corrigieron en la v0.9.24 sin cambios arquitectónicos
-profundos. Las comprobaciones de vulnerabilidades de imagen/SO y la generación
-de SBOM/escaneo continuo quedan pendientes de un entorno con acceso a la base
-de datos de Trivy/OSV, por lo que **no deben considerarse cubiertas**.
+profundos. La v0.9.25 añade verificación en dos pasos (TOTP) configurable para
+administradores y el escaneo de imágenes con Trivy en el CI. La generación de
+SBOM sigue pendiente y la ausencia de MFA deja de ser una brecha cuando el
+interruptor de TOTP está activo y los administradores se dan de alta.
