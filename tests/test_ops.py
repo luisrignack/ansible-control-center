@@ -752,58 +752,6 @@ def test_playbook_command_includes_private_key(tmp_path, monkeypatch):
     assert str(key) in captured["payload"]
 
 
-def test_group_ssh_key_used_in_execution(operator_client, monkeypatch, tmp_path):
-    """La clave del inventario se transmite hasta inspect/apply.
-
-    En un lote por grupo con clave configurada, el flujo pasa
-    ``private_key=patch`` al runner (aquí interceptado).
-    """
-    client = operator_client
-    _login(client)
-    db_path = runtime.get_db_path()
-    group = HostGroup.create("Con clave", db_path=db_path)
-    InventoryHost.add(group.id, "10.42.0.77", db_path=db_path)
-    key_path = tmp_path / "inventory.pem"
-    key_path.write_text("PRIVATEKEY")
-    HostGroup.set_ssh_key(group.id, str(key_path), db_path=db_path)
-
-    seen = {}
-    monkeypatch.setattr(
-        acc_execution,
-        "test_ansible_ping",
-        lambda **kw: (
-            seen.setdefault("ping_private_key", kw.get("private_key")),
-            {"success": True, "error": ""},
-        )[1],
-    )
-
-    def fake_apply(host, password=None, private_key=None, **kw):
-        seen.setdefault("apply_private_key", private_key)
-        return _ok(host, password)
-
-    monkeypatch.setattr(acc_execution, "apply_host", fake_apply)
-    monkeypatch.setattr(acc_execution, "inspect_host", fake_apply)
-
-    response = _post(
-        client,
-        "/tareas",
-        data={
-            "target_mode": "group",
-            "target_group": group.id,
-            "admin_user": "root",
-            "password_origin": "temporal",
-            "action": "TZ",
-            "value": "UTC",
-            "mode": "execute",
-            "password_file": (__import__("io").BytesIO(b"clave\n"), "p.txt"),
-        },
-        content_type="multipart/form-data",
-    )
-    assert response.status_code == 302
-    _wait_for_task(client, response.headers["Location"].rstrip("/").split("/")[-1])
-    assert seen.get("apply_private_key") == str(key_path)
-
-
 # ---------------------------------------------------------------------------
 # Endurecimiento de programaciones y credenciales cifradas
 # ---------------------------------------------------------------------------

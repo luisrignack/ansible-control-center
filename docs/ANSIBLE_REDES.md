@@ -1090,7 +1090,7 @@ plan de rollback.
 |---|---|
 | Plataformas | `models/ops.py`: `OS_FLAVORS = ("linux", "windows")` |
 | Conexiones | `OS_CONNECTIONS = ("ssh", "winrm")` |
-| Inventario | Grupos con `os_flavor`, `connection`, `ssh_key_path`; hosts con dirección y etiqueta |
+| Inventario | Grupos con `os_flavor`, `connection`; hosts con dirección y etiqueta |
 | Runner | `_invoke_playbook` construye un inventario inline (`-i host,`) y pasa credenciales por fichero temporal 0600 |
 | `ansible.cfg` | `become = True`, `become_method = sudo`, `host_key_checking = True` |
 | Catálogo | Tarjetas con `platforms: ["linux"]` o `["linux", "windows"]` |

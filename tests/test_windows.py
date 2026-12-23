@@ -108,20 +108,6 @@ def test_windows_group_creation():
     assert sorted(OS_CONNECTIONS) == ["ssh", "winrm"]
 
 
-def test_windows_group_rejects_ssh_key(client):
-    """Los grupos Windows no admiten la subida de clave SSH."""
-    _login(client)
-    db_path = runtime.get_db_path()
-    group = HostGroup.create("Win", os_flavor="windows", db_path=db_path)
-    response = _post(
-        client,
-        "/inventario",
-        data={"action": "upload_key", "group_id": group.id},
-        follow_redirects=True,
-    )
-    assert "no admiten clave SSH" in _body_text(response)
-
-
 # ---------------------------------------------------------------------------
 # Tareas retiradas y valor fijo
 # ---------------------------------------------------------------------------

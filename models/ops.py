@@ -120,7 +120,6 @@ class HostGroup:
         description: str = "",
         os_flavor: str = "linux",
         connection: str = "ssh",
-        ssh_key_path: str = "",
         created_at: str = "",
         host_count: int = 0,
         criticality: str = DEFAULT_CRITICALITY,
@@ -136,7 +135,6 @@ class HostGroup:
         self.description = description
         self.os_flavor = os_flavor
         self.connection = connection
-        self.ssh_key_path = ssh_key_path
         self.created_at = created_at
         self.host_count = host_count
         self.criticality = criticality or DEFAULT_CRITICALITY
@@ -154,7 +152,6 @@ class HostGroup:
             "description": self.description,
             "os_flavor": self.os_flavor,
             "connection": self.connection,
-            "ssh_key_path": self.ssh_key_path,
             "created_at": self.created_at,
             "host_count": self.host_count,
             "criticality": self.criticality,
@@ -192,7 +189,6 @@ class HostGroup:
             description=row["description"],
             os_flavor=row["os_flavor"],
             connection=row["connection"],
-            ssh_key_path=row["ssh_key_path"],
             created_at=row["created_at"],
             host_count=row["host_count"] if "host_count" in keys else 0,
             criticality=(
@@ -359,18 +355,6 @@ class HostGroup:
                     (window_note or "").strip()[:200],
                     int(group_id),
                 ),
-            )
-
-    @classmethod
-    def set_ssh_key(
-        cls, group_id: int, ssh_key_path: str, db_path: str | None = None
-    ) -> None:
-        if db_path is None:
-            db_path = _default_db_path()
-        with get_connection(db_path) as conn:
-            conn.execute(
-                "UPDATE inventory_groups SET ssh_key_path = ? WHERE id = ?",
-                (ssh_key_path or "", int(group_id)),
             )
 
     @classmethod

@@ -213,7 +213,6 @@ from acc.web.hooks import (
     _security_headers,
 )
 from acc.web.inventory import (
-    INVENTORY_KEYS_DIR,
     _inventario_group_and_hosts,
     inventario,
 )
@@ -282,7 +281,6 @@ __all__ = [
     "APT_MIN_FREE_GB",
     "DEBUG",
     "DRY_RUN_SETTING_KEY",
-    "INVENTORY_KEYS_DIR",
     "LDAP_ACCESS_SETTING_KEY",
     "OS_PASSWORD_DEFAULT_USER",
     "TASK_CATALOG",

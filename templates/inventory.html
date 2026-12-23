@@ -135,21 +135,12 @@
                    title="Ver las programaciones de este grupo">
                     {{ schedule_count }} programación(es)
                 </a>
-                <span class="badge {% if group.ssh_key_path %}badge-accent{% else %}bg-secondary{% endif %}">
+                <span class="badge bg-secondary">
                     {{ group.expanded_host_count }} host(s) · {{ group.hosts | length }} entrada(s)
                 </span>
             </div>
         </div>
         <div class="card-body p-4">
-            {% if group.ssh_key_path %}
-            <div class="banner banner-info mb-3" role="status">
-                <div class="banner-icon" aria-hidden="true"><i class="bi bi-key"></i></div>
-                <div>
-                    <div class="banner-title">Autenticación SSH por clave activa</div>
-                    <div class="banner-text"><code>{{ group.ssh_key_path }}</code>. Con la clave, la contraseña se usa solo para sudo (become).</div>
-                </div>
-            </div>
-            {% endif %}
             <div class="table-responsive">
                 <table class="table table-borderless table-sm align-middle mb-3">
                     <thead>
@@ -229,26 +220,11 @@
                     </form>
                 </div>
                 <div class="col-12 col-md-7">
-                    {% if group.os_flavor != 'windows' %}
-                    <form method="post" action="{{ url_for('inventario') }}" class="row g-2 align-items-end">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            {% if show_all %}<input type="hidden" name="view_all" value="1">{% endif %}
-                        <input type="hidden" name="action" value="upload_key">
-                        <input type="hidden" name="group_id" value="{{ group.id }}">
-                        <div class="col-8">
-                            <label class="form-label small mb-1" for="sshKey{{ group.id }}">Clave privada SSH (.pem)</label>
-                            <input type="file" class="form-control form-control-sm" id="sshKey{{ group.id }}"
-                                name="ssh_key" accept=".pem,.key,text/plain">
-                        </div>
-                        <div class="col-4 d-grid">
-                            <button type="submit" class="btn btn-secondary">Subir clave SSH</button>
-                        </div>
-                    </form>
-                    {% else %}
+                    {% if group.os_flavor == 'windows' %}
                     <p class="small text-secondary mb-0">
                         <i class="bi bi-microsoft" aria-hidden="true"></i> Windows:
-                        autenticación WinRM por usuario/contraseña del grupo
-                        (sin clave SSH). Configura el transporte en
+                        autenticación WinRM por usuario/contraseña del grupo.
+                        Configura el transporte en
                         <code>ACC_WINRM_PORT</code>/<code>ACC_WINRM_TRANSPORT</code>.
                     </p>
                     {% endif %}

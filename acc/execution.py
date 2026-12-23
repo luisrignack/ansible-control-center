@@ -1212,15 +1212,6 @@ def _resolve_batch_targets(
         for final_address in expanded:
             if final_address not in hosts:
                 hosts.append(final_address)
-    if group.ssh_key_path:
-        if os.path.exists(group.ssh_key_path):
-            private_key = group.ssh_key_path
-            notes.append(f"Autenticación SSH por clave: {group.ssh_key_path}")
-        else:
-            notes.append(
-                "Aviso: la clave SSH del grupo no existe en el "
-                "servidor; se usará solo contraseña."
-            )
     return _ResolvedTargets(
         hosts=hosts,
         display=display,

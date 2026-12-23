@@ -753,7 +753,7 @@ administrador desactiva **Modo simulación** en **Sistema → Ajustes**
 | GET | `/tarea/<task_id>/migracion.pdf` | Sí | Informe PDF de migración de la última corrida |
 | POST | `/preview` | Sí | Alias explícito de vista previa |
 | POST | `/execute` | Sí | Alias explícito de ejecución |
-| GET/POST | `/inventario` | Sí | Grupos, hosts y clave SSH (admin para cambios) |
+| GET/POST | `/inventario` | Sí | Grupos y hosts (admin para cambios) |
 | GET/POST | `/programaciones` | Sí | Programaciones (admin para cambios) |
 | GET | `/programaciones/nueva` | Admin | Selector de tarea para crear una programación |
 | GET | `/ejecuciones` | Sí | Ejecuciones: `tab=curso` (por defecto) e historial propio (`?all=1` solo admin: vista global) |
@@ -835,9 +835,9 @@ actualización por política (migración o espacio) y guarda en `after_state`
 
 ### Inventario y operación
 
-- `host_groups`: grupos del inventario, con nombre, descripción y ruta de
-  clave SSH opcional. Conserva columnas heredadas de criticidad y ventana de
-  mantenimiento para no romper instalaciones existentes; la interfaz actual no
+- `host_groups`: grupos del inventario, con nombre, descripción y plataforma.
+  Conserva columnas heredadas de criticidad, ventana de mantenimiento y
+  `ssh_key_path` para no romper instalaciones existentes; la interfaz actual no
   las configura.
 - `inventory_hosts`: entradas de cada grupo: una IP, un rango inclusivo
   `inicio-fin` o un CIDR. La expansión a hosts individuales se hace al
@@ -1100,8 +1100,8 @@ Módulos:
   cola acotada, roles/bloqueo/auditoría, CSP y assets locales, lock del vault,
   entorno mínimo de Ansible, estados de lote y guardia de esquema futuro.
 - `test_ops.py`: inventario, ejecución por grupo, programaciones, valor fijo
-  del catálogo, notificaciones, doble aprobación, re-ejecución, clave SSH y
-  cifrado Fernet de credenciales.
+  del catálogo, notificaciones, doble aprobación, re-ejecución y cifrado
+  Fernet de credenciales.
 - `test_ldap.py`: cliente LDAPS con conexión falsa, primer login, colisión con
   cuentas locales, permisos de `/usuarios` y cambios de rol.
 - `test_usuarios_locales_2026_11_12.py`: alta, cambio de contraseña y baja de

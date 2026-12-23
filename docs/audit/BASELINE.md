@@ -142,8 +142,8 @@ formulario no amplíe el alcance.
 ### 3.6 Inventario
 
 `HostGroup`/`InventoryHost` con propietario (`owner_user_id=0` = compartido),
-criticidad, ventana de mantenimiento y clave SSH opcional. Los hosts se
-validan como IPv4 literal y se pinean a IP en el momento de ejecutar.
+criticidad y ventana de mantenimiento. Los hosts se validan como IPv4 literal
+y se pinean a IP en el momento de ejecutar.
 
 ## 4. Esquema SQLite (v20 inicial)
 

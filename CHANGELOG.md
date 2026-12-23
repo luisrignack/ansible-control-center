@@ -6,6 +6,16 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.26] — 2026-12-22
+
+### Eliminado
+
+- **Clave privada SSH (.pem) por grupo.** Se retira el formulario de subida
+  en `/inventario`, el aviso de «clave activa», la acción `upload_key` y el uso
+  de `ssh_key_path` al ejecutar. La columna `ssh_key_path` se conserva en
+  SQLite para no romper bases existentes. Las tareas usan usuario y
+  contraseña.
+
 ## [0.9.25] — 2026-12-22
 
 ### Añadido
