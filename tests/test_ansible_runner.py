@@ -375,6 +375,23 @@ def test_streaming_output_buffer_is_bounded(monkeypatch):
     assert kept[-1] == f"line-{total - 1}"
 
 
+def test_ansible_environment_uses_writable_ssh_control_path(monkeypatch):
+    """En raíz de solo lectura, ControlPath debe quedar en /tmp."""
+    monkeypatch.delenv("ANSIBLE_SSH_CONTROL_PATH_DIR", raising=False)
+
+    env = ansible_runner.ansible_environment()
+
+    assert env["ANSIBLE_SSH_CONTROL_PATH_DIR"] == "/tmp/ansible-ssh-cp"
+
+
+def test_ansible_environment_respects_explicit_ssh_control_path(monkeypatch):
+    monkeypatch.setenv("ANSIBLE_SSH_CONTROL_PATH_DIR", "/tmp/custom-cp")
+
+    env = ansible_runner.ansible_environment()
+
+    assert env["ANSIBLE_SSH_CONTROL_PATH_DIR"] == "/tmp/custom-cp"
+
+
 def test_ansible_environment_accept_new_registers_first_contact(monkeypatch):
     """accept-new evita el prompt sin desactivar la detección de cambios."""
     monkeypatch.setattr(ansible_runner, "SSH_HOST_KEY_POLICY", "accept-new")

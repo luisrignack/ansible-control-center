@@ -91,6 +91,9 @@ RUN pip_args=""; \
     python -m pip install --upgrade pip $pip_args \
     && python -m pip install -r requirements.lock --require-hashes --find-links /wheels $pip_args
 
+# ControlPath SSH en /tmp: la raíz del contenedor se monta en solo lectura.
+ENV ANSIBLE_SSH_CONTROL_PATH_DIR=/tmp/ansible-ssh-cp
+
 COPY --chown=acc:acc . .
 
 RUN install -d -m 0750 /data /logs \

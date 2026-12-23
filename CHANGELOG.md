@@ -6,6 +6,15 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.29] — 2026-12-23
+
+### Corregido
+
+- **Directorio de control SSH de Ansible en contenedor de solo lectura.**
+  Ansible intentaba crear `~/.ansible/cp` y fallaba con `Read-only file
+  system`. Se fija `ANSIBLE_SSH_CONTROL_PATH_DIR` en `/tmp/ansible-ssh-cp`
+  en la imagen, el compose y el entorno de ejecución.
+
 ## [0.9.28] — 2026-12-22
 
 ### Cambiado

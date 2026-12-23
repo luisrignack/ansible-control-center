@@ -129,6 +129,10 @@ def ansible_environment() -> dict[str, str]:
     }
     env["ANSIBLE_CONFIG"] = str(ANSIBLE_CFG)
     env["ANSIBLE_NOCOLOR"] = "1"
+    # En contenedores con raíz de solo lectura Ansible intenta crear
+    # ``~/.ansible/cp`` para el ControlPath de SSH y falla con Errno 30.
+    # Un directorio en /tmp es escribible y conserva el valor explícito si existe.
+    env.setdefault("ANSIBLE_SSH_CONTROL_PATH_DIR", "/tmp/ansible-ssh-cp")
     # Evita que Ansible intente pedir contraseñas interactivamente.
     env["ANSIBLE_HOST_KEY_CHECKING"] = "True" if HOST_KEY_CHECKING else "False"
     # Política de host keys. ``accept-new`` se traduce a la opción de OpenSSH
