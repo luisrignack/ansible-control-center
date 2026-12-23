@@ -9,7 +9,7 @@
     <div>
         <div class="eyebrow">Operación</div>
         <h1>Inventario de hosts</h1>
-        <p class="sub">Grupos persistentes de IPs y rangos con clave SSH opcional. Cada usuario ve los suyos y los compartidos; los administradores pueden abrir la vista global.</p>
+        <p class="sub">Grupos persistentes de IPs y rangos. Cada usuario ve los suyos y los compartidos; los administradores pueden abrir la vista global.</p>
     </div>
     <div class="head-actions">
         <a class="btn btn-sm btn-secondary"
@@ -94,14 +94,16 @@
                 <label for="importCsv" class="form-label fw-medium">Fichero CSV</label>
                 <input type="file" class="form-control" id="importCsv" name="csv_file"
                        accept=".csv,text/csv" required>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-acento">Importar CSV</button>
+            </div>
+            <div class="col-12">
                 <div class="form-text">
                     Columnas: <code>address</code> (obligatoria) y <code>label</code>.
                     Solo añade IPs, rangos o CIDR; nunca borra ni modifica los
                     existentes.
                 </div>
-            </div>
-            <div class="col-md-3">
-                <button type="submit" class="btn btn-acento">Importar CSV</button>
             </div>
         </form>
     </div>
@@ -207,7 +209,6 @@
                                 placeholder="10.0.0.5, 10.0.0.1-10.0.0.20 o 10.0.0.0/24"
                                 inputmode="decimal" autocomplete="off" spellcheck="false"
                                 maxlength="40" data-ip-target required>
-                            <div class="form-text">IP suelta, rango inicio-fin o CIDR.</div>
                         </div>
                         <div class="col-8 col-md-4">
                             <label class="form-label small mb-1" for="hostLabel{{ group.id }}">Etiqueta</label>
@@ -216,6 +217,9 @@
                         </div>
                         <div class="col-4 col-md-3 d-grid">
                             <button type="submit" class="btn btn-secondary">Añadir</button>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-text">IP suelta, rango inicio-fin o CIDR.</div>
                         </div>
                     </form>
                 </div>

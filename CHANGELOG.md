@@ -6,6 +6,15 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.27] — 2026-12-22
+
+### Corregido
+
+- **Campos desalineados en `/inventario`.** En el alta de host, «IP o rango»
+  y «Etiqueta» ya comparten línea de etiqueta e input; el texto de ayuda pasa
+  a una línea propia. En la importación CSV ocurre lo mismo con «Grupo de
+  destino» y «Fichero CSV».
+
 ## [0.9.26] — 2026-12-22
 
 ### Eliminado
