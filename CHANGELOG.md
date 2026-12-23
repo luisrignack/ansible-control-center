@@ -6,6 +6,14 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.28] — 2026-12-22
+
+### Cambiado
+
+- **Botón «Eliminar grupo» en `/inventario`.** Ahora es un botón pequeño,
+  con icono, alineado a la derecha. Antes ocupaba media fila vacía. En los
+  grupos Windows comparte fila con el aviso de WinRM.
+
 ## [0.9.27] — 2026-12-22
 
 ### Corregido

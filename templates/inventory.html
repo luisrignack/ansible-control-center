@@ -223,7 +223,7 @@
                         </div>
                     </form>
                 </div>
-                <div class="col-12 col-md-7">
+                <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
                     {% if group.os_flavor == 'windows' %}
                     <p class="small text-secondary mb-0">
                         <i class="bi bi-microsoft" aria-hidden="true"></i> Windows:
@@ -232,18 +232,16 @@
                         <code>ACC_WINRM_PORT</code>/<code>ACC_WINRM_TRANSPORT</code>.
                     </p>
                     {% endif %}
-                </div>
-                <div class="col-12 col-md-5">
                     <form method="post" action="{{ url_for('inventario') }}"
-                        class="row g-2 align-items-end"
+                        class="ms-auto"
                         data-confirm="¿Eliminar este grupo y todos sus hosts?">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             {% if show_all %}<input type="hidden" name="view_all" value="1">{% endif %}
                         <input type="hidden" name="action" value="delete_group">
                         <input type="hidden" name="group_id" value="{{ group.id }}">
-                        <div class="col-12 d-grid">
-                            <button type="submit" class="btn btn-outline-danger">Eliminar grupo</button>
-                        </div>
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-trash" aria-hidden="true"></i> Eliminar grupo
+                        </button>
                     </form>
                 </div>
             </div>
