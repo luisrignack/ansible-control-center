@@ -6,6 +6,16 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.30] — 2026-12-24
+
+### Corregido
+
+- **Referencias de versión en la documentación.** `README.md` y
+  `docs/DOCKER.md` citaban `0.9.25` como versión vigente y tag exacto de las
+  imágenes; ahora se alinean con `VERSION`.
+- Se añade una prueba de regresión que comprueba que las tablas de tags de
+  `README.md` y `docs/DOCKER.md` coinciden con `VERSION` y la minor actual.
+
 ## [0.9.29] — 2026-12-23
 
 ### Corregido

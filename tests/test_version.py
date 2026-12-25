@@ -24,6 +24,22 @@ def test_version_es_semver_y_coincide_con_el_archivo():
     assert version.__version__ == raw
 
 
+def test_documentacion_refleja_la_version_y_tags_vigentes():
+    """README y DOCKER no deben quedarse con una versión antigua de ejemplo."""
+    version_text = Path(app_module.config.BASE_DIR / "VERSION").read_text(
+        encoding="utf-8"
+    )
+    current = version_text.strip()
+    minor = ".".join(current.split(".")[:2])
+    root = Path(app_module.config.BASE_DIR)
+    for relative in ("README.md", "docs/DOCKER.md"):
+        content = (root / relative).read_text(encoding="utf-8")
+        assert f"ansible-control-center:{current}" in content, relative
+        assert f"ansible-control-center:{minor}" in content, relative
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    assert f"v{current}" in readme
+
+
 def test_create_app_publica_version_y_commit():
     assert app_module.app.config["APP_VERSION"] == version.__version__
     assert app_module.app.config["APP_BUILD_COMMIT"] == version.BUILD_COMMIT

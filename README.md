@@ -57,11 +57,11 @@ escaneo de vulnerabilidades de las imágenes con Trivy en el CI.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.25`) y los tags de Docker:
+de Git (`v0.9.30`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.25` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.30` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
