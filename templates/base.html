@@ -327,10 +327,8 @@
                     <li>Al menos un host en el <strong>Inventario</strong> (IP o grupo).</li>
                     <li>Al menos una <strong>Credencial</strong> guardada (usuario/contraseña o clave SSH).</li>
                     <li>Rol de <strong>operador</strong> o <strong>administrador</strong>.</li>
-                    <li>La red de los hosts permitida en <code>ACC_ALLOWED_NETWORKS</code>.</li>
                     <li>Conectividad SSH (Linux) o WinRM HTTPS (Windows) desde el servidor a los hosts.</li>
                     <li>Para tareas destructivas: aprobación de un administrador distinto.</li>
-                    <li>Para modo real: desactivar el modo simulación en <strong>Sistema → Ajustes</strong>.</li>
                 </ul>
                 <div class="form-check form-switch">
                     <input class="form-check-input" type="checkbox"
@@ -347,30 +345,8 @@
         </div>
     </div>
 </div>
-<script nonce="{{ csp_nonce }}">
-(function () {
-    var KEY = "acc_hide_requirements";
-    var toggle = document.getElementById("hideRequirementsToggle");
-    if (localStorage.getItem(KEY) === "1") {
-        if (toggle) toggle.checked = true;
-        return;
-    }
-    var modalEl = document.getElementById("requirementsModal");
-    if (modalEl && window.bootstrap) {
-        var modal = new bootstrap.Modal(modalEl);
-        modal.show();
-    }
-    if (toggle) {
-        toggle.addEventListener("change", function () {
-            if (toggle.checked) {
-                localStorage.setItem(KEY, "1");
-            } else {
-                localStorage.removeItem(KEY);
-            }
-        });
-    }
-})();
-</script>
+<script src="{{ url_for('static', filename='js/requirements-modal.js') }}"
+        nonce="{{ csp_nonce }}"></script>
 {% endif %}
 {% block extra_scripts %}{% endblock %}
 </body>

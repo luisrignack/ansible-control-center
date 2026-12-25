@@ -120,7 +120,7 @@ def test_menu_lateral_sin_rotulos_de_seccion(tmp_path, monkeypatch):
     for item in (
         "Panel",
         "Tareas",
-        "Ejecuciones",
+        "Estadísticas",
         "Inventario",
         "Programaciones",
         "Solicitudes",
