@@ -1,4 +1,4 @@
-{% set environment_label = ('Producción' if is_production else 'Desarrollo') ~ (' · DRY RUN activo' if dry_run else '') %}
+{% set environment_label = 'Producción' if is_production else 'Desarrollo' %}
 
 <section class="card fade-in" aria-labelledby="settings-run">
     <div class="card-head">
@@ -6,41 +6,15 @@
             <i class="bi bi-play-circle" aria-hidden="true"></i> Ejecución
         </h2>
     </div>
-    <form method="post" action="{{ url_for('update_dry_run') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="next" value="{{ request.full_path }}">
-        <input type="hidden" name="dry_run_form" value="1">
-        <div class="pref-row">
-            <div class="pref-copy">
-                <strong>Modo simulación</strong>
-                <small>
-                    Cuando está activo, Ansible no aplica cambios en los hosts.
-                    Solo un administrador puede cambiarlo.
-                </small>
-            </div>
-            <div class="pref-control">
-                <div class="form-check form-switch m-0">
-                    <input class="form-check-input" type="checkbox" role="switch"
-                           id="settingsDryRun" name="enabled" value="1"
-                           {% if dry_run %}checked{% endif %}>
-                    <label class="form-check-label" for="settingsDryRun">
-                        {{ 'Activada' if dry_run else 'Desactivada' }}
-                    </label>
-                </div>
-            </div>
+    <div class="pref-row">
+        <div class="pref-copy">
+            <strong>Entorno actual</strong>
+            <small>{{ environment_label }}.</small>
         </div>
-        <div class="pref-row">
-            <div class="pref-copy">
-                <strong>Entorno actual</strong>
-                <small>{{ environment_label }}. El cambio se aplica a la próxima operación.</small>
-            </div>
-            <div class="pref-control">
-                <button type="submit" class="btn btn-sm btn-acento">
-                    <i class="bi bi-check2" aria-hidden="true"></i> Guardar
-                </button>
-            </div>
+        <div class="pref-control">
+            <span class="badge bg-secondary">{{ environment_label }}</span>
         </div>
-    </form>
+    </div>
 </section>
 
 <section class="card fade-in mt-3" aria-labelledby="settings-access">

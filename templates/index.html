@@ -40,16 +40,6 @@
 </div>
 {% endif %}
 
-{% if dry_run %}
-<div class="banner banner-warn" role="status">
-    <div class="banner-icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></div>
-    <div>
-        <div class="banner-title">Modo simulación activo</div>
-        <div class="banner-text">Los playbooks no se ejecutan en los hosts: solo se simula el resultado. La simulación no comprueba conectividad ni credenciales; usa <strong>Vista previa</strong> para inspeccionar los hosts de verdad antes de aplicar. Desactiva la simulación con el interruptor <strong>Simulación</strong> de la barra superior.</div>
-    </div>
-</div>
-{% endif %}
-
 {% if selected_task.status != 'active' %}
 <div class="task-planned card fade-in" id="config">
     <div class="card-header">
@@ -722,7 +712,6 @@
 {{ {
     'prefill': prefill,
     'default_ntp_servers': default_ntp_servers,
-    'dry_run': dry_run,
     'max_hosts': max_hosts,
     'max_upload_bytes': max_upload_bytes,
     'os_password_default_user': os_password_default_user,

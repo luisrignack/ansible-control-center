@@ -1,4 +1,4 @@
-{% set environment_label = ('Producción' if is_production else 'Desarrollo') ~ (' · DRY RUN activo' if dry_run else '') %}
+{% set environment_label = 'Producción' if is_production else 'Desarrollo' %}
 <section class="card about-hero fade-in" aria-labelledby="about-product">
     <div class="about-hero-body">
         {% include "_brand_logo.html" %}

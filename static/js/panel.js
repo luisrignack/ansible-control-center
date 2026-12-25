@@ -10,7 +10,7 @@
     const config = configNode ? JSON.parse(configNode.textContent) : {};
     const prefill = config.prefill || {};
     const defaultNtpServers = config.default_ntp_servers || '';
-    const dryRunEnabled = Boolean(config.dry_run);
+    const dryRunEnabled = false;
     const maxHosts = config.max_hosts || 1;
     const maxUploadBytes = config.max_upload_bytes || 0;
     const osPasswordMinLength = config.os_password_min_length || 8;

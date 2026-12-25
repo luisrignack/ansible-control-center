@@ -32,9 +32,8 @@
         </a>
 
         <div class="env-pill">
-            <span class="dot {% if dry_run %}warn{% endif %}" aria-hidden="true"></span>
+            <span class="dot" aria-hidden="true"></span>
             <span>Entorno <strong>{{ 'Producción' if is_production else 'Desarrollo' }}</strong></span>
-            <span class="env-tag">{{ 'DRY RUN' if dry_run else 'LIVE' }}</span>
         </div>
 
         <nav class="nav" aria-label="Secciones">
@@ -214,7 +213,7 @@
 {% if current_user.is_authenticated %}
             <footer class="app-footer">
                 <span><i class="bi bi-shield-shaded" aria-hidden="true"></i> Ansible Control Center · automatización con Ansible</span>
-                <span>{{ 'Modo simulación' if dry_run else 'Ejecución real' }} · acceso {{ current_user.role }}</span>
+                <span>Acceso {{ current_user.role }}</span>
             </footer>
         </main>
     </div>

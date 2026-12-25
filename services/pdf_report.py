@@ -557,8 +557,6 @@ def _migration_rows(host_results: Sequence[Any]) -> list[Any]:
 
 
 def _batch_mode_text(batch: Any) -> str:
-    if batch.dry_run:
-        return "Simulada (DRY RUN, sin cambios)"
     if batch.status == "preview":
         return "Vista previa (solo inspección)"
     return "Ejecución real"
@@ -713,9 +711,7 @@ def build_execution_report(
     else:
         for index, row in enumerate(ordered_rows, start=1):
             if row.result == "success":
-                if getattr(batch, "dry_run", False):
-                    reason = "Simulación: sin cambios aplicados"
-                elif getattr(batch, "action", "") == "WALLPAPER":
+                if getattr(batch, "action", "") == "WALLPAPER":
                     reason = "Tapiz aplicado y verificado"
                 else:
                     reason = "Ajuste aplicado y verificado"

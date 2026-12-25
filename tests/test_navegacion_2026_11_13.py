@@ -63,7 +63,7 @@ def _login(client, username="admin", password="admin-password-123"):
         ("/credenciales", "Contraseñas candidatas"),
         ("/sistema?tab=auditoria", "Registro de autenticación"),
         ("/sistema?tab=rendimiento", "Latencia por ruta"),
-        ("/sistema?tab=ajustes", "Modo simulación"),
+        ("/sistema?tab=ajustes", "Entorno actual"),
         ("/sistema?tab=acerca-de", "Identidad institucional"),
         ("/cuenta", "Mi cuenta"),
         ("/programaciones/nueva", "Nueva programación"),

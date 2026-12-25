@@ -9,7 +9,7 @@
         <h1>{% if batch.status == 'preview' %}Vista previa del lote{% else %}Lote de ejecución{% endif %}</h1>
         <p class="sub">
             <code>{{ batch.batch_id }}</code> · {{ batch.operator or 'desconocido' }}
-            {% if batch.dry_run %}<span class="badge bg-warning text-dark ms-1">DRY RUN</span>{% endif %}
+
         </p>
     </div>
     <div class="head-actions">
@@ -77,12 +77,7 @@
             <div>
                 <div class="detail-label">Modo</div>
                 <div class="detail-value">
-                    {% if batch.dry_run %}
-                        <span class="badge bg-warning text-dark">DRY RUN</span>
-                        <span class="text-secondary">sin cambios reales</span>
-                    {% else %}
-                        <span class="badge bg-success">Ejecución real</span>
-                    {% endif %}
+                    <span class="badge bg-success">Ejecución real</span>
                 </div>
             </div>
             <div>

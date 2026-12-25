@@ -147,7 +147,6 @@ def notify_batch_result(batch: Any, host_results: Any) -> str | None:
         f"Objetivo: {getattr(batch, 'target', '—')}",
         f"Acción: {getattr(batch, 'action', '—')}"
         + f" → {getattr(batch, 'value', '—') or '—'}",
-        f"Simulación: {'sí' if getattr(batch, 'dry_run', False) else 'no'}",
     ]
     problem_lines = [
         f"  {getattr(res, 'host', '?')}: {getattr(res, 'result', '?')}"
