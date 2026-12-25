@@ -51,11 +51,13 @@
                {% if endpoint in ['tareas', 'task_view'] %}aria-current="page"{% endif %}>
                 <i class="bi bi-list-task icon" aria-hidden="true"></i> Tareas
             </a>
-            <a class="nav-item {% if endpoint in ['ejecuciones', 'progress_page', 'progress_sse'] %}is-active{% endif %}"
-               href="{{ url_for('ejecuciones') }}"
-               {% if endpoint in ['ejecuciones', 'progress_page', 'progress_sse'] %}aria-current="page"{% endif %}>
-                <i class="bi bi-clock-history icon" aria-hidden="true"></i> Ejecuciones
+            {% if current_user.has_role('admin') %}
+            <a class="nav-item {% if endpoint == 'estadisticas' %}is-active{% endif %}"
+               href="{{ url_for('estadisticas') }}"
+               {% if endpoint == 'estadisticas' %}aria-current="page"{% endif %}>
+                <i class="bi bi-graph-up icon" aria-hidden="true"></i> Estadísticas
             </a>
+            {% endif %}
             <a class="nav-item {% if endpoint == 'inventario' %}is-active{% endif %}"
                href="{{ url_for('inventario') }}"
                {% if endpoint == 'inventario' %}aria-current="page"{% endif %}>
