@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Propuesta 07 · Fullscreen hero · Login</title>
+<link rel="stylesheet" href="../../css/app.css">
+<style>
+  .p07 { min-height: 100vh; position: relative; display: grid; place-items: center; padding: 24px; overflow: hidden; }
+  .p07-bg {
+    position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(900px 600px at 30% 20%, rgba(0,102,204,.35), transparent 60%),
+      radial-gradient(700px 500px at 80% 80%, rgba(0,153,204,.25), transparent 60%),
+      linear-gradient(180deg, #000066, #062f85);
+  }
+  .p07-bg::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.55));
+  }
+  .p07-card { position: relative; z-index: 1; width: min(400px,100%); padding: 36px 32px; border-radius: 22px;
+    background: color-mix(in srgb, var(--surface) 78%, transparent); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,.18); box-shadow: 0 40px 100px -40px rgba(0,0,0,.8); color: #fff; }
+  .p07-card .form-label, .p07-card .auth-footer, .p07-card .auth-sub { color: rgba(255,255,255,.85); }
+  .p07-card .form-control { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.22); color: #fff; }
+  .p07-card .form-control:focus { background: rgba(255,255,255,.18); border-color: #fff; }
+  .p07-card .form-control::placeholder { color: rgba(255,255,255,.6); }
+  .p07-card .form-check-label { color: rgba(255,255,255,.85); }
+  .p07-card .form-check-input { background-color: rgba(255,255,255,.15); border-color: rgba(255,255,255,.3); }
+  .p07-card .form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="p07">
+  <div class="p07-bg"></div>
+  <div class="p07-card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px;">
+      <div style="width:44px;height:44px;border-radius:12px;background:#fff;color:var(--accent);display:grid;place-items:center;font-weight:800;">ACC</div>
+      <div><h1 style="font-size:18px;letter-spacing:-.02em;">Ansible Control Center</h1><p style="font-size:12px;opacity:.8;">Consola de automatización</p></div>
+    </div>
+    <h2 style="font-size:22px;letter-spacing:-.02em;margin-bottom:4px;">Iniciar sesión</h2>
+    <p class="auth-sub" style="margin-bottom:22px;">Accede con tu usuario y contraseña.</p>
+    <form>
+      <div class="mb-3">
+        <label class="form-label" for="u"><i class="bi bi-person"></i> Usuario</label>
+        <input class="form-control" id="u" type="text" autocomplete="username" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="p"><i class="bi bi-lock"></i> Contraseña</label>
+        <input class="form-control" id="p" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="form-check mb-4">
+        <input class="form-check-input" type="checkbox" id="r"><label class="form-check-label small" for="r">Recordarme en este equipo</label>
+      </div>
+      <button class="btn btn-acento btn-lg w-100" type="submit"><i class="bi bi-box-arrow-in-right"></i> Entrar</button>
+    </form>
+    <p class="auth-footer"><i class="bi bi-shield-lock"></i> Sesión protegida con CSRF y cookies endurecidas.</p>
+  </div>
+</div>
+</body>
+</html>
