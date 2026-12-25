@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 # Versión de esquema actual. Se guarda en ``PRAGMA user_version``.
-SCHEMA_VERSION = 23
+SCHEMA_VERSION = 24
 
 
 def _secure_sqlite_files(path: str) -> None:
@@ -856,6 +856,28 @@ def _migrate_v23(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migrate_v24(conn: sqlite3.Connection) -> None:
+    """Motivos estructurados, instantánea de grupo/SO y conexión por host.
+
+    Añade a ``execution_hosts`` los campos de auditoría que permiten
+    clasificar cada resultado sin interpretar texto libre: ``reason_code`` y
+    ``reason_detail``, el indicador ``changed`` para los éxitos, la instantánea
+    del grupo (``group_name``), del sistema operativo (``os``/``os_info``/
+    ``os_pretty``) y el protocolo de conexión (``connection``).
+    """
+    for column, ddl in (
+        ("reason_code", "reason_code TEXT NOT NULL DEFAULT ''"),
+        ("reason_detail", "reason_detail TEXT NOT NULL DEFAULT ''"),
+        ("changed", "changed INTEGER"),
+        ("os", "os TEXT NOT NULL DEFAULT ''"),
+        ("os_info", "os_info TEXT NOT NULL DEFAULT ''"),
+        ("os_pretty", "os_pretty TEXT NOT NULL DEFAULT ''"),
+        ("group_name", "group_name TEXT NOT NULL DEFAULT ''"),
+        ("connection", "connection TEXT NOT NULL DEFAULT 'ssh'"),
+    ):
+        _ensure_column(conn, "execution_hosts", column, ddl)
+
+
 def init_schema(db_path: str) -> None:
     """Crea o migra el esquema de forma idempotente y no destructiva.
 
@@ -900,6 +922,7 @@ def init_schema(db_path: str) -> None:
         _migrate_v21(conn, backfill=version < 21)
         _migrate_v22(conn)
         _migrate_v23(conn)
+        _migrate_v24(conn)
         # No se rebaja la versión de una base creada por una versión más nueva.
         if version < SCHEMA_VERSION:
             conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")

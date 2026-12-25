@@ -382,6 +382,24 @@ def panel_alias():
     return redirect(url_for("panel"))
 
 
+@app.route("/estadisticas")
+@roles_required("admin")
+def estadisticas():
+    """Estadísticas globales: reporte por estación (solo administradores)."""
+    db_path = runtime.get_db_path()
+    owner_scope = None  # vista global para administradores
+    batches = ExecutionBatch.get_batches(
+        limit=100, db_path=db_path, owner_user_id=owner_scope
+    )
+    history_batches = [batch for batch in batches if batch.status != "running"]
+    return render_template(
+        "estadisticas.html",
+        batches=history_batches,
+        stats=ExecutionBatch.get_stats(db_path=db_path, owner_user_id=owner_scope),
+        show_all=True,
+    )
+
+
 @app.route("/ejecuciones")
 @login_required
 def ejecuciones():

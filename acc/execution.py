@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import os
 import threading
 import time
 import uuid
@@ -100,6 +99,7 @@ from services.host_resolver import (
 )
 from services.job_queue import JobQueueFull
 from services.password_tester import test_ansible_ping
+from services.reasons import classify_reason
 from services.ssh_host_keys import ensure_host_keys
 from services.vault_manager import VaultManager
 from services.wallpaper import remove_wallpaper
@@ -367,6 +367,7 @@ def _run_preview_batch(
     connection: str = "ssh",
     wallpaper_uri: str = "",
     min_free_gb: float | None = None,
+    group_name: str = "",
 ) -> str:
     """Inspecciona todos los hosts sin cambiar nada y registra el lote.
 
@@ -512,6 +513,18 @@ def _run_preview_batch(
                 "min_free_gb": min_free_gb if action == "APT" else None,
                 "target_user": value if action == "PASSWORD" else None,
             }
+            _os_info = ""
+            if isinstance(state, dict):
+                _os_info = str(
+                    state.get("os_pretty") or state.get("os") or state.get("os_info") or ""
+                )
+            _changed_preview = plan.get("would_change")
+            _changed_preview = (
+                bool(_changed_preview) if _changed_preview is not None else None
+            )
+            _reason_code, _reason_detail = classify_reason(
+                "", "preview", changed=_changed_preview
+            )
             ExecutionBatch.add_host_result(
                 batch_id=batch_id,
                 host=host,
@@ -522,6 +535,12 @@ def _run_preview_batch(
                 password_hash=used_hash,
                 password_origin=password_origin,
                 db_path=db_path,
+                reason_code=_reason_code,
+                reason_detail=_reason_detail,
+                changed=_changed_preview,
+                os=_os_info,
+                group_name=group_name,
+                connection=connection,
             )
             _append_log(
                 log_lines,
@@ -559,6 +578,9 @@ def _run_preview_batch(
                     host=host,
                 )
         else:
+            _reason_code, _reason_detail = classify_reason(
+                last_error or "No se pudo autenticar en el host.", "error"
+            )
             ExecutionBatch.add_host_result(
                 batch_id=batch_id,
                 host=host,
@@ -567,6 +589,10 @@ def _run_preview_batch(
                 duration_ms=duration_ms,
                 password_hash=used_hash,
                 db_path=db_path,
+                reason_code=_reason_code,
+                reason_detail=_reason_detail,
+                group_name=group_name,
+                connection=connection,
             )
             _append_log(
                 log_lines,
@@ -650,6 +676,7 @@ def _run_apply_batch(
     min_free_gb: float | None = None,
     new_password: str = "",
     dry_run: bool | None = None,
+    group_name: str = "",
 ) -> str:
     """Aplica el cambio en todos los hosts (best-effort) y registra cada uno.
 
@@ -700,6 +727,7 @@ def _run_apply_batch(
         )
 
     def _skip(host: str, reason: str, position: int) -> None:
+        _reason_code, _reason_detail = classify_reason(reason, "skipped")
         ExecutionBatch.add_host_result(
             batch_id=batch_id,
             host=host,
@@ -707,6 +735,10 @@ def _run_apply_batch(
             error=reason,
             position=position,
             db_path=db_path,
+            reason_code=_reason_code,
+            reason_detail=_reason_detail,
+            group_name=group_name,
+            connection=connection,
         )
         _append_log(log_lines, f"OMITIDO {host}: {reason}")
         _append_console(console_lines, tid, f"OMITIDO: {reason}", host=host)
@@ -789,10 +821,12 @@ def _run_apply_batch(
                 warnings = ""
                 last_auth_error = ""
                 last_apply_error = ""
+                last_result: dict[str, Any] = {}
                 unreachable = False
                 attention = False
                 attention_kind = ""
                 attention_reason = ""
+                changed = None
                 _append_console(console_lines, tid, f"=== {host} ({index}/{total}) ===")
                 console_secrets = list(candidates)
                 if new_password:
@@ -927,12 +961,15 @@ def _run_apply_batch(
                         before_state = result.get("before_state")
                     if result.get("after_state") is not None:
                         after_state = result.get("after_state")
+                    last_result = result
                     if result.get("warnings"):
                         warnings = str(result.get("warnings"))
                     if result.get("attention"):
                         attention = True
                         attention_kind = str(result.get("attention_kind") or "")
                         attention_reason = str(result.get("attention_reason") or "")
+                    if "changed" in result:
+                        changed = result.get("changed")
 
                     if result.get("success"):
                         success = True
@@ -1035,6 +1072,28 @@ def _run_apply_batch(
                     # distinguirlo sin interpretar el texto del error.
                     error = f"Estación inaccesible: {last_auth_error or 'sin conexión'}"
 
+                _os_info = ""
+                for _state in (after_state, before_state):
+                    if isinstance(_state, dict):
+                        _os_info = str(
+                            _state.get("os_pretty")
+                            or _state.get("os")
+                            or _state.get("os_info")
+                            or ""
+                        )
+                        if _os_info:
+                            break
+                _simulated = bool(
+                    last_result.get("simulated") or last_result.get("dry_run")
+                )
+                _reason_code, _reason_detail = classify_reason(
+                    error,
+                    result_type,
+                    changed=changed if result_type == "success" else None,
+                    attention_kind=attention_kind,
+                    simulated=_simulated,
+                    connection=connection,
+                )
                 ExecutionBatch.add_host_result(
                     batch_id=batch_id,
                     host=host,
@@ -1047,6 +1106,12 @@ def _run_apply_batch(
                     password_hash=used_hash,
                     password_origin=password_origin,
                     db_path=db_path,
+                    reason_code=_reason_code,
+                    reason_detail=_reason_detail,
+                    changed=changed if result_type == "success" else None,
+                    os=_os_info,
+                    group_name=group_name,
+                    connection=connection,
                 )
 
                 # Se conserva el registro por host heredado para auditoría/consultas
@@ -1095,6 +1160,9 @@ def _run_apply_batch(
                 )
             except Exception as exc:  # pragma: no cover - salvaguarda
                 logger.exception("Error inesperado procesando %s", host)
+                _reason_code, _reason_detail = classify_reason(
+                    f"Error interno: {str(exc)[:160]}", "failure"
+                )
                 ExecutionBatch.add_host_result(
                     batch_id=batch_id,
                     host=host,
@@ -1102,6 +1170,10 @@ def _run_apply_batch(
                     error=f"Error interno: {str(exc)[:160]}",
                     position=index,
                     db_path=db_path,
+                    reason_code=_reason_code,
+                    reason_detail=_reason_detail,
+                    group_name=group_name,
+                    connection=connection,
                 )
                 _append_log(log_lines, f"FALLO {host}: error interno")
                 _append_console(console_lines, tid, "FALLO: error interno", host=host)
@@ -1143,6 +1215,7 @@ class _ResolvedTargets:
     private_key: str
     notes: list[str]
     missing_group: bool = False
+    group_name: str = ""
 
 
 def _resolve_batch_targets(
@@ -1168,6 +1241,7 @@ def _resolve_batch_targets(
             connection=connection,
             private_key=private_key,
             notes=notes,
+            group_name="",
         )
 
     try:
@@ -1183,6 +1257,7 @@ def _resolve_batch_targets(
             private_key=private_key,
             notes=notes,
             missing_group=True,
+            group_name="",
         )
     display = f"Inventario: {group.name}"
     connection = group.connection or "ssh"
@@ -1218,6 +1293,7 @@ def _resolve_batch_targets(
         connection=connection,
         private_key=private_key,
         notes=notes,
+        group_name=group.name if group is not None else "",
     )
 
 
@@ -1291,6 +1367,7 @@ def execute_with_progress(
         connection = resolution.connection
         private_key = resolution.private_key
         inv_errors = resolution.notes
+        group_name = getattr(resolution, "group_name", "") or ""
         if resolution.missing_group:
             update_task(
                 tid,
@@ -1485,6 +1562,7 @@ def execute_with_progress(
                 connection=connection,
                 wallpaper_uri=wallpaper_uri,
                 min_free_gb=min_free_gb,
+                group_name=group_name,
             )
         else:
             outcome = _run_apply_batch(
@@ -1517,6 +1595,7 @@ def execute_with_progress(
                 min_free_gb=min_free_gb,
                 new_password=new_password,
                 dry_run=batch_dry_run,
+                group_name=group_name,
             )
 
         if cancel_event is not None and cancel_event.is_set():

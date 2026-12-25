@@ -41,6 +41,7 @@ URL_MAP_ESPERADO = [
         "/mis-solicitudes/<int:request_id>/ejecutar",
         ["GET", "POST"],
     ),
+    ("estadisticas", "/estadisticas", ["GET"]),
     ("execute_execution", "/execute", ["POST"]),
     ("healthz", "/healthz", ["GET"]),
     ("history", "/history", ["GET"]),

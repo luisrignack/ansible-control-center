@@ -158,6 +158,14 @@ class HostResult:
         password_hash: str = "",
         password_origin: str = "",
         created_at: str | None = None,
+        reason_code: str = "",
+        reason_detail: str = "",
+        changed: bool | None = None,
+        os: str = "",
+        os_info: str = "",
+        os_pretty: str = "",
+        group_name: str = "",
+        connection: str = "ssh",
     ):
         self.id = id
         self.batch_id = batch_id
@@ -170,6 +178,14 @@ class HostResult:
         self.password_hash = password_hash
         self.password_origin = password_origin
         self.created_at = _parse_datetime(created_at)
+        self.reason_code = reason_code or ""
+        self.reason_detail = reason_detail or ""
+        self.changed = changed
+        self.os = os or os_info or os_pretty or ""
+        self.os_info = os_info or os or os_pretty or ""
+        self.os_pretty = os_pretty or os_info or os or ""
+        self.group_name = group_name or ""
+        self.connection = connection or "ssh"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -184,6 +200,14 @@ class HostResult:
             "password_hash": self.password_hash,
             "password_origin": self.password_origin,
             "created_at": self.created_at.isoformat() if self.created_at else None,
+            "reason_code": self.reason_code,
+            "reason_detail": self.reason_detail,
+            "changed": self.changed,
+            "os": self.os,
+            "os_info": self.os_info,
+            "os_pretty": self.os_pretty,
+            "group_name": self.group_name,
+            "connection": self.connection,
         }
 
 
@@ -659,6 +683,14 @@ class ExecutionBatch:
         password_origin: str = "",
         position: int = 0,
         db_path: str | None = None,
+        reason_code: str = "",
+        reason_detail: str = "",
+        changed: bool | None = None,
+        os: str = "",
+        os_info: str = "",
+        os_pretty: str = "",
+        group_name: str = "",
+        connection: str = "ssh",
     ) -> HostResult:
         """Inserta el resultado de un host y actualiza el contador del lote.
 
@@ -687,8 +719,11 @@ class ExecutionBatch:
                 INSERT INTO execution_hosts
                     (batch_id, host, result, error, duration_ms,
                      before_state, after_state, password_hash,
-                     password_origin, position, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     password_origin, position, created_at,
+                     reason_code, reason_detail, changed,
+                     os, os_info, os_pretty, group_name, connection)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                        ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     batch_id,
@@ -702,6 +737,14 @@ class ExecutionBatch:
                     password_origin or "",
                     int(position),
                     created_at,
+                    reason_code or "",
+                    reason_detail or "",
+                    (None if changed is None else (1 if changed else 0)),
+                    (os or os_info or os_pretty or ""),
+                    (os_info or os or os_pretty or ""),
+                    (os_pretty or os_info or os or ""),
+                    group_name or "",
+                    connection or "ssh",
                 ),
             )
             host_result_id = int(cursor.lastrowid or 0)
@@ -719,6 +762,14 @@ class ExecutionBatch:
             password_hash=password_hash or "",
             password_origin=password_origin or "",
             created_at=created_at,
+            reason_code=reason_code or "",
+            reason_detail=reason_detail or "",
+            changed=changed,
+            os=os or "",
+            os_info=os_info or "",
+            os_pretty=os_pretty or "",
+            group_name=group_name or "",
+            connection=connection or "ssh",
         )
 
     @staticmethod
@@ -1055,6 +1106,12 @@ def _row_to_batch(row) -> ExecutionBatch:
 
 
 def _row_to_host_result(row) -> HostResult:
+    keys = set(row.keys()) if hasattr(row, "keys") else set()
+    changed_raw = row["changed"] if "changed" in keys else None
+    if changed_raw is None:
+        changed = None
+    else:
+        changed = bool(changed_raw)
     return HostResult(
         id=row["id"],
         batch_id=row["batch_id"],
@@ -1067,4 +1124,12 @@ def _row_to_host_result(row) -> HostResult:
         password_hash=row["password_hash"],
         password_origin=row["password_origin"],
         created_at=row["created_at"],
+        reason_code=(row["reason_code"] if "reason_code" in keys else ""),
+        reason_detail=(row["reason_detail"] if "reason_detail" in keys else ""),
+        changed=changed,
+        os=(row["os"] if "os" in keys else ""),
+        os_info=(row["os_info"] if "os_info" in keys else ""),
+        os_pretty=(row["os_pretty"] if "os_pretty" in keys else ""),
+        group_name=(row["group_name"] if "group_name" in keys else ""),
+        connection=(row["connection"] if "connection" in keys else "ssh"),
     )
