@@ -402,7 +402,7 @@ HSTS_MAX_AGE = _env_int("ACC_HSTS_MAX_AGE", 31536000, minimum=0, maximum=6307200
 # Mapea el modelo clásico de directorio (bind de un usuario de solo lectura,
 # búsqueda del uid y bind simple con la contraseña del usuario). Las cuentas
 # LDAP no guardan contraseña local: en su primer login se crea una cuenta
-# sombra con rol ``viewer`` que el admin local promueve en /usuarios.
+# sombra con rol base (operator) que el admin local promueve en /usuarios.
 LDAP_ENABLED = _env_bool("ACC_LDAP_ENABLED", False)
 # Los valores por defecto son genéricos a propósito: el directorio real se
 # declara en el entorno de cada despliegue y no se publica en el repositorio.
@@ -439,10 +439,10 @@ LDAP_TLS_CA_FILE = os.environ.get("ACC_LDAP_TLS_CA_FILE", "").strip()
 # (LDAPS) es obligatoria.
 LDAP_ALLOW_INSECURE = _env_bool("ACC_LDAP_ALLOW_INSECURE", False)
 # Rol con el que se crea la cuenta sombra en el primer login LDAP. Se admite
-# solo ``viewer`` (la promoción la hace el admin local en /usuarios).
-LDAP_DEFAULT_ROLE = os.environ.get("ACC_LDAP_DEFAULT_ROLE", "viewer").strip().lower()
-if LDAP_DEFAULT_ROLE not in ("viewer", "operator"):
-    LDAP_DEFAULT_ROLE = "viewer"
+# solo ``operator`` o ``admin`` (la promoción la hace el admin local en /usuarios).
+LDAP_DEFAULT_ROLE = os.environ.get("ACC_LDAP_DEFAULT_ROLE", "operator").strip().lower()
+if LDAP_DEFAULT_ROLE not in ("operator", "admin"):
+    LDAP_DEFAULT_ROLE = "operator"
 
 # ---------------------------------------------------------------------------
 # Verificación en dos pasos (TOTP)
@@ -654,7 +654,7 @@ LOGIN_LOCKOUT_MINUTES = _env_int(
 )
 
 # Roles disponibles. El rol se guarda en la tabla ``users``.
-ROLES: tuple[str, ...] = ("viewer", "operator", "admin")
+ROLES: tuple[str, ...] = ("operator", "admin")
 
 # Extensión máxima de un rango CIDR aceptado (p. ej. /24 -> 254 hosts).
 MIN_CIDR_PREFIX = _env_int("ACC_MIN_CIDR_PREFIX", 22, minimum=8, maximum=32)

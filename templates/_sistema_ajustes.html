@@ -68,6 +68,21 @@
     </div>
     <div class="pref-row">
         <div class="pref-copy">
+            <strong>Mensaje de requisitos mínimos</strong>
+            <small>
+                Vuelve a mostrar el aviso de requisitos mínimos al entrar.
+            </small>
+        </div>
+        <div class="pref-control">
+            <button type="button" class="btn btn-sm btn-secondary"
+                    id="reactivateRequirementsBtn">
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                Reactivar
+            </button>
+        </div>
+    </div>
+    <div class="pref-row">
+        <div class="pref-copy">
             <strong>Credenciales del vault</strong>
             <small>Las contraseñas se cifran con Ansible Vault y nunca se muestran en claro.</small>
         </div>
@@ -109,4 +124,6 @@
 </section>
 
 <script src="{{ url_for('static', filename='js/theme-preference.js') }}"
+    nonce="{{ csp_nonce }}"></script>
+<script src="{{ url_for('static', filename='js/reactivate-requirements.js') }}"
     nonce="{{ csp_nonce }}"></script>

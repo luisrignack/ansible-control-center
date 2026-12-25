@@ -13,7 +13,7 @@ def test_init_admin_promotes_existing_local_user(tmp_path, monkeypatch):
     db_path = str(tmp_path / "test.db")
     monkeypatch.setattr(runtime, "get_db_path", lambda: db_path)
     app_module.init_db()
-    User.create_or_update("viewer", "old-password-123", role="viewer", db_path=db_path)
+    User.create_or_update("viewer", "old-password-123", role="operator", db_path=db_path)
 
     runner = app_module.app.test_cli_runner()
     result = runner.invoke(
@@ -22,7 +22,7 @@ def test_init_admin_promotes_existing_local_user(tmp_path, monkeypatch):
     )
 
     assert result.exit_code == 0, result.output
-    assert "rol cambiado de 'viewer' a 'admin'" in result.output
+    assert "rol cambiado de 'operator' a 'admin'" in result.output
     user = User.get_by_username("viewer", db_path=db_path)
     assert user.role == "admin"
     assert user.check_password("new-password-123")

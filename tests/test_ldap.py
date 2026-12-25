@@ -305,7 +305,7 @@ def test_ldap_first_login_creates_viewer_shadow(client, fake_ldap):
     shadow = User.get_by_username("jose.cu", db_path=runtime.get_db_path())
     assert shadow is not None
     assert shadow.auth_source == "ldaps"
-    assert shadow.role == config_module.LDAP_DEFAULT_ROLE == "viewer"
+    assert shadow.role == config_module.LDAP_DEFAULT_ROLE == "operator"
     assert shadow.password_hash == ""
 
 
@@ -401,7 +401,7 @@ def test_usuarios_rejects_anonymous_and_non_admin(client, fake_ldap):
         "pepe.cu",
         "",
         db_path=runtime.get_db_path(),
-        role="viewer",
+        role="operator",
         auth_source="ldaps",
     )
     import services.ldap_auth as ldap_module
@@ -419,7 +419,7 @@ def test_usuarios_page_lists_local_and_ldap_accounts(client, fake_ldap):
         "maria.cu",
         "",
         db_path=runtime.get_db_path(),
-        role="viewer",
+        role="operator",
         auth_source="ldaps",
     )
     _login_admin(client)
@@ -453,7 +453,7 @@ def test_admin_cannot_change_own_role(client, fake_ldap):
         "/usuarios/rol",
         {
             "username": "admin",
-            "role": "viewer",
+            "role": "operator",
         },
         follow_redirects=True,
     )
@@ -468,7 +468,7 @@ def test_set_role_validates_unknown_role(client, fake_ldap):
         "ana.cu",
         "",
         db_path=runtime.get_db_path(),
-        role="viewer",
+        role="operator",
         auth_source="ldaps",
     )
     _login_admin(client)
@@ -490,7 +490,7 @@ def test_admin_disables_and_reenables_ldap_account(client, fake_ldap):
         "luis.cu",
         "",
         db_path=runtime.get_db_path(),
-        role="viewer",
+        role="operator",
         auth_source="ldaps",
     )
     _login_admin(client)
@@ -725,7 +725,7 @@ def test_ldap_admin_cannot_demote_or_disable_last_local_admin(client, fake_ldap)
         "/usuarios/rol",
         {
             "username": "admin",
-            "role": "viewer",
+            "role": "operator",
         },
         follow_redirects=True,
     )
@@ -806,7 +806,7 @@ def test_create_or_update_refuses_conflicting_auth_source(tmp_path):
             "dueno.loc",
             "",
             db_path=db_path,
-            role="viewer",
+            role="operator",
             auth_source="ldaps",
         )
     intact = User.get_by_username("dueno.loc", db_path=db_path)
@@ -815,7 +815,7 @@ def test_create_or_update_refuses_conflicting_auth_source(tmp_path):
 
     # Caso inverso: tampoco se puede crear local sobre una sombra LDAPS.
     User.create_or_update(
-        "sombra.cu", "", db_path=db_path, role="viewer", auth_source="ldaps"
+        "sombra.cu", "", db_path=db_path, role="operator", auth_source="ldaps"
     )
     with pytest.raises(ValueError, match="origen"):
         User.create_or_update(

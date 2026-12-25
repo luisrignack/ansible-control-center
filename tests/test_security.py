@@ -392,7 +392,7 @@ def auth_client(tmp_path, monkeypatch):
         "operador", "operador-password-123", db_path=db_path, role="operator"
     )
     User.create_or_update(
-        "viewer", "viewer-password-123", db_path=db_path, role="viewer"
+        "viewer", "viewer-password-123", db_path=db_path, role="operator"
     )
     app_module.app.config.update(TESTING=True)
     with app_module.app.test_client() as client:

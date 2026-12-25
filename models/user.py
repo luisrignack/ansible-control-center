@@ -23,7 +23,7 @@ from services.audit_chain import (
 
 logger = logging.getLogger("acc")
 
-VALID_ROLES = ("viewer", "operator", "admin")
+VALID_ROLES = ("operator", "admin")
 
 # Los nombres locales admiten los mismos caracteres que un usuario corporativo
 # habitual (``jose.cu``, ``jose_cu`` o ``jose@dominio``). Se rechazan espacios
@@ -111,7 +111,7 @@ class User(UserMixin):
         self.password_hash = password_hash
         self._is_active = bool(is_active)
         self.created_at = created_at
-        self.role = role if role in VALID_ROLES else "viewer"
+        self.role = role if role in VALID_ROLES else "operator"
         self.failed_attempts = int(failed_attempts or 0)
         self.locked_until = _parse_datetime(locked_until)
         # Origen de la cuenta: ``local`` (creada aquí, con contraseña) o
@@ -433,7 +433,7 @@ class User(UserMixin):
         cls,
         username: str,
         password: str,
-        role: str = "viewer",
+        role: str = "operator",
         is_active: bool = True,
         db_path: str | None = None,
     ) -> User:

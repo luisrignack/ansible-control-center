@@ -21,7 +21,7 @@ def client(tmp_path, monkeypatch):
         "operator", "operator-password-123", db_path=db_path, role="operator"
     )
     User.create_or_update(
-        "viewer", "viewer-password-123", db_path=db_path, role="viewer"
+        "viewer", "viewer-password-123", db_path=db_path, role="operator"
     )
     app_module.app.config.update(TESTING=True)
     app_module.apply_dry_run(True)

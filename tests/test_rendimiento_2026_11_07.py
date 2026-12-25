@@ -213,7 +213,7 @@ def test_metrics_endpoints_require_admin(client):
 
 def test_metrics_endpoint_forbidden_for_viewer(client, db_path):
     User.create_or_update(
-        "viewer", "viewer-password-123", db_path=db_path, role="viewer"
+        "viewer", "viewer-password-123", db_path=db_path, role="operator"
     )
     # La sesión de admin del fixture no se usa: login explícito como viewer.
     _post(

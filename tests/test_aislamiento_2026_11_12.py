@@ -26,7 +26,7 @@ def client(tmp_path, monkeypatch):
         ("admin-a", "admin"),
         ("admin-b", "admin"),
         ("operador", "operator"),
-        ("viewer", "viewer"),
+        ("viewer", "operator"),
     ):
         User.create_or_update(
             username,
@@ -136,15 +136,6 @@ def test_operator_manages_own_groups_and_cannot_touch_foreign_groups(client):
     assert "Grupo de operador" in body
     assert "Grupo de A" not in body
 
-
-def test_viewer_is_read_only_for_inventory(client):
-    _login(client, "viewer")
-    response = _post(
-        client,
-        "/inventario",
-        {"action": "create_group", "name": "No permitido"},
-    )
-    assert response.status_code == 403
 
 
 def test_legacy_rows_remain_shared_for_everyone(client):

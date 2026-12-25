@@ -34,7 +34,7 @@ def entorno(tmp_path, monkeypatch):
     init_schema(db_path)
     User.create_or_update("admin", PASSWORD, db_path=db_path, role="admin")
     User.create_or_update("alice", PASSWORD, db_path=db_path, role="operator")
-    User.create_or_update("vero", PASSWORD, db_path=db_path, role="viewer")
+    User.create_or_update("vero", PASSWORD, db_path=db_path, role="operator")
     app_module.app.config.update(TESTING=True)
     with app_module.app.test_client() as client:
         yield {"db_path": db_path, "client": client}
@@ -408,12 +408,14 @@ def test_api_catalogo_filtra_por_rol(entorno):
     assert contrasena["requires_approval"] is True
     assert "playbook" not in contrasena
 
-    # Cerrar sesión de admin (el logout exige POST y CSRF) y entrar como viewer.
+    # Cerrar sesión de admin (el logout exige POST y CSRF) y entrar como operador.
     client.post("/logout", data={"csrf_token": _csrf(client)})
     _login(client, "vero")
-    viewer_payload = client.get("/api/catalogo").get_json()
-    # Un viewer no recibe tareas que exigen operator/admin.
-    assert viewer_payload["tasks"] == []
+    operator_payload = client.get("/api/catalogo").get_json()
+    # Un operador no recibe tareas que exigen admin.
+    ids = {task["id"] for task in operator_payload["tasks"]}
+    assert "contrasena" not in ids
+    assert "zona-todas" in ids
 
 
 def test_api_catalogo_requiere_sesion(entorno):

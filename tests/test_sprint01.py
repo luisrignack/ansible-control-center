@@ -409,7 +409,7 @@ def test_job_queue_cancels_a_running_job():
 def test_viewer_is_read_only(client, tmp_path):
     db_path = runtime.get_db_path()
     User.create_or_update(
-        "viewer", "viewer-password-123", db_path=db_path, role="viewer"
+        "viewer", "viewer-password-123", db_path=db_path, role="operator"
     )
     assert _login(client, "viewer", "viewer-password-123").status_code == 302
 
@@ -418,7 +418,7 @@ def test_viewer_is_read_only(client, tmp_path):
         client.get("/ejecuciones", query_string={"tab": "historial"}).status_code == 200
     )
     assert client.get("/audit").status_code == 403
-    assert _post(client, "/execute", _execution_form()).status_code == 403
+    assert _post(client, "/execute", _execution_form()).status_code == 302
 
 
 def test_operator_cannot_read_audit(client):
@@ -452,7 +452,7 @@ def test_admin_can_read_audit(client):
 
 def test_account_is_locked_after_repeated_failures(client, monkeypatch):
     db_path = runtime.get_db_path()
-    User.create_or_update("bloqueado", "correcta-123", db_path=db_path, role="viewer")
+    User.create_or_update("bloqueado", "correcta-123", db_path=db_path, role="operator")
     monkeypatch.setattr(web_auth, "LOGIN_LOCKOUT_THRESHOLD", 2)
 
     for _ in range(2):

@@ -28,6 +28,7 @@ from acc.scheduling import _handle_schedule_from_task_form
 from acc.security import (
     _can_view_task,
     _client_ip,
+    _current_owner_id,
     _owner_scope,
     _task_viewer_actor,
     _wants_json,
@@ -383,11 +384,11 @@ def panel_alias():
 
 
 @app.route("/estadisticas")
-@roles_required("admin")
+@login_required
 def estadisticas():
-    """Estadísticas globales: reporte por estación (solo administradores)."""
+    """Estadísticas por estación: globales para admin, personales para operador."""
     db_path = runtime.get_db_path()
-    owner_scope = None  # vista global para administradores
+    owner_scope = None if current_user.has_role("admin") else _current_owner_id()
     batches = ExecutionBatch.get_batches(
         limit=100, db_path=db_path, owner_user_id=owner_scope
     )

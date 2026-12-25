@@ -50,7 +50,7 @@
                {% if endpoint in ['tareas', 'task_view'] %}aria-current="page"{% endif %}>
                 <i class="bi bi-list-task icon" aria-hidden="true"></i> Tareas
             </a>
-            {% if current_user.has_role('admin') %}
+            {% if current_user.has_role('admin', 'operator') %}
             <a class="nav-item {% if endpoint == 'estadisticas' %}is-active{% endif %}"
                href="{{ url_for('estadisticas') }}"
                {% if endpoint == 'estadisticas' %}aria-current="page"{% endif %}>
@@ -140,7 +140,7 @@
                                 <span>
                                     {% if current_user.role == 'admin' %}Administrador
                                     {% elif current_user.role == 'operator' %}Operador
-                                    {% else %}Consulta{% endif %}
+                                    {% else %}{{ current_user.role | capitalize }}{% endif %}
                                 </span>
                             </div>
                         </div>

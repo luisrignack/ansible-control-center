@@ -249,7 +249,7 @@ def usuarios():
     return render_template(
         "users.html",
         users=users,
-        roles_in_ui=("viewer", "operator", "admin"),
+        roles_in_ui=("operator", "admin"),
         ldap_supported=ldap_on,
         ldap_configured=ldap_auth.ldap_configured(),
         totp_policy_on=load_totp_setting(),
@@ -483,7 +483,7 @@ def usuarios_crear():
     username = (request.form.get("username") or "").strip()
     password = request.form.get("password") or ""
     confirm = request.form.get("password_confirm") or ""
-    role = (request.form.get("role") or "viewer").strip()
+    role = (request.form.get("role") or "operator").strip()
     is_active = (request.form.get("active") or "").strip().lower() in {
         "1",
         "true",

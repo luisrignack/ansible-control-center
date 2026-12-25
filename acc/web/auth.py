@@ -509,7 +509,6 @@ def cuenta():
     role_labels = {
         "admin": "Administrador",
         "operator": "Operador",
-        "viewer": "Consulta",
     }
     setup_secret = ""
     if request.args.get("totp") == "alta":

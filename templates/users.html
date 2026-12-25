@@ -228,9 +228,7 @@
                             <label for="newLocalRole" class="form-label">Rol</label>
                             <select class="form-select" id="newLocalRole" name="role">
                                 {% for option in roles_in_ui %}
-                                <option value="{{ option }}" {% if option == 'viewer' %}selected{% endif %}>
-                                    {{ option }}
-                                </option>
+                                                                <option value="{{ option }}" {% if option == 'operator' %}selected{% endif %}>{{ option }}</option>
                                 {% endfor %}
                             </select>
                         </div>

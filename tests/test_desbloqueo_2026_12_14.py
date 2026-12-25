@@ -129,7 +129,7 @@ def test_desbloqueo_queda_en_la_auditoria(client):
             "username": "auditada",
             "password": PASSWORD,
             "password_confirm": PASSWORD,
-            "role": "viewer",
+            "role": "operator",
             "active": "1",
         },
     )
@@ -154,7 +154,7 @@ def test_desbloquear_reinicia_fallos_sin_bloqueo_activo(client):
             "username": "confallos",
             "password": PASSWORD,
             "password_confirm": PASSWORD,
-            "role": "viewer",
+            "role": "operator",
             "active": "1",
         },
     )
@@ -189,7 +189,7 @@ def test_solo_el_admin_puede_desbloquear(client):
             "username": "victima",
             "password": PASSWORD,
             "password_confirm": PASSWORD,
-            "role": "viewer",
+            "role": "operator",
             "active": "1",
         },
     )
@@ -225,7 +225,7 @@ def test_la_tabla_de_usuarios_muestra_el_boton_de_desbloqueo(client):
             "username": "visible",
             "password": PASSWORD,
             "password_confirm": PASSWORD,
-            "role": "viewer",
+            "role": "operator",
             "active": "1",
         },
     )

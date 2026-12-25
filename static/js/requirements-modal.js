@@ -1,5 +1,11 @@
 (function () {
-    var KEY = "acc_hide_requirements";
+    // Limpiar claves antiguas para forzar la reaparición del aviso tras
+    // actualizaciones que cambian la versión del mensaje.
+    try {
+        localStorage.removeItem("acc_hide_requirements");
+        localStorage.removeItem("acc_hide_requirements_v2");
+    } catch (e) {}
+    var KEY = "acc_hide_requirements_v3";
     var toggle = document.getElementById("hideRequirementsToggle");
     if (localStorage.getItem(KEY) === "1") {
         if (toggle) toggle.checked = true;
