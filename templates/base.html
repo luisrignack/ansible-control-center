@@ -309,6 +309,69 @@
     nonce="{{ csp_nonce }}"></script>
 
 
+{% if current_user.is_authenticated %}
+<div class="modal fade" id="requirementsModal" tabindex="-1" aria-labelledby="requirementsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="requirementsModalLabel">
+                    <i class="bi bi-clipboard-check me-2" aria-hidden="true"></i>
+                    Requisitos mínimos para ejecutar una tarea
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">Antes de lanzar una ejecución, asegúrate de tener:</p>
+                <ul class="mb-3">
+                    <li>Al menos un host en el <strong>Inventario</strong> (IP o grupo).</li>
+                    <li>Al menos una <strong>Credencial</strong> guardada (usuario/contraseña o clave SSH).</li>
+                    <li>Rol de <strong>operador</strong> o <strong>administrador</strong>.</li>
+                    <li>La red de los hosts permitida en <code>ACC_ALLOWED_NETWORKS</code>.</li>
+                    <li>Conectividad SSH (Linux) o WinRM HTTPS (Windows) desde el servidor a los hosts.</li>
+                    <li>Para tareas destructivas: aprobación de un administrador distinto.</li>
+                    <li>Para modo real: desactivar el modo simulación en <strong>Sistema → Ajustes</strong>.</li>
+                </ul>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox"
+                           id="hideRequirementsToggle" role="switch">
+                    <label class="form-check-label" for="hideRequirementsToggle">
+                        No volver a mostrar este mensaje
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary"
+                        data-bs-dismiss="modal">Entendido</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script nonce="{{ csp_nonce }}">
+(function () {
+    var KEY = "acc_hide_requirements";
+    var toggle = document.getElementById("hideRequirementsToggle");
+    if (localStorage.getItem(KEY) === "1") {
+        if (toggle) toggle.checked = true;
+        return;
+    }
+    var modalEl = document.getElementById("requirementsModal");
+    if (modalEl && window.bootstrap) {
+        var modal = new bootstrap.Modal(modalEl);
+        modal.show();
+    }
+    if (toggle) {
+        toggle.addEventListener("change", function () {
+            if (toggle.checked) {
+                localStorage.setItem(KEY, "1");
+            } else {
+                localStorage.removeItem(KEY);
+            }
+        });
+    }
+})();
+</script>
+{% endif %}
 {% block extra_scripts %}{% endblock %}
 </body>
 </html>
