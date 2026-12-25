@@ -107,7 +107,7 @@ def test_alias_del_panel_redirige(client):
 def test_operador_no_ve_administracion(client):
     _login(client, "operador", "operador-password-123")
     body = client.get("/tareas").get_data(as_text=True)
-    assert "/credenciales" in body
+    assert "/credenciales" not in body
     assert "/solicitudes" in body
     assert "/usuarios" not in body
     assert "/sistema" not in body

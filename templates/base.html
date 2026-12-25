@@ -77,11 +77,13 @@
                 {% if pending_approvals %}<span class="badge-count is-warn">{{ pending_approvals }}</span>{% endif %}
             </a>
             {% endif %}
+            {% if current_user.has_role('admin') %}
             <a class="nav-item {% if endpoint in ['credenciales', 'passwords'] %}is-active{% endif %}"
                href="{{ url_for('credenciales') }}"
                {% if endpoint in ['credenciales', 'passwords'] %}aria-current="page"{% endif %}>
                 <i class="bi bi-key icon" aria-hidden="true"></i> Credenciales
             </a>
+            {% endif %}
 
             {% if current_user.has_role('admin') %}
             <div class="nav-label">Administración</div>
@@ -252,9 +254,11 @@
             <li class="palette-item" data-href="{{ url_for('solicitudes') }}">
                 <i class="bi bi-inbox" aria-hidden="true"></i> Solicitudes
             </li>
+            {% if current_user.has_role('admin') %}
             <li class="palette-item" data-href="{{ url_for('credenciales') }}">
                 <i class="bi bi-key" aria-hidden="true"></i> Credenciales
             </li>
+            {% endif %}
             {% if current_user.has_role('admin') %}
             <li class="palette-item" data-href="{{ url_for('usuarios') }}">
                 <i class="bi bi-people" aria-hidden="true"></i> Usuarios

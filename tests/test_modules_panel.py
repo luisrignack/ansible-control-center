@@ -133,7 +133,7 @@ def test_restore_all_returns_every_card(client):
 def test_navigation_respects_roles(client):
     _login(client, "operador", "operador-password-123")
     body = client.get("/inventario").data
-    assert b"/credenciales" in body
+    assert b"/credenciales" not in body
     assert b"/solicitudes" in body
     assert b"/usuarios" not in body
     assert b"/sistema" not in body

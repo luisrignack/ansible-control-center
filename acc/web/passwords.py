@@ -49,11 +49,11 @@ def _password_response(success: bool, message: str, status: int = 200):
 @app.route("/credenciales", methods=["GET", "POST"])
 @login_required
 def credenciales():
+    # El vault es compartido: todos pueden usarlo al ejecutar tareas,
+    # pero solo un administrador gestiona y consulta el vault.
+    if not current_user.has_role("admin"):
+        abort(403)
     if request.method == "POST":
-        # El vault es compartido: todos pueden usarlo al ejecutar tareas,
-        # pero solo un administrador puede añadir, importar o eliminar.
-        if not current_user.has_role("admin"):
-            abort(403)
         retry_after = _check_rate_limit(
             f"vault:{current_user.get_id()}:{_client_ip()}",
             VAULT_RATE_LIMIT,
