@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IA Local · Split gradient</title>
+<style>
+  :root { --bg:#f4f6f9; --navy:#040a26; --navy2:#083480; --teal:#008299; --card:#ffffff; --muted:#6b7280; --border:#e5e7eb; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--navy); min-height:100vh; }
+  .layout { display:grid; grid-template-columns: 1fr 420px; min-height:100vh; }
+  .hero { background:linear-gradient(135deg, #040a26 0%, #0e1a4a 50%, #008299 100%); color:#fff; padding:64px 56px; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden; }
+  .hero::before { content:""; position:absolute; inset:0; background:radial-gradient(600px 400px at 80% 20%, rgba(42,168,222,.35), transparent 60%); }
+  .hero > * { position:relative; z-index:1; }
+  .hero .brand { font-weight:800; letter-spacing:.18em; font-size:12px; opacity:.8; }
+  .hero h1 { font-size:52px; line-height:1.02; letter-spacing:-.03em; font-weight:800; margin-top:40px; }
+  .hero h1 .teal { color:#2aa8de; }
+  .hero p { margin-top:16px; opacity:.85; font-size:15px; max-width:40ch; line-height:1.5; }
+  .hero .foot { font-size:10.5px; letter-spacing:.18em; opacity:.7; text-transform:uppercase; }
+  .cardwrap { display:grid; place-items:center; padding:40px; background:var(--bg); }
+  .card { background:var(--card); border-radius:12px; box-shadow:0 18px 40px -20px rgba(4,10,38,.25); padding:32px 28px; width:min(400px,100%); }
+  .card h2 { font-size:20px; font-weight:800; margin-bottom:2px; }
+  .card .sub { font-size:12.5px; color:var(--muted); margin-bottom:20px; }
+  .field { margin-bottom:14px; }
+  .field label { display:block; font-size:10.5px; font-weight:700; letter-spacing:.12em; color:var(--navy); margin-bottom:6px; text-transform:uppercase; }
+  .field input { width:100%; height:42px; padding:0 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--navy); background:#fff; }
+  .field input::placeholder { color:#9ca3af; }
+  .field input:focus { outline:none; border-color:var(--teal); box-shadow:0 0 0 3px rgba(0,130,153,.12); }
+  .btn { width:100%; height:44px; border:0; border-radius:8px; background:var(--navy2); color:#fff; font-weight:700; font-size:13.5px; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; }
+  .btn:hover { filter:brightness(1.08); }
+  .helper { text-align:center; font-size:11.5px; color:var(--muted); margin-top:12px; }
+  .helper a { color:var(--teal); text-decoration:none; font-weight:600; }
+  .divider { height:1px; background:var(--border); margin:16px 0; }
+  .session { text-align:center; font-size:11.5px; color:var(--muted); }
+  @media (max-width:900px){ .layout{grid-template-columns:1fr;} .hero{min-height:40vh;} }
+</style>
+</head>
+<body>
+<div class="layout">
+  <section class="hero">
+    <div class="brand">IA LOCAL · ETECSA</div>
+    <div>
+      <h1>Tu red.<br><span class="teal">Tus modelos.</span><br>Tus datos.</h1>
+      <p>Una plataforma de IA que vive dentro de ETECSA. Nada viaja fuera de la infraestructura.</p>
+    </div>
+    <div class="foot">PLATAFORMA INTERNA DE ETECSA SIN INTERNET RED LOCAL</div>
+  </section>
+  <section class="cardwrap">
+    <div class="card">
+      <h2>Acceso</h2>
+      <p class="sub">Cuenta local o de directorio</p>
+      <div class="field">
+        <label for="u">Usuario</label>
+        <input id="u" type="text" placeholder="tu.usuario" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="p">Contraseña</label>
+        <input id="p" type="password" placeholder="" autocomplete="current-password">
+      </div>
+      <button class="btn" type="button"><span>🔒</span> Entrar</button>
+      <p class="helper">Las cuentas las crea un administrador · <a href="#">Primer arranque</a></p>
+      <div class="divider"></div>
+      <p class="session">Sesión cifrada · 8 h</p>
+    </div>
+  </section>
+</div>
+</body>
+</html>

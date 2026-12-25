@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IA Local · Glass navy</title>
+<style>
+  :root { --navy:#040a26; --navy2:#083480; --teal:#008299; --muted:#9ca3af; --border:rgba(255,255,255,.12); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:radial-gradient(900px 600px at 30% 20%, #0e1a4a, #040a26); color:#e5e7eb; min-height:100vh; }
+  .layout { display:grid; grid-template-columns: 1fr 420px; align-items:center; gap:40px; padding:48px 56px; min-height:100vh; }
+  .hero h1 { font-size:46px; line-height:1.05; letter-spacing:-.02em; font-weight:800; color:#fff; }
+  .hero h1 .teal { color:#2aa8de; }
+  .hero p { margin-top:16px; color:#9ca3af; font-size:15px; max-width:40ch; line-height:1.5; }
+  .card { background:rgba(255,255,255,.06); backdrop-filter:blur(14px); border:1px solid var(--border); border-radius:14px; padding:32px 28px; }
+  .card h2 { font-size:20px; font-weight:800; margin-bottom:2px; color:#fff; }
+  .card .sub { font-size:12.5px; color:#9ca3af; margin-bottom:20px; }
+  .field { margin-bottom:14px; }
+  .field label { display:block; font-size:10.5px; font-weight:700; letter-spacing:.12em; color:#e5e7eb; margin-bottom:6px; text-transform:uppercase; }
+  .field input { width:100%; height:42px; padding:0 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:#fff; background:rgba(255,255,255,.08); }
+  .field input::placeholder { color:#6b7280; }
+  .field input:focus { outline:none; border-color:#2aa8de; box-shadow:0 0 0 3px rgba(42,168,222,.18); }
+  .btn { width:100%; height:44px; border:0; border-radius:8px; background:#2aa8de; color:#040a26; font-weight:700; font-size:13.5px; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; }
+  .btn:hover { filter:brightness(1.08); }
+  .helper { text-align:center; font-size:11.5px; color:#9ca3af; margin-top:12px; }
+  .helper a { color:#2aa8de; text-decoration:none; font-weight:600; }
+  .divider { height:1px; background:var(--border); margin:16px 0; }
+  .session { text-align:center; font-size:11.5px; color:#9ca3af; }
+  .side { position:fixed; left:0; top:0; bottom:0; width:60px; background:var(--navy); display:flex; align-items:center; justify-content:center; }
+  .side span { transform:rotate(-90deg); white-space:nowrap; color:#fff; font-size:11px; letter-spacing:.25em; font-weight:700; opacity:.7; }
+  @media (max-width:900px){ .layout{grid-template-columns:1fr;} .hero{display:none;} }
+</style>
+</head>
+<body>
+<div class="side"><span>IA LOCAL · ETECSA</span></div>
+<div class="layout" style="padding-left:60px;">
+  <section class="hero">
+    <h1>Tu red.<br><span class="teal">Tus modelos.</span><br>Tus datos.</h1>
+    <p>Una plataforma de IA que vive dentro de ETECSA. Nada viaja fuera de la infraestructura.</p>
+  </section>
+  <section class="card">
+    <h2>Acceso</h2>
+    <p class="sub">Cuenta local o de directorio</p>
+    <div class="field">
+      <label for="u">Usuario</label>
+      <input id="u" type="text" placeholder="tu.usuario" autocomplete="username">
+    </div>
+    <div class="field">
+      <label for="p">Contraseña</label>
+      <input id="p" type="password" placeholder="" autocomplete="current-password">
+    </div>
+    <button class="btn" type="button"><span>🔒</span> Entrar</button>
+    <p class="helper">Las cuentas las crea un administrador · <a href="#">Primer arranque</a></p>
+    <div class="divider"></div>
+    <p class="session">Sesión cifrada · 8 h</p>
+  </section>
+</div>
+</body>
+</html>
