@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis ejecuciones (operador) · Ansible Control Center — Maqueta</title>
+    <link href="../../static/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+    <link href="../../static/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+    <link href="../../static/css/app.css" rel="stylesheet">
+    <link href="mockup.css" rel="stylesheet">
+    <link href="../../static/img/favicon-etecsa-32.png" rel="icon" type="image/png" sizes="32x32">
+</head>
+<body class="has-shell">
+<a class="skip-link" href="#main">Saltar al contenido</a>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navegación principal">
+        <a class="brand" href="#main">
+            <span class="brand-logo" aria-hidden="true">
+                <img class="logo-on-dark" src="../../static/img/logo-azul.png" alt="" width="230" height="233">
+                <img class="logo-on-light" src="../../static/img/logo-negro.png" alt="" width="230" height="233">
+            </span>
+            <span>
+                <span class="brand-name">Ansible Control Center</span>
+                <span class="brand-sub">Consola de automatización</span>
+            </span>
+        </a>
+
+        <div class="env-pill">
+            <span class="dot" aria-hidden="true"></span>
+            <span>Entorno <strong>Producción</strong></span>
+            <span class="env-tag">LIVE</span>
+        </div>
+
+        <nav class="nav" aria-label="Secciones">
+            <div class="nav-label">Operación</div>
+            <a class="nav-item" href="#">
+                <i class="bi bi-grid icon" aria-hidden="true"></i> Panel
+            </a>
+            <a class="nav-item" href="#">
+                <i class="bi bi-list-task icon" aria-hidden="true"></i> Tareas
+            </a>
+            <a class="nav-item is-active" href="operador.html" aria-current="page">
+                <i class="bi bi-clock-history icon" aria-hidden="true"></i> Mis ejecuciones
+            </a>
+            <a class="nav-item" href="#">
+                <i class="bi bi-hdd-rack icon" aria-hidden="true"></i> Inventario
+            </a>
+            <a class="nav-item" href="#">
+                <i class="bi bi-calendar2-week icon" aria-hidden="true"></i> Programaciones
+            </a>
+
+            <div class="nav-label">Seguridad</div>
+            <a class="nav-item" href="#">
+                <i class="bi bi-inbox icon" aria-hidden="true"></i> Solicitudes
+                <span class="badge-count is-warn">1</span>
+            </a>
+            <a class="nav-item" href="#">
+                <i class="bi bi-key icon" aria-hidden="true"></i> Credenciales
+            </a>
+        </nav>
+    </aside>
+
+    <div class="app-main">
+        <header class="topbar">
+            <button class="icon-btn menu-btn" id="menuBtn" type="button"
+                    aria-label="Abrir navegación" aria-expanded="false" aria-controls="sidebar">
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+            <div class="crumbs" aria-label="Ruta de navegación">
+                <span>Ansible Control Center</span>
+                <span class="sep" aria-hidden="true">/</span>
+                <strong>Mis ejecuciones</strong>
+            </div>
+            <div class="topbar-actions">
+                <button class="search-trigger" id="searchTrigger" type="button"
+                        aria-label="Buscar o ejecutar un comando" aria-haspopup="dialog"
+                        aria-controls="commandPalette">
+                    <i class="bi bi-search icon-sm" aria-hidden="true"></i>
+                    <span>Buscar o ejecutar…</span>
+                    <kbd>⌘K</kbd>
+                </button>
+                <div class="topbar-divider hide-sm" aria-hidden="true"></div>
+                <button class="icon-btn" id="themeBtn" type="button"
+                        aria-label="Cambiar tema" title="Cambiar tema">
+                    <i class="bi bi-moon-stars" id="themeIcon" aria-hidden="true"></i>
+                </button>
+                <div class="user-menu" id="userMenu">
+                    <button class="user-avatar" id="userMenuBtn" type="button"
+                            aria-haspopup="true" aria-expanded="false"
+                            aria-controls="userMenuPanel" title="ana.perez">
+                        AP
+                    </button>
+                    <div class="user-menu-panel" id="userMenuPanel" hidden>
+                        <div class="user-menu-head">
+                            <span class="user-avatar is-static" aria-hidden="true">AP</span>
+                            <div class="user-menu-meta">
+                                <strong>ana.perez</strong>
+                                <span>Operador</span>
+                            </div>
+                        </div>
+                        <div class="user-menu-links">
+                            <a href="#"><i class="bi bi-person" aria-hidden="true"></i> Mi cuenta</a>
+                            <a href="#"><i class="bi bi-sliders" aria-hidden="true"></i> Preferencias</a>
+                        </div>
+                        <form method="post" action="#" class="user-menu-logout" onsubmit="return false">
+                            <button type="submit" class="user-menu-btn">
+                                <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Cerrar sesión
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-scroll" id="main">
+            <div class="page-head fade-in">
+                <div>
+                    <div class="eyebrow">Operación · Operador</div>
+                    <h1>Mis ejecuciones</h1>
+                    <p class="sub">
+                        Tus lotes en curso y el historial de tus propias ejecuciones.
+                        No se muestran estadísticas globales ni lotes de otros usuarios:
+                        esa vista está reservada a administradores.
+                    </p>
+                </div>
+                <div class="head-actions">
+                    <a class="btn btn-primary" href="#">
+                        <i class="bi bi-play-fill" aria-hidden="true"></i> Nueva ejecución
+                    </a>
+                </div>
+            </div>
+
+            <div class="banner banner-info fade-in" role="status">
+                <div class="banner-icon" aria-hidden="true"><i class="bi bi-person-lock"></i></div>
+                <div>
+                    <div class="banner-title">Vista personal del operador</div>
+                    <div class="banner-text">
+                        Solo ves los lotes que lanzaste y el progreso de tus propias
+                        operaciones. La sección <strong>Estadísticas</strong> no aparece
+                        en tu navegación.
+                    </div>
+                </div>
+            </div>
+
+            <section class="card running-card fade-in" aria-labelledby="running-title">
+                <div class="card-header">
+                    <h2 class="card-title" id="running-title">
+                        <i class="bi bi-activity" aria-hidden="true"></i> En curso
+                    </h2>
+                    <span class="badge bg-info text-dark">1 lote ejecutándose</span>
+                </div>
+                <div class="card-body">
+                    <div class="running-progress-head">
+                        <span>
+                            Lote <a href="#"><code>a3f9c2e1</code></a> ·
+                            <strong>Inventario: Aulas · Planta Baja</strong>
+                        </span>
+                        <span class="text-secondary small">
+                            Zona horaria · <code>America/Caracas</code>
+                        </span>
+                    </div>
+                    <progress class="hora-progress" value="44" max="100"
+                              aria-label="Progreso del lote a3f9c2e1">44 %</progress>
+                    <div class="running-progress-meta">
+                        <span><strong>14</strong> de 32 hosts procesados · 44 %</span>
+                        <span>Iniciado 24/12/2026 09:40:55 · operador <strong>ana.perez</strong></span>
+                    </div>
+                    <div class="mt-3">
+                        <a class="btn btn-primary btn-sm" href="#">
+                            <i class="bi bi-terminal" aria-hidden="true"></i> Ver progreso
+                        </a>
+                        <a class="btn btn-secondary btn-sm" href="#">
+                            <i class="bi bi-stop-circle" aria-hidden="true"></i> Cancelar lote
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card own-history-card fade-in" aria-labelledby="own-history-title">
+                <div class="card-header">
+                    <h2 class="card-title" id="own-history-title">
+                        <i class="bi bi-clock-history" aria-hidden="true"></i> Mis lotes recientes
+                    </h2>
+                    <span class="badge bg-secondary">6 en pantalla</span>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive p-3">
+                        <table class="table table-borderless mb-0 table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Fecha</th>
+                                    <th scope="col">Lote</th>
+                                    <th scope="col">Objetivo</th>
+                                    <th scope="col">Acción</th>
+                                    <th scope="col">Valor</th>
+                                    <th scope="col">Hosts</th>
+                                    <th scope="col">Resultado</th>
+                                    <th scope="col">Duración</th>
+                                    <th scope="col" class="text-end">Detalle</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><small>24/12/2026 09:40:55</small></td>
+                                    <td><a href="#"><code>a3f9c2e1</code></a></td>
+                                    <td><small><code>Inventario: Aulas · Planta Baja</code></small></td>
+                                    <td><small>Zona horaria</small></td>
+                                    <td><small><code>America/Caracas</code></small></td>
+                                    <td><small>14/32 procesados</small></td>
+                                    <td><span class="badge bg-info text-dark">En curso</span></td>
+                                    <td><small>—</small></td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-primary" href="#">
+                                            <i class="bi bi-terminal" aria-hidden="true"></i> Ver progreso
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><small>24/12/2026 09:12:04</small></td>
+                                    <td><a href="#"><code>b7d1e4a2</code></a></td>
+                                    <td><small><code>Inventario: Oficinas · Contabilidad</code></small></td>
+                                    <td><small>Actualización APT</small></td>
+                                    <td><small><code>umbral 10 GB</code></small></td>
+                                    <td><small>18/22 OK · 4 fallos</small></td>
+                                    <td><span class="badge bg-warning text-dark">Completado con incidencias</span></td>
+                                    <td><small>2 min 41 s</small></td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-secondary" href="#">
+                                            <i class="bi bi-list-ul" aria-hidden="true"></i> Ver lote
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><small>24/12/2026 08:55:30</small></td>
+                                    <td><a href="#"><code>c2a8f910</code></a></td>
+                                    <td><small><code>10.24.18.31</code></small></td>
+                                    <td><small>Zona horaria</small></td>
+                                    <td><small><code>America/Caracas</code></small></td>
+                                    <td><small>1/1 OK</small></td>
+                                    <td><span class="badge bg-success">Correcto</span></td>
+                                    <td><small>12.4 s</small></td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-secondary" href="#">
+                                            <i class="bi bi-list-ul" aria-hidden="true"></i> Ver lote
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><small>24/12/2026 08:40:12</small></td>
+                                    <td><a href="#"><code>d9e4b210</code></a></td>
+                                    <td><small><code>Inventario: Aulas · Planta Alta</code></small></td>
+                                    <td><small>Firewall</small></td>
+                                    <td><small><code>perfil estándar</code></small></td>
+                                    <td><small>12/12 OK</small></td>
+                                    <td><span class="badge bg-success">Correcto</span></td>
+                                    <td><small>1 min 08 s</small></td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-secondary" href="#">
+                                            <i class="bi bi-list-ul" aria-hidden="true"></i> Ver lote
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><small>23/12/2026 17:20:44</small></td>
+                                    <td><a href="#"><code>e1a7c033</code></a></td>
+                                    <td><small><code>10.24.20.14</code></small></td>
+                                    <td><small>Hora exacta</small></td>
+                                    <td><small><code>NTP · sync_rtc</code></small></td>
+                                    <td><small>1/1 OK</small></td>
+                                    <td><span class="badge bg-success">Correcto</span></td>
+                                    <td><small>6.1 s</small></td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-secondary" href="#">
+                                            <i class="bi bi-list-ul" aria-hidden="true"></i> Ver lote
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><small>23/12/2026 16:05:09</small></td>
+                                    <td><a href="#"><code>f4b2d811</code></a></td>
+                                    <td><small><code>Inventario: Oficinas · Dirección</code></small></td>
+                                    <td><small>Tapiz</small></td>
+                                    <td><small><code>logo institucional</code></small></td>
+                                    <td><small>3/4 OK · 1 omitido</small></td>
+                                    <td><span class="badge bg-warning text-dark">Completado con incidencias</span></td>
+                                    <td><small>34.0 s</small></td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-secondary" href="#">
+                                            <i class="bi bi-list-ul" aria-hidden="true"></i> Ver lote
+                                        </a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <div class="mock-note">
+                <span>Maqueta estática local · datos de ejemplo · no ejecuta acciones reales</span>
+                <span><a href="index.html">← Ver Estadísticas (solo administrador)</a></span>
+            </div>
+
+            <footer class="app-footer">
+                <span><i class="bi bi-shield-shaded" aria-hidden="true"></i> Ansible Control Center · automatización con Ansible</span>
+                <span>Ejecución real · acceso operator</span>
+            </footer>
+        </main>
+    </div>
+</div>
+
+<div class="overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+<script src="../../static/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="../../static/js/app-shell.js"></script>
+</body>
+</html>

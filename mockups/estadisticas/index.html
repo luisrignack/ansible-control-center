@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estadísticas (administrador) · Ansible Control Center — Maqueta</title>
+    <link href="../../static/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+    <link href="../../static/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+    <link href="../../static/css/app.css" rel="stylesheet">
+    <link href="mockup.css" rel="stylesheet">
+    <link href="../../static/img/favicon-etecsa-32.png" rel="icon" type="image/png" sizes="32x32">
+</head>
+<body class="has-shell">
+<a class="skip-link" href="#main">Saltar al contenido</a>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navegación principal">
+        <a class="brand" href="#main">
+            <span class="brand-logo" aria-hidden="true">
+                <img class="logo-on-dark" src="../../static/img/logo-azul.png" alt="" width="230" height="233">
+                <img class="logo-on-light" src="../../static/img/logo-negro.png" alt="" width="230" height="233">
+            </span>
+            <span>
+                <span class="brand-name">Ansible Control Center</span>
+                <span class="brand-sub">Consola de automatización</span>
+            </span>
+        </a>
+
+        <div class="env-pill">
+            <span class="dot" aria-hidden="true"></span>
+            <span>Entorno <strong>Producción</strong></span>
+            <span class="env-tag">LIVE</span>
+        </div>
+
+        <nav class="nav" aria-label="Secciones">
+            <div class="nav-label">Operación</div>
+            <a class="nav-item" href="#">
+                <i class="bi bi-grid icon" aria-hidden="true"></i> Panel
+            </a>
+            <a class="nav-item" href="#">
+                <i class="bi bi-list-task icon" aria-hidden="true"></i> Tareas
+            </a>
+            <a class="nav-item is-active" href="index.html" aria-current="page">
+                <i class="bi bi-bar-chart-line icon" aria-hidden="true"></i> Estadísticas
+            </a>
+            <a class="nav-item" href="#">
+                <i class="bi bi-hdd-rack icon" aria-hidden="true"></i> Inventario
+            </a>
+            <a class="nav-item" href="#">
+                <i class="bi bi-calendar2-week icon" aria-hidden="true"></i> Programaciones
+            </a>
+
+            <div class="nav-label">Seguridad</div>
+            <a class="nav-item" href="#">
+                <i class="bi bi-inbox icon" aria-hidden="true"></i> Solicitudes
+                <span class="badge-count is-warn">2</span>
+            </a>
+            <a class="nav-item" href="#">
+                <i class="bi bi-key icon" aria-hidden="true"></i> Credenciales
+            </a>
+
+            <div class="nav-label">Administración</div>
+            <a class="nav-item" href="#">
+                <i class="bi bi-people icon" aria-hidden="true"></i> Usuarios
+            </a>
+            <a class="nav-item" href="#">
+                <i class="bi bi-sliders2 icon" aria-hidden="true"></i> Sistema
+            </a>
+        </nav>
+    </aside>
+
+    <div class="app-main">
+        <header class="topbar">
+            <button class="icon-btn menu-btn" id="menuBtn" type="button"
+                    aria-label="Abrir navegación" aria-expanded="false" aria-controls="sidebar">
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+            <div class="crumbs" aria-label="Ruta de navegación">
+                <span>Ansible Control Center</span>
+                <span class="sep" aria-hidden="true">/</span>
+                <strong>Estadísticas</strong>
+            </div>
+            <div class="topbar-actions">
+                <button class="search-trigger" id="searchTrigger" type="button"
+                        aria-label="Buscar o ejecutar un comando" aria-haspopup="dialog"
+                        aria-controls="commandPalette">
+                    <i class="bi bi-search icon-sm" aria-hidden="true"></i>
+                    <span>Buscar o ejecutar…</span>
+                    <kbd>⌘K</kbd>
+                </button>
+                <div class="topbar-divider hide-sm" aria-hidden="true"></div>
+                <button class="icon-btn" id="themeBtn" type="button"
+                        aria-label="Cambiar tema" title="Cambiar tema">
+                    <i class="bi bi-moon-stars" id="themeIcon" aria-hidden="true"></i>
+                </button>
+                <div class="user-menu" id="userMenu">
+                    <button class="user-avatar" id="userMenuBtn" type="button"
+                            aria-haspopup="true" aria-expanded="false"
+                            aria-controls="userMenuPanel" title="luis.rignack">
+                        LR
+                    </button>
+                    <div class="user-menu-panel" id="userMenuPanel" hidden>
+                        <div class="user-menu-head">
+                            <span class="user-avatar is-static" aria-hidden="true">LR</span>
+                            <div class="user-menu-meta">
+                                <strong>luis.rignack</strong>
+                                <span>Administrador</span>
+                            </div>
+                        </div>
+                        <div class="user-menu-links">
+                            <a href="#"><i class="bi bi-person" aria-hidden="true"></i> Mi cuenta</a>
+                            <a href="#"><i class="bi bi-sliders" aria-hidden="true"></i> Preferencias</a>
+                        </div>
+                        <form method="post" action="#" class="user-menu-logout" onsubmit="return false">
+                            <button type="submit" class="user-menu-btn">
+                                <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Cerrar sesión
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-scroll" id="main">
+            <div class="page-head fade-in">
+                <div>
+                    <div class="eyebrow">Operación · Solo administradores</div>
+                    <h1>Estadísticas</h1>
+                    <p class="sub">
+                        Reporte histórico por estación de las ejecuciones reales:
+                        grupo, usuario que ejecutó, usuario del sistema, IP,
+                        SO y versión, resultado y motivo cuando no se pudo aplicar.
+                    </p>
+                </div>
+                <div class="head-actions">
+                    <a class="btn btn-secondary" href="#reporte">
+                        <i class="bi bi-download" aria-hidden="true"></i> Exportar CSV
+                    </a>
+                    <a class="btn btn-outline-secondary" href="#reporte">
+                        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Exportar PDF
+                    </a>
+                    <a class="btn btn-primary" href="#">
+                        <i class="bi bi-play-fill" aria-hidden="true"></i> Nueva ejecución
+                    </a>
+                </div>
+            </div>
+
+            <div class="banner banner-info fade-in" role="status">
+                <div class="banner-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></div>
+                <div>
+                    <div class="banner-title">Vista global reservada a administradores</div>
+                    <div class="banner-text">
+                        Consolida las ejecuciones de todos los operadores. Cada operador
+                        conserva únicamente el acceso a sus propios lotes y progresos.
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-grid kpi-grid fade-in">
+                <div class="stat">
+                    <div class="stat-value">184</div>
+                    <div class="stat-label">Estaciones procesadas</div>
+                    <div class="stat-foot">Últimos 30 días · ejecuciones reales</div>
+                </div>
+                <div class="stat is-ok">
+                    <div class="stat-value">171</div>
+                    <div class="stat-label">Correcto</div>
+                    <div class="stat-foot"><i class="bi bi-check2-circle"></i>121 ya cumplían · 50 modificadas</div>
+                </div>
+                <div class="stat is-warn">
+                    <div class="stat-value">4</div>
+                    <div class="stat-label">Requieren atención</div>
+                    <div class="stat-foot">APT: migración o poco espacio</div>
+                </div>
+                <div class="stat is-danger">
+                    <div class="stat-value">9</div>
+                    <div class="stat-label">Fallidos</div>
+                    <div class="stat-foot">Con motivo estructurado</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">6</div>
+                    <div class="stat-label">Omitidos</div>
+                    <div class="stat-foot">Bloqueo, cancelación o presupuesto</div>
+                </div>
+                <div class="stat is-info">
+                    <div class="stat-value">11.4 s</div>
+                    <div class="stat-label">Duración media</div>
+                    <div class="stat-foot">p95 48.2 s · por estación</div>
+                </div>
+            </div>
+
+            <div class="chart-grid fade-in">
+                <section class="card chart-card" aria-labelledby="dist-title">
+                    <div class="card-header">
+                        <h2 class="card-title" id="dist-title">
+                            <i class="bi bi-pie-chart" aria-hidden="true"></i> Resultado de las estaciones
+                        </h2>
+                        <span class="badge bg-secondary">184 en el periodo</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-title-row">
+                            <h3>Correcto: 171 de 184</h3>
+                            <span>92,9 % correcto</span>
+                        </div>
+                        <div class="stacked-bar" role="img"
+                             aria-label="121 ya cumplían, 50 modificadas, 4 requieren atención, 9 fallidas y 6 omitidas">
+                            <span class="seg-ok-same" style="width: 65.8%" title="121 ya cumplían"></span>
+                            <span class="seg-ok-changed" style="width: 27.2%" title="50 modificadas"></span>
+                            <span class="seg-warn" style="width: 2.2%" title="4 requieren atención"></span>
+                            <span class="seg-danger" style="width: 4.9%" title="9 fallidas"></span>
+                            <span class="seg-muted" style="width: 3.3%" title="6 omitidas"></span>
+                        </div>
+                        <div class="legend">
+                            <span class="legend-item">
+                                <span class="legend-dot seg-ok-same"></span>
+                                Ya cumplían <strong>121</strong> <small>Correcto, sin cambios</small>
+                            </span>
+                            <span class="legend-item">
+                                <span class="legend-dot seg-ok-changed"></span>
+                                Modificadas <strong>50</strong> <small>Correcto, cambio aplicado</small>
+                            </span>
+                            <span class="legend-item">
+                                <span class="legend-dot seg-warn"></span>
+                                Atención <strong>4</strong>
+                            </span>
+                            <span class="legend-item">
+                                <span class="legend-dot seg-danger"></span>
+                                Fallidas <strong>9</strong>
+                            </span>
+                            <span class="legend-item">
+                                <span class="legend-dot seg-muted"></span>
+                                Omitidas <strong>6</strong>
+                            </span>
+                        </div>
+                        <div class="chart-note">
+                            <strong>Correcto en verde en ambos casos.</strong>
+                            El reporte diferencia «ya cumplía» de «modificado» como
+                            detalle de auditoría, pero nunca presenta una estación
+                            correcta como fallo u omisión.
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card chart-card" aria-labelledby="reasons-title">
+                    <div class="card-header">
+                        <h2 class="card-title" id="reasons-title">
+                            <i class="bi bi-list-columns-reverse" aria-hidden="true"></i> Motivos registrados
+                        </h2>
+                        <span class="badge bg-secondary">19 con incidencia</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="bar-list">
+                            <div class="bar-row">
+                                <span class="bar-name" title="Sin respuesta (posible apagada o sin ruta)">Sin respuesta / sin ruta</span>
+                                <span class="bar-track"><span class="bar-fill is-danger" style="width: 100%"></span></span>
+                                <span class="bar-count">3</span>
+                            </div>
+                            <div class="bar-row">
+                                <span class="bar-name" title="Host ocupado, cancelado o presupuesto agotado">Bloqueo, cancelación o límite</span>
+                                <span class="bar-track"><span class="bar-fill is-muted" style="width: 100%"></span></span>
+                                <span class="bar-count">6</span>
+                            </div>
+                            <div class="bar-row">
+                                <span class="bar-name" title="Migración de distribución o espacio insuficiente">Migración o poco espacio</span>
+                                <span class="bar-track"><span class="bar-fill is-warn" style="width: 66%"></span></span>
+                                <span class="bar-count">4</span>
+                            </div>
+                            <div class="bar-row">
+                                <span class="bar-name" title="SSH o WinRM rechazado o filtrado">SSH / WinRM rechazado</span>
+                                <span class="bar-track"><span class="bar-fill is-danger" style="width: 66%"></span></span>
+                                <span class="bar-count">2</span>
+                            </div>
+                            <div class="bar-row">
+                                <span class="bar-name" title="Credenciales rechazadas por SSH/WinRM o sudo">Credenciales rechazadas</span>
+                                <span class="bar-track"><span class="bar-fill is-danger" style="width: 66%"></span></span>
+                                <span class="bar-count">2</span>
+                            </div>
+                            <div class="bar-row">
+                                <span class="bar-name" title="Verificación final fallida tras ejecutar el playbook">Verificación final fallida</span>
+                                <span class="bar-track"><span class="bar-fill is-danger" style="width: 66%"></span></span>
+                                <span class="bar-count">2</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <section class="card filter-card fade-in" aria-labelledby="filters-title">
+                <div class="card-header">
+                    <h2 class="card-title" id="filters-title">
+                        <i class="bi bi-funnel" aria-hidden="true"></i> Filtros del reporte
+                    </h2>
+                    <span class="badge bg-secondary">Retención: 180 días</span>
+                </div>
+                <div class="card-body">
+                    <form class="filter-grid" action="#reporte" method="get" onsubmit="return false">
+                        <div class="filter-field span-2">
+                            <label for="from">Desde</label>
+                            <input class="form-control" id="from" name="from" type="date" value="2026-11-24">
+                        </div>
+                        <div class="filter-field span-2">
+                            <label for="to">Hasta</label>
+                            <input class="form-control" id="to" name="to" type="date" value="2026-12-24">
+                        </div>
+                        <div class="filter-field span-2">
+                            <label for="group">Grupo</label>
+                            <select class="form-select" id="group" name="group">
+                                <option value="">Todos los grupos</option>
+                                <option>Aulas · Planta Baja</option>
+                                <option>Aulas · Planta Alta</option>
+                                <option>Oficinas · Contabilidad</option>
+                                <option>Oficinas · Dirección</option>
+                            </select>
+                        </div>
+                        <div class="filter-field span-2">
+                            <label for="action">Acción</label>
+                            <select class="form-select" id="action" name="action">
+                                <option value="">Todas</option>
+                                <option>Zona horaria</option>
+                                <option>Hora exacta</option>
+                                <option>Tapiz</option>
+                                <option>Actualización APT</option>
+                                <option>Contraseña</option>
+                                <option>Firewall</option>
+                            </select>
+                        </div>
+                        <div class="filter-field span-2">
+                            <label for="result">Resultado</label>
+                            <select class="form-select" id="result" name="result">
+                                <option value="">Todos</option>
+                                <option>Correcto · ya cumplía</option>
+                                <option>Correcto · modificada</option>
+                                <option>Requiere atención</option>
+                                <option>Fallido</option>
+                                <option>Omitido</option>
+                            </select>
+                        </div>
+                        <div class="filter-field span-2">
+                            <label for="operator">Ejecutado por</label>
+                            <select class="form-select" id="operator" name="operator">
+                                <option value="">Todos los operadores</option>
+                                <option>luis.rignack</option>
+                                <option>ana.perez</option>
+                                <option>carlos.mora</option>
+                                <option>agenda:cierre-de-mes</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-field span-4">
+                            <label for="q">Buscar</label>
+                            <input class="form-control" id="q" name="q" type="search"
+                                   placeholder="IP, nombre de estación o texto del motivo…">
+                        </div>
+                        <div class="filter-field span-3">
+                            <label for="os">SO y versión</label>
+                            <select class="form-select" id="os" name="os">
+                                <option value="">Cualquier sistema</option>
+                                <option>Ubuntu 22.04.1 LTS</option>
+                                <option>Ubuntu 20.04.6 LTS</option>
+                                <option>Windows 10 Pro 22H2 (19045)</option>
+                                <option>Windows 10 Pro 21H2</option>
+                            </select>
+                        </div>
+                        <div class="filter-field span-2">
+                            <label for="reason">Motivo</label>
+                            <select class="form-select" id="reason" name="reason">
+                                <option value="">Cualquiera</option>
+                                <option>Sin respuesta</option>
+                                <option>SSH/WinRM rechazado</option>
+                                <option>Credenciales rechazadas</option>
+                                <option>Verificación fallida</option>
+                                <option>Migración / espacio</option>
+                                <option>Bloqueo / cancelación</option>
+                            </select>
+                        </div>
+                        <div class="filter-actions">
+                            <button class="btn btn-primary btn-sm" type="submit">
+                                <i class="bi bi-funnel" aria-hidden="true"></i> Filtrar
+                            </button>
+                            <button class="btn btn-secondary btn-sm" type="reset">
+                                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Limpiar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="card fade-in" id="reporte" aria-labelledby="report-title">
+                <div class="card-header">
+                    <h2 class="card-title" id="report-title">
+                        <i class="bi bi-table" aria-hidden="true"></i> Reporte por estación
+                    </h2>
+                    <span class="badge bg-secondary">184 estaciones · página 1 de 19</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-borderless mb-0 table-sm report-table align-middle">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Fecha y hora</th>
+                                    <th scope="col">Grupo</th>
+                                    <th scope="col">Estación</th>
+                                    <th scope="col">SO y versión</th>
+                                    <th scope="col">Acción</th>
+                                    <th scope="col">Ejecutado por</th>
+                                    <th scope="col">Usuario del sistema</th>
+                                    <th scope="col">Resultado</th>
+                                    <th scope="col">Motivo / detalle</th>
+                                    <th scope="col" class="text-end">Duración</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="nowrap">24/12/2026<br><span class="cell-sub">09:41:12</span></td>
+                                    <td>Aulas · Planta Baja</td>
+                                    <td class="host-cell">
+                                        <code>10.24.18.31</code>
+                                        <small>PC-LAB-031</small>
+                                    </td>
+                                    <td>Ubuntu 22.04.1 LTS</td>
+                                    <td>
+                                        Zona horaria
+                                        <span class="cell-sub"><code>America/Caracas</code></span>
+                                    </td>
+                                    <td class="executor-cell"><span class="operator-name">luis.rignack</span></td>
+                                    <td class="executor-cell">
+                                        <span class="system-user"><i class="bi bi-person-badge" aria-hidden="true"></i> root (SSH)</span>
+                                    </td>
+                                    <td>
+                                        <div class="result-cell">
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle" aria-hidden="true"></i> Correcto
+                                            </span>
+                                            <span class="outcome-chip is-changed">
+                                                <i class="bi bi-pencil-square" aria-hidden="true"></i> Modificado en esta ejecución
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="reason-cell"><span class="reason-muted">—</span></td>
+                                    <td class="text-end nowrap">12.4 s</td>
+                                </tr>
+                                <tr>
+                                    <td class="nowrap">24/12/2026<br><span class="cell-sub">09:39:58</span></td>
+                                    <td>Aulas · Planta Baja</td>
+                                    <td class="host-cell">
+                                        <code>10.24.18.32</code>
+                                        <small>PC-LAB-032</small>
+                                    </td>
+                                    <td>Ubuntu 22.04.1 LTS</td>
+                                    <td>
+                                        Zona horaria
+                                        <span class="cell-sub"><code>America/Caracas</code></span>
+                                    </td>
+                                    <td class="executor-cell"><span class="operator-name">luis.rignack</span></td>
+                                    <td class="executor-cell">
+                                        <span class="system-user"><i class="bi bi-person-badge" aria-hidden="true"></i> root (SSH)</span>
+                                    </td>
+                                    <td>
+                                        <div class="result-cell">
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle" aria-hidden="true"></i> Correcto
+                                            </span>
+                                            <span class="outcome-chip is-same">
+                                                <i class="bi bi-check2-all" aria-hidden="true"></i> Ya cumplía; sin cambios
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="reason-cell"><span class="reason-muted">—</span></td>
+                                    <td class="text-end nowrap">4.8 s</td>
+                                </tr>
+                                <tr>
+                                    <td class="nowrap">24/12/2026<br><span class="cell-sub">09:38:20</span></td>
+                                    <td>Oficinas · Contabilidad</td>
+                                    <td class="host-cell">
+                                        <code>10.24.20.14</code>
+                                        <small>PC-CONT-14</small>
+                                    </td>
+                                    <td>Windows 10 Pro 22H2 (19045)</td>
+                                    <td>
+                                        Zona horaria
+                                        <span class="cell-sub"><code>America/Caracas</code></span>
+                                    </td>
+                                    <td class="executor-cell"><span class="operator-name">ana.perez</span></td>
+                                    <td class="executor-cell">
+                                        <span class="system-user"><i class="bi bi-person-badge" aria-hidden="true"></i> Administrator (WinRM)</span>
+                                    </td>
+                                    <td>
+                                        <div class="result-cell">
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle" aria-hidden="true"></i> Correcto
+                                            </span>
+                                            <span class="outcome-chip is-changed">
+                                                <i class="bi bi-pencil-square" aria-hidden="true"></i> Modificado en esta ejecución
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="reason-cell"><span class="reason-muted">—</span></td>
+                                    <td class="text-end nowrap">21.7 s</td>
+                                </tr>
+                                <tr>
+                                    <td class="nowrap">24/12/2026<br><span class="cell-sub">09:36:03</span></td>
+                                    <td>Aulas · Planta Alta</td>
+                                    <td class="host-cell">
+                                        <code>10.24.19.7</code>
+                                        <small>PC-LAB-077</small>
+                                    </td>
+                                    <td>Ubuntu 22.04.1 LTS</td>
+                                    <td>Actualización APT</td>
+                                    <td class="executor-cell"><span class="operator-name">ana.perez</span></td>
+                                    <td class="executor-cell">
+                                        <span class="system-user"><i class="bi bi-person-badge" aria-hidden="true"></i> root (SSH)</span>
+                                    </td>
+                                    <td>
+                                        <div class="result-cell">
+                                            <span class="badge bg-warning text-dark">
+                                                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Requiere atención
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="reason-cell">
+                                        <span class="reason-text">Migración de distribución requerida antes de actualizar</span>
+                                        <span class="reason-code">attention_apt_migration</span>
+                                    </td>
+                                    <td class="text-end nowrap">47.1 s</td>
+                                </tr>
+                                <tr>
+                                    <td class="nowrap">24/12/2026<br><span class="cell-sub">09:34:44</span></td>
+                                    <td>Aulas · Planta Baja</td>
+                                    <td class="host-cell">
+                                        <code>10.24.18.45</code>
+                                        <small>PC-LAB-045</small>
+                                    </td>
+                                    <td>Windows 10 Pro 22H2 (19045)</td>
+                                    <td>Firewall</td>
+                                    <td class="executor-cell"><span class="operator-name">luis.rignack</span></td>
+                                    <td class="executor-cell">
+                                        <span class="system-user"><i class="bi bi-person-badge" aria-hidden="true"></i> Administrator (WinRM)</span>
+                                    </td>
+                                    <td>
+                                        <div class="result-cell">
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle" aria-hidden="true"></i> Correcto
+                                            </span>
+                                            <span class="outcome-chip is-same">
+                                                <i class="bi bi-check2-all" aria-hidden="true"></i> Ya cumplía; sin cambios
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="reason-cell"><span class="reason-muted">—</span></td>
+                                    <td class="text-end nowrap">8.2 s</td>
+                                </tr>
+                                <tr>
+                                    <td class="nowrap">24/12/2026<br><span class="cell-sub">09:33:10</span></td>
+                                    <td>Oficinas · Dirección</td>
+                                    <td class="host-cell">
+                                        <code>10.24.20.2</code>
+                                        <small>PC-DIR-02</small>
+                                    </td>
+                                    <td>Ubuntu 22.04.1 LTS</td>
+                                    <td>
+                                        Zona horaria
+                                        <span class="cell-sub"><code>America/Caracas</code></span>
+                                    </td>
+                                    <td class="executor-cell"><span class="operator-name">luis.rignack</span></td>
+                                    <td class="executor-cell">
+                                        <span class="system-user"><i class="bi bi-person-badge" aria-hidden="true"></i> root (SSH)</span>
+                                    </td>
+                                    <td>
+                                        <div class="result-cell">
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-x-circle" aria-hidden="true"></i> Fallido
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="reason-cell">
+                                        <span class="reason-text">Responde a ping, pero SSH rechaza o filtra la conexión</span>
+                                        <span class="reason-code">icmp_ok_ssh_refused</span>
+                                    </td>
+                                    <td class="text-end nowrap">3.2 s</td>
+                                </tr>
+                                <tr>
+                                    <td class="nowrap">24/12/2026<br><span class="cell-sub">09:31:55</span></td>
+                                    <td>Aulas · Planta Alta</td>
+                                    <td class="host-cell">
+                                        <code>10.24.19.18</code>
+                                        <small>PC-LAB-118</small>
+                                    </td>
+                                    <td>Windows 10 Pro 21H2</td>
+                                    <td>
+                                        Zona horaria
+                                        <span class="cell-sub"><code>America/Caracas</code></span>
+                                    </td>
+                                    <td class="executor-cell"><span class="operator-name">carlos.mora</span></td>
+                                    <td class="executor-cell">
+                                        <span class="system-user"><i class="bi bi-person-badge" aria-hidden="true"></i> Administrator (WinRM)</span>
+                                    </td>
+                                    <td>
+                                        <div class="result-cell">
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-x-circle" aria-hidden="true"></i> Fallido
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="reason-cell">
+                                        <span class="reason-text">Sin respuesta (posiblemente apagada, desconectada o sin ruta de red)</span>
+                                        <span class="reason-code">unreachable_no_response</span>
+                                    </td>
+                                    <td class="text-end nowrap">15.0 s</td>
+                                </tr>
+                                <tr>
+                                    <td class="nowrap">24/12/2026<br><span class="cell-sub">09:30:42</span></td>
+                                    <td>Aulas · Planta Baja</td>
+                                    <td class="host-cell">
+                                        <code>10.24.18.60</code>
+                                        <small>PC-LAB-060</small>
+                                    </td>
+                                    <td>Ubuntu 20.04.6 LTS</td>
+                                    <td>Actualización APT</td>
+                                    <td class="executor-cell"><span class="operator-name">carlos.mora</span></td>
+                                    <td class="executor-cell">
+                                        <span class="system-user"><i class="bi bi-person-badge" aria-hidden="true"></i> root (SSH)</span>
+                                    </td>
+                                    <td>
+                                        <div class="result-cell">
+                                            <span class="badge bg-secondary">
+                                                <i class="bi bi-slash-circle" aria-hidden="true"></i> Omitido
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="reason-cell">
+                                        <span class="reason-text">Host ocupado por otro lote en curso</span>
+                                        <span class="reason-code">host_locked_by_other_batch</span>
+                                    </td>
+                                    <td class="text-end nowrap">0.1 s</td>
+                                </tr>
+                                <tr>
+                                    <td class="nowrap">24/12/2026<br><span class="cell-sub">09:29:18</span></td>
+                                    <td>Oficinas · Contabilidad</td>
+                                    <td class="host-cell">
+                                        <code>10.24.20.33</code>
+                                        <small>PC-CONT-33</small>
+                                    </td>
+                                    <td>Ubuntu 22.04.1 LTS</td>
+                                    <td>
+                                        Zona horaria
+                                        <span class="cell-sub"><code>America/Caracas</code></span>
+                                    </td>
+                                    <td class="executor-cell"><span class="operator-name">ana.perez</span></td>
+                                    <td class="executor-cell">
+                                        <span class="system-user"><i class="bi bi-person-badge" aria-hidden="true"></i> root (SSH)</span>
+                                    </td>
+                                    <td>
+                                        <div class="result-cell">
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-x-circle" aria-hidden="true"></i> Fallido
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="reason-cell">
+                                        <span class="reason-text">Playbook ejecutado; la verificación final no coincide</span>
+                                        <span class="reason-code">verification_failed</span>
+                                    </td>
+                                    <td class="text-end nowrap">14.8 s</td>
+                                </tr>
+                                <tr>
+                                    <td class="nowrap">24/12/2026<br><span class="cell-sub">09:27:40</span></td>
+                                    <td>Oficinas · Contabilidad</td>
+                                    <td class="host-cell">
+                                        <code>10.24.20.12</code>
+                                        <small>PC-CONT-12</small>
+                                    </td>
+                                    <td>Ubuntu 22.04.1 LTS</td>
+                                    <td>
+                                        Hora exacta
+                                        <span class="cell-sub"><code>NTP · sync_rtc</code></span>
+                                    </td>
+                                    <td class="executor-cell"><span class="operator-name">luis.rignack</span></td>
+                                    <td class="executor-cell">
+                                        <span class="system-user"><i class="bi bi-person-badge" aria-hidden="true"></i> root (SSH)</span>
+                                    </td>
+                                    <td>
+                                        <div class="result-cell">
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle" aria-hidden="true"></i> Correcto
+                                            </span>
+                                            <span class="outcome-chip is-changed">
+                                                <i class="bi bi-pencil-square" aria-hidden="true"></i> Modificado en esta ejecución
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="reason-cell"><span class="reason-muted">—</span></td>
+                                    <td class="text-end nowrap">5.6 s</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pagination-bar">
+                        <span>Mostrando 10 de 184 estaciones · página 1 de 19</span>
+                        <span class="pages" aria-label="Paginación del reporte">
+                            <a class="page-link-ui is-disabled" href="#" aria-disabled="true"><i class="bi bi-chevron-left"></i></a>
+                            <a class="page-link-ui is-active" href="#" aria-current="page">1</a>
+                            <a class="page-link-ui" href="#">2</a>
+                            <a class="page-link-ui" href="#">3</a>
+                            <span>…</span>
+                            <a class="page-link-ui" href="#">19</a>
+                            <a class="page-link-ui" href="#"><i class="bi bi-chevron-right"></i></a>
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <div class="mock-note">
+                <span>Maqueta estática local · datos de ejemplo · no ejecuta acciones reales</span>
+                <span><a href="operador.html">Ver vista de operador (solo sus ejecuciones) →</a></span>
+            </div>
+
+            <footer class="app-footer">
+                <span><i class="bi bi-shield-shaded" aria-hidden="true"></i> Ansible Control Center · automatización con Ansible</span>
+                <span>Ejecución real · acceso admin</span>
+            </footer>
+        </main>
+    </div>
+</div>
+
+<div class="overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+<script src="../../static/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="../../static/js/app-shell.js"></script>
+</body>
+</html>
