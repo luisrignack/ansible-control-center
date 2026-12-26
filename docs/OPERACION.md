@@ -830,9 +830,12 @@ sudo systemctl start ansible-control-center
 ```
 
 `init-db` es idempotente y aplica migraciones no destructivas. El esquema
-actual es `PRAGMA user_version = 22`. La migración v22 añade
+actual es `PRAGMA user_version = 25`. La migración v22 añade
 `users.session_version`: las sesiones y cookies «remember» emitidas antes de
 actualizar dejan de autenticar y piden volver a iniciar sesión una vez.
+La migración v25 añade `users.access_pending`: las cuentas LDAPS nuevas
+quedan pendientes hasta que un administrador les asigne un rol; las cuentas
+existentes conservan su acceso (`access_pending = 0`).
 
 > Si el despliegue es Docker Compose con el paquete offline, sigue
 > [ACTUALIZACION_PRODUCCION](ACTUALIZACION_PRODUCCION.md): cubre la
@@ -856,7 +859,11 @@ contraseña y rol, además de las cuentas corporativas LDAPS:
 - **LDAPS**: no tienen contraseña local ni se eliminan desde aquí. Su
   contraseña se cambia en el directorio y, si quieres bloquear el acceso, usa
   «Desactivar». El sistema nunca permite quedarse sin un administrador local
-  activo.
+  activo. Un usuario LDAPS nuevo puede autenticarse, pero aterriza en
+  `/acceso-pendiente` (solo puede cerrar sesión) mientras los administradores
+  ven un **cintillo naranja** en la parte superior del sistema con el enlace a
+  `/usuarios`; al asignarle un rol con «Asignar y habilitar» el cintillo
+  desaparece y la cuenta obtiene acceso.
 
 Los cambios quedan en `/sistema?tab=auditoria` como `local_user_created`,
 `password_changed` y `local_user_deleted`.

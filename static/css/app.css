@@ -262,6 +262,45 @@ html[data-theme="light"] .brand-logo {
 .user-card .icon-btn { width: 28px; height: 28px; }
 
 .app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* Cintillo naranja de aviso para administradores: nuevos usuarios LDAP
+   pendientes de que se les asigne un rol. Desaparece al asignarlo. */
+.pending-ribbon {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; padding: 10px 28px;
+    background: linear-gradient(90deg, #fb923c, #f97316);
+    border-bottom: 1px solid #c2410c;
+    color: #2b1400; font-size: 13px; font-weight: 600;
+    position: relative; z-index: 41;
+}
+.pending-ribbon-text { display: flex; align-items: center; gap: 9px; }
+.pending-ribbon-text .bi { font-size: 16px; color: #7c2d12; }
+.pending-ribbon-text strong { font-weight: 750; }
+.pending-ribbon-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 999px;
+    background: #7c2d12; color: #fff; font-size: 12.5px;
+    font-weight: 650; text-decoration: none; white-space: nowrap;
+    border: 1px solid rgba(255, 255, 255, .35);
+    transition: background .15s, transform .15s;
+}
+.pending-ribbon-link:hover { background: #431407; color: #fff; }
+.pending-ribbon-link:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pending-access-card { text-align: center; }
+.pending-access-icon {
+    width: 58px; height: 58px; margin: 0 auto 14px;
+    border-radius: 16px; display: grid; place-items: center;
+    background: linear-gradient(145deg, #fb923c, #f97316);
+    color: #2b1400; font-size: 26px;
+    box-shadow: 0 10px 24px -12px rgba(234, 88, 12, .8);
+}
+.pending-access-card h2 { font-size: 18px; margin-bottom: 6px; }
+.pending-access-card .alert { font-size: 12.5px; }
+.pending-access-actions {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+    margin-top: 16px;
+}
+.pending-access-actions form { margin: 0; }
+tr.is-pending-access td { background: rgba(249, 115, 22, .08); }
 .topbar {
     position: sticky; top: 0; z-index: 40; height: var(--topbar-h);
     display: flex; align-items: center; gap: 14px; padding: 0 28px;

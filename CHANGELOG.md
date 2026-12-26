@@ -6,6 +6,21 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.34] — 2026-12-26
+
+### Añadido
+
+- **Aprobación de cuentas LDAPS nuevas:** en su primer login, la cuenta
+  sombra queda pendiente (`users.access_pending`, esquema v25) y solo puede
+  ver `/acceso-pendiente`, que le informa de que se ha enviado un mensaje a
+  los administradores solicitando su acceso. Cualquier otra ruta la redirige
+  a ese aviso y puede cerrar sesión.
+- **Cintillo naranja para administradores:** en la parte superior del sistema
+  aparece un aviso con las cuentas nuevas pendientes y un enlace a
+  `/usuarios`; en la tabla de usuarios se marcan como «pendiente de rol».
+  Al asignar un rol (`/usuarios/rol`) el acceso queda habilitado y el cintillo
+  desaparece. Las cuentas LDAPS ya existentes conservan su acceso.
+
 ## [0.9.33] — 2026-12-26
 
 ### Eliminado

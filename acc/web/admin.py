@@ -439,6 +439,7 @@ def usuarios_rol():
         )
         return redirect(url_for("usuarios"))
 
+    was_access_pending = target.access_pending
     try:
         User.set_role(username, new_role, db_path=runtime.get_db_path())
     except ValueError as exc:
@@ -449,10 +450,18 @@ def usuarios_rol():
         username,
         _client_ip(),
         "role_updated",
-        f"El admin '{current_user.username}' fijó rol " f"'{new_role}'",
+        f"El admin '{current_user.username}' fijó rol "
+        f"'{new_role}'"
+        + (" y habilitó el acceso pendiente" if was_access_pending else ""),
         db_path=runtime.get_db_path(),
     )
-    flash(f"Rol de '{username}' actualizado.", "success")
+    if was_access_pending:
+        flash(
+            f"Rol de '{username}' actualizado y acceso habilitado.",
+            "success",
+        )
+    else:
+        flash(f"Rol de '{username}' actualizado.", "success")
     return redirect(
         url_for("usuarios") + (f"#{next_username}" if next_username else "")
     )

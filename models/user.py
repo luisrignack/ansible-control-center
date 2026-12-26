@@ -105,6 +105,7 @@ class User(UserMixin):
         totp_confirmed_at: str = "",
         totp_last_step: int = 0,
         totp_recovery_hashes: str = "[]",
+        access_pending: int = 0,
     ):
         self.id = id
         self.username = username
@@ -128,6 +129,9 @@ class User(UserMixin):
         self.totp_confirmed_at = totp_confirmed_at or ""
         self.totp_last_step = int(totp_last_step or 0)
         self.totp_recovery_hashes = totp_recovery_hashes or "[]"
+        # Una cuenta LDAPS nueva permanece pendiente hasta que un
+        # administrador le asigne un rol explícitamente en /usuarios.
+        self.access_pending = bool(access_pending)
 
     def get_id(self) -> str:  # Flask-Login
         """Identificador de sesión ligado a la versión de la contraseña."""
@@ -332,7 +336,8 @@ class User(UserMixin):
             db_path = _default_db_path()
         with get_connection(db_path) as conn:
             cursor = conn.execute(
-                "UPDATE users SET role = ? WHERE username = ?", (role, username)
+                "UPDATE users SET role = ?, access_pending = 0 WHERE username = ?",
+                (role, username),
             )
             return bool(cursor.rowcount)
 
@@ -355,6 +360,7 @@ class User(UserMixin):
         is_active: bool = True,
         role: str = "admin",
         auth_source: str = "local",
+        access_pending: bool = False,
     ) -> User:
         """Crea el usuario o actualiza sus credenciales si ya existe.
 
@@ -391,8 +397,8 @@ class User(UserMixin):
                 """
                 INSERT INTO users
                     (username, password_hash, is_active, created_at, role,
-                     auth_source)
-                VALUES (?, ?, ?, ?, ?, ?)
+                     auth_source, access_pending)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(username) DO UPDATE SET
                     password_hash = excluded.password_hash,
                     session_version = CASE
@@ -412,6 +418,7 @@ class User(UserMixin):
                     created_at,
                     role,
                     auth_source,
+                    1 if access_pending else 0,
                 ),
             )
 
@@ -485,7 +492,7 @@ class User(UserMixin):
         "SELECT id, username, password_hash, is_active, created_at, role, "
         "failed_attempts, locked_until, auth_source, session_version, "
         "totp_secret, totp_enabled, totp_confirmed_at, totp_last_step, "
-        "totp_recovery_hashes FROM users "
+        "totp_recovery_hashes, access_pending FROM users "
     )
 
     @classmethod
@@ -527,6 +534,20 @@ class User(UserMixin):
         with get_connection(db_path) as conn:
             rows = conn.execute(
                 cls._SELECT + "ORDER BY username COLLATE NOCASE"
+            ).fetchall()
+
+        return [cls(*row) for row in rows]
+
+    @classmethod
+    def list_pending_access(cls, db_path: str | None = None) -> list[User]:
+        """Cuentas nuevas pendientes de que un admin les asigne un rol."""
+        if db_path is None:
+            db_path = _default_db_path()
+
+        with get_connection(db_path) as conn:
+            rows = conn.execute(
+                cls._SELECT
+                + "WHERE access_pending = 1 ORDER BY created_at, username"
             ).fetchall()
 
         return [cls(*row) for row in rows]

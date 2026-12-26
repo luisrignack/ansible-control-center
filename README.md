@@ -57,11 +57,11 @@ escaneo de vulnerabilidades de las imágenes con Trivy en el CI.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.33`) y los tags de Docker:
+de Git (`v0.9.34`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.33` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.34` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -223,9 +223,14 @@ conserva una copia de `VERSION`.
   directorio (bind de solo lectura) y valida la contraseña con un bind
   simple al DN del usuario (modelo Nuxeo). La
   contraseña no se guarda en la aplicación; en el primer login se crea una
-  cuenta con rol básico (`viewer`) que el **admin local promueve en
-  `/usuarios`**: asigna roles (`viewer`/`operator`/`admin`) y activa o
-  desactiva cuentas. Además, `/usuarios` permite **crear cuentas locales**
+  cuenta sombra **pendiente de aprobación**: el usuario solo ve la vista
+  `/acceso-pendiente`, que le informa de que se ha enviado un mensaje a los
+  administradores solicitando su acceso. Los administradores ven un
+  **cintillo naranja** en la parte superior del sistema que enlaza a
+  `/usuarios`; al asignar un rol a la cuenta el cintillo desaparece y el
+  usuario obtiene acceso. En `/usuarios` se asignan roles
+  (`operator`/`admin`) y se activan o desactivan cuentas. Además,
+  `/usuarios` permite **crear cuentas locales**
   con contraseña propia, **cambiarla** y **eliminarlas**; al eliminar una
   cuenta local, sus programaciones y grupos privados pasan al admin que
   ejecuta el borrado. Las cuentas LDAPS se validan siempre en el directorio,
@@ -595,7 +600,7 @@ una `ACC_SECRET_KEY` aleatoria.
 | `ACC_LDAP_RETRIES` | `2` | Reintentos ante fallo de red |
 | `ACC_LDAP_TLS_VERIFY` | `1` | Validar el certificado TLS |
 | `ACC_LDAP_TLS_CA_FILE` | CA del sistema | Archivo de la CA del directorio |
-| `ACC_LDAP_DEFAULT_ROLE` | `viewer` | Rol de la cuenta en el primer login |
+| `ACC_LDAP_DEFAULT_ROLE` | `operator` | Rol provisional de la cuenta sombra (el acceso efectivo lo asigna un admin en `/usuarios`) |
 
 ### Notificaciones por correo
 
@@ -774,6 +779,7 @@ administrador desactiva **Modo simulación** en **Sistema → Ajustes**
 | GET | `/batches/<batch_id>` | Sí | Detalle del lote y hosts |
 | GET | `/batches/<batch_id>/migracion.pdf` | Sí | Informe PDF de migración de un lote |
 | GET | `/preview/<batch_id>` | Sí | Redirección al detalle del lote |
+| GET | `/acceso-pendiente` | Sesión | Aviso para cuentas LDAPS nuevas pendientes de rol |
 | GET | `/usuarios` | Admin | Cuentas locales y LDAPS, roles y acceso LDAPS |
 | POST | `/usuarios/crear` | Admin | Alta de cuenta local con contraseña |
 | POST | `/usuarios/password` | Admin | Cambio de contraseña local |

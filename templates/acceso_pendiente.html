@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Acceso pendiente{% endblock %}
+
+{% block content %}
+<div class="auth-card pending-access-card">
+    <div class="auth-brand">
+        {% include "_brand_logo.html" %}
+        <div>
+            <h1>Plataforma de automatización de tareas</h1>
+            <p>Solicitud de acceso</p>
+        </div>
+    </div>
+
+    <div class="pending-access-icon" aria-hidden="true">
+        <i class="bi bi-envelope-check"></i>
+    </div>
+
+    <h2>Tu solicitud de acceso ha sido enviada</h2>
+    <p class="auth-sub">
+        Hola <strong>{{ current_user.username }}</strong>: tu cuenta LDAP se
+        validó correctamente. Hemos enviado un mensaje a los administradores de
+        la plataforma solicitando tu acceso.
+    </p>
+
+    <div class="alert alert-warning text-start" role="status">
+        <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+        Un administrador debe asignarte un rol en <strong>Usuarios</strong>.
+        Cuando lo haga, podrás entrar directamente al sistema.
+    </div>
+
+    <div class="pending-access-actions">
+        <a class="btn btn-acento" href="{{ url_for('acceso_pendiente') }}">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            Comprobar de nuevo
+        </a>
+        <form method="post" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-secondary">
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                Cerrar sesión
+            </button>
+        </form>
+    </div>
+
+    <p class="auth-footer">
+        <i class="bi bi-shield-lock" aria-hidden="true"></i>
+        El acceso permanecerá bloqueado hasta que se te asigne un rol.
+    </p>
+</div>
+{% endblock %}

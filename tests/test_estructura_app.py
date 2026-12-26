@@ -13,6 +13,7 @@ from acc import runtime, task_state
 
 # (endpoint, regla, métodos) en el orden en que se registran.
 URL_MAP_ESPERADO = [
+    ("acceso_pendiente", "/acceso-pendiente", ["GET"]),
     ("acerca_de", "/acerca-de", ["GET"]),
     ("api_catalogo", "/api/catalogo", ["GET"]),
     ("api_metricas", "/api/metricas", ["GET"]),

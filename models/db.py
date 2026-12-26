@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 # Versión de esquema actual. Se guarda en ``PRAGMA user_version``.
-SCHEMA_VERSION = 24
+SCHEMA_VERSION = 25
 
 
 def _secure_sqlite_files(path: str) -> None:
@@ -878,6 +878,22 @@ def _migrate_v24(conn: sqlite3.Connection) -> None:
         _ensure_column(conn, "execution_hosts", column, ddl)
 
 
+def _migrate_v25(conn: sqlite3.Connection) -> None:
+    """Añade el estado de acceso pendiente para cuentas LDAPS nuevas.
+
+    Las cuentas existentes (incluidas las sombras LDAPS ya aprobadas) nacen
+    con ``access_pending = 0`` para no perder acceso tras actualizar. Solo
+    las sombras LDAPS creadas en el primer login a partir de ahora se marcan
+    pendientes hasta que un administrador les asigne un rol en ``/usuarios``.
+    """
+    _ensure_column(
+        conn,
+        "users",
+        "access_pending",
+        "access_pending INTEGER NOT NULL DEFAULT 0",
+    )
+
+
 def init_schema(db_path: str) -> None:
     """Crea o migra el esquema de forma idempotente y no destructiva.
 
@@ -923,6 +939,7 @@ def init_schema(db_path: str) -> None:
         _migrate_v22(conn)
         _migrate_v23(conn)
         _migrate_v24(conn)
+        _migrate_v25(conn)
         # No se rebaja la versión de una base creada por una versión más nueva.
         if version < SCHEMA_VERSION:
             conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")

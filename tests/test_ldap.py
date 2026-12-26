@@ -301,12 +301,125 @@ def test_ldap_first_login_creates_viewer_shadow(client, fake_ldap):
     assert User.count(db_path=runtime.get_db_path()) == 1  # solo admin
     response = _login_ldap(client, fake_ldap)
     assert response.status_code == 302
+    assert response.headers["Location"].endswith("/acceso-pendiente")
 
     shadow = User.get_by_username("jose.cu", db_path=runtime.get_db_path())
     assert shadow is not None
     assert shadow.auth_source == "ldaps"
     assert shadow.role == config_module.LDAP_DEFAULT_ROLE == "operator"
     assert shadow.password_hash == ""
+    assert shadow.access_pending is True
+
+
+def test_ldap_new_user_sees_pending_view_and_cannot_enter_system(client, fake_ldap):
+    login = _login_ldap(client, fake_ldap)
+    assert login.status_code == 302
+    response = client.get(login.headers["Location"])
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    assert "solicitud de acceso ha sido enviada" in body.lower()
+    assert "mensaje a los administradores" in (" ".join(body.split()))
+    assert "jose.cu" in body
+    assert "pending-ribbon" not in body
+
+    # Cualquier ruta del sistema devuelve a la vista de solicitud pendiente.
+    for path in ("/", "/tareas", "/usuarios", "/inventario"):
+        blocked = client.get(path)
+        assert blocked.status_code == 302
+        assert blocked.headers["Location"].endswith("/acceso-pendiente")
+
+    # Incluso un POST a una ruta del sistema queda bloqueado.
+    blocked_post = _post(
+        client, "/usuarios/rol", {"username": "jose.cu", "role": "admin"}
+    )
+    assert blocked_post.status_code == 302
+    assert blocked_post.headers["Location"].endswith("/acceso-pendiente")
+    assert (
+        User.get_by_username("jose.cu", db_path=runtime.get_db_path()).access_pending
+        is True
+    )
+
+    # Puede cerrar sesión desde la vista pendiente.
+    logout = _post(client, "/logout")
+    assert logout.status_code == 302
+
+
+def test_ldap_pending_user_banner_and_role_assignment(client, fake_ldap):
+    _login_ldap(client, fake_ldap)
+    _logout(client)
+
+    _login_admin(client)
+    body = client.get("/tareas").get_data(as_text=True)
+    assert "pending-ribbon" in body
+    assert "jose.cu" in body
+    assert "pendiente" in body.lower()
+
+    users_body = client.get("/usuarios").get_data(as_text=True)
+    assert "pendiente de rol" in users_body
+    assert "Asignar y habilitar" in users_body
+
+    # Asignar el rol (aunque coincida con el provisional) aprueba la cuenta y
+    # hace desaparecer el cintillo.
+    response = _post(
+        client,
+        "/usuarios/rol",
+        {"username": "jose.cu", "role": "operator"},
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert "acceso habilitado" in response.get_data(as_text=True)
+    shadow = User.get_by_username("jose.cu", db_path=runtime.get_db_path())
+    assert shadow is not None
+    assert shadow.access_pending is False
+    assert shadow.role == "operator"
+
+    body = client.get("/tareas").get_data(as_text=True)
+    assert "pending-ribbon" not in body
+    body = client.get("/usuarios").get_data(as_text=True)
+    assert "pendiente de rol" not in body
+
+    # A partir de ahora el usuario entra al sistema sin pasar por el aviso.
+    _logout(client)
+    login = _login_ldap(client, fake_ldap)
+    assert login.status_code == 302
+    assert not login.headers["Location"].endswith("/acceso-pendiente")
+    assert client.get("/tareas").status_code == 200
+    check = client.get("/acceso-pendiente")
+    assert check.status_code == 302
+    assert not check.headers["Location"].endswith("/acceso-pendiente")
+
+
+def test_ldap_pending_user_repeated_login_keeps_request(client, fake_ldap):
+    _login_ldap(client, fake_ldap)
+    _logout(client)
+    response = _login_ldap(client, fake_ldap)
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/acceso-pendiente")
+    shadow = User.get_by_username("jose.cu", db_path=runtime.get_db_path())
+    assert shadow is not None
+    assert shadow.access_pending is True
+
+
+def test_existing_ldap_shadow_is_not_pending(client, fake_ldap):
+    User.create_or_update(
+        "previo.cu",
+        "",
+        db_path=runtime.get_db_path(),
+        role="operator",
+        auth_source="ldaps",
+    )
+    assert (
+        User.get_by_username("previo.cu", db_path=runtime.get_db_path()).access_pending
+        is False
+    )
+    previous = {
+        "dn": "uid=previo.cu,ou=etecsa.cu,ou=people,dc=etecsa,dc=cu",
+        "attributes": {"uid": ["previo.cu"], "mail": [], "cn": ["Previo"]},
+    }
+    ldap_auth._connect = lambda *a, **kw: FakeConnection([previous])
+    response = _login_ldap(client, fake_ldap, username="previo.cu")
+    assert response.status_code == 302
+    assert not response.headers["Location"].endswith("/acceso-pendiente")
 
 
 # Entrada extra de directorio para probar promoción/desactivación de cuentas.

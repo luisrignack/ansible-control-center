@@ -74,11 +74,17 @@
                 </thead>
                 <tbody>
                     {% for user in users %}
-                    <tr id="{{ user.username }}">
+                    <tr id="{{ user.username }}" class="{% if user.access_pending %}is-pending-access{% endif %}">
                         <td>
                             <code>{{ user.username }}</code>
                             {% if user.username == current_user.username %}
                             <span class="badge bg-secondary ms-1">tu cuenta</span>
+                            {% endif %}
+                            {% if user.access_pending %}
+                            <span class="badge bg-warning text-dark ms-1"
+                                  title="Acceso pendiente: asigna un rol para habilitar la cuenta">
+                                pendiente de rol
+                            </span>
                             {% endif %}
                         </td>
                         <td>
@@ -110,7 +116,7 @@
                             {% if user.username == current_user.username %}
                             <span class="text-secondary">{{ user.role }}</span>
                             {% else %}
-                            <form method="post" action="{{ url_for('usuarios_rol') }}" class="d-flex gap-2 align-items-center">
+                            <form method="post" action="{{ url_for('usuarios_rol') }}" class="d-flex gap-2 align-items-center flex-wrap">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="username" value="{{ user.username }}">
                                 <input type="hidden" name="next_username" value="{{ user.username }}">
@@ -119,8 +125,16 @@
                                     <option value="{{ option }}" {% if option == user.role %}selected{% endif %}>{{ option }}</option>
                                     {% endfor %}
                                 </select>
-                                <button type="submit" class="btn btn-sm btn-outline-primary">Asignar</button>
+                                <button type="submit" class="btn btn-sm {% if user.access_pending %}btn-warning{% else %}btn-outline-primary{% endif %}">
+                                    {{ 'Asignar y habilitar' if user.access_pending else 'Asignar' }}
+                                </button>
                             </form>
+                            {% if user.access_pending %}
+                            <small class="text-warning d-block mt-1">
+                                <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                                Acceso bloqueado hasta asignar un rol.
+                            </small>
+                            {% endif %}
                             {% endif %}
                         </td>
                         <td><small>{{ (last_login.get(user.username) or "—")[:19].replace("T", " ") }}</small></td>

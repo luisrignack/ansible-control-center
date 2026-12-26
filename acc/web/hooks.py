@@ -6,7 +6,7 @@ import logging
 import secrets
 import time
 
-from flask import g, request, url_for
+from flask import g, redirect, request, url_for
 from flask_login import current_user
 
 from acc import runtime
@@ -33,6 +33,7 @@ from models.ops import (
     APPROVAL_PENDING,
     ApprovalRequest,
 )
+from models.user import User
 from services import task_catalog
 from services.csrf import (
     csrf_protect,
@@ -81,10 +82,29 @@ def _metrics_after_request(response):
     return response
 
 
+_PENDING_ACCESS_ALLOWED_ENDPOINTS = {
+    "acceso_pendiente",
+    "logout",
+    "static",
+    "healthz",
+}
+
+
 @app.before_request
 def _security_before_request():
     g.csp_nonce = secrets.token_urlsafe(16)
-    return csrf_protect()
+    response = csrf_protect()
+    if response is not None:
+        return response
+    # Una cuenta LDAPS pendiente de rol solo puede ver la vista de aviso y
+    # cerrar sesión; cualquier otra ruta la devuelve a la solicitud pendiente.
+    if (
+        current_user.is_authenticated
+        and getattr(current_user, "access_pending", False)
+        and request.endpoint not in _PENDING_ACCESS_ALLOWED_ENDPOINTS
+    ):
+        return redirect(url_for("acceso_pendiente"))
+    return None
 
 
 @app.context_processor
@@ -119,6 +139,11 @@ def _security_context():
     ]
     totp_policy_on = False
     totp_setup_pending = False
+    is_access_pending = bool(
+        current_user.is_authenticated
+        and getattr(current_user, "access_pending", False)
+    )
+    pending_access_users: list[str] = []
     if current_user.is_authenticated:
         try:
             totp_policy_on = load_totp_setting()
@@ -127,13 +152,24 @@ def _security_context():
                 and current_user.is_admin
                 and not current_user.totp_configured
             )
+            if current_user.has_role("admin") and not is_access_pending:
+                pending_access_users = [
+                    user.username
+                    for user in User.list_pending_access(
+                        db_path=runtime.get_db_path()
+                    )
+                ]
         except Exception:  # noqa: BLE001 - el contexto nunca rompe la página
             totp_policy_on = False
+            pending_access_users = []
     return {
         "csrf_token": generate_csrf_token,
         "csp_nonce": getattr(g, "csp_nonce", ""),
         "totp_policy_on": totp_policy_on,
         "totp_setup_pending": totp_setup_pending,
+        "is_access_pending": is_access_pending,
+        "pending_access_users": pending_access_users,
+        "pending_access_count": len(pending_access_users),
         "dry_run": is_dry_run(),
         "is_production": IS_PRODUCTION,
         "max_hosts": MAX_HOSTS,

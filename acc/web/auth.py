@@ -125,6 +125,10 @@ def _finish_session_login(
     rotate_csrf_token()
     session.permanent = True
     login_user(user, remember=remember)
+    # Una cuenta LDAPS nueva no entra al sistema hasta que un administrador
+    # le asigne un rol: siempre aterriza en la vista de solicitud pendiente.
+    if getattr(user, "access_pending", False):
+        return redirect(url_for("acceso_pendiente"))
     return redirect(
         next_url if next_url and _is_safe_redirect(next_url) else home_url()
     )
@@ -275,6 +279,7 @@ def _try_ldap_login(
                 db_path=runtime.get_db_path(),
                 role=config.LDAP_DEFAULT_ROLE,
                 auth_source="ldaps",
+                access_pending=True,
             )
         except ValueError:
             # Carrera con la creación local: el upsert se negó a
@@ -299,8 +304,8 @@ def _try_ldap_login(
             username,
             client_ip,
             "ldap_first_login",
-            f"Cuenta creada con rol '{user.role}' (LDAPS); pendiente de "
-            "promoción por el admin",
+            f"Cuenta LDAPS creada con rol provisional '{user.role}'; "
+            "acceso pendiente de que un administrador asigne un rol",
             db_path=runtime.get_db_path(),
         )
     event = "ldap_first_login" if first_login else "login_success"
@@ -492,6 +497,15 @@ def login_totp():
         )
 
     return render_template("auth/login_totp.html", username=user.username)
+
+
+@app.route("/acceso-pendiente")
+@login_required
+def acceso_pendiente():
+    """Aviso para cuentas LDAPS nuevas a la espera de que un admin les asigne rol."""
+    if not getattr(current_user, "access_pending", False):
+        return redirect(home_url())
+    return render_template("acceso_pendiente.html")
 
 
 @app.route("/logout", methods=["POST"])

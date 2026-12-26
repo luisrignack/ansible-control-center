@@ -13,10 +13,11 @@
     <link href="{{ url_for('static', filename='img/favicon-etecsa-48.png') }}" rel="icon" type="image/png" sizes="48x48">
     <link href="{{ url_for('static', filename='img/favicon-etecsa-180.png') }}" rel="apple-touch-icon" sizes="180x180">
 </head>
-<body class="{% if current_user.is_authenticated %}has-shell{% else %}auth-body{% endif %}">
+{% set show_shell = current_user.is_authenticated and not is_access_pending %}
+<body class="{% if show_shell %}has-shell{% else %}auth-body{% endif %}">
 <a class="skip-link" href="#main">Saltar al contenido</a>
 
-{% if current_user.is_authenticated %}
+{% if show_shell %}
 {% set endpoint = request.endpoint or '' %}
 {% set es_operacion = endpoint in ['panel', 'panel_alias', 'tareas', 'task_view', 'progress_page', 'progress_sse', 'ejecuciones', 'inventario', 'programaciones', 'schedule_edit', 'programacion_nueva'] %}
 {% set es_seguridad = endpoint in ['solicitudes', 'ejecutar_aprobacion', 'credenciales', 'passwords'] %}
@@ -101,6 +102,30 @@
     </aside>
 
     <div class="app-main">
+        {% if current_user.has_role('admin') and pending_access_users %}
+        <div class="pending-ribbon" role="status" aria-live="polite">
+            <div class="pending-ribbon-text">
+                <i class="bi bi-person-plus-fill" aria-hidden="true"></i>
+                {% if pending_access_users | length == 1 %}
+                <span>
+                    El usuario <strong>{{ pending_access_users[0] }}</strong>
+                    ha solicitado acceso y está pendiente de que le asignes un rol.
+                </span>
+                {% else %}
+                <span>
+                    <strong>{{ pending_access_users | length }} usuarios nuevos</strong>
+                    solicitan acceso y están pendientes de rol:
+                    {{ pending_access_users | join(', ') }}
+                </span>
+                {% endif %}
+            </div>
+            <a class="pending-ribbon-link"
+               href="{{ url_for('usuarios') }}#{{ pending_access_users[0] }}">
+                <i class="bi bi-people-fill" aria-hidden="true"></i>
+                Ir a Usuarios y asignar rol
+            </a>
+        </div>
+        {% endif %}
         <header class="topbar">
             <button class="icon-btn menu-btn" id="menuBtn" type="button"
                     aria-label="Abrir navegación" aria-expanded="false" aria-controls="sidebar">
@@ -193,7 +218,7 @@
             {% endfor %}
         {% endwith %}
 
-        {% if current_user.is_authenticated and totp_setup_pending %}
+        {% if show_shell and totp_setup_pending %}
         <div class="banner banner-warn" role="status">
             <div class="banner-icon" aria-hidden="true">
                 <i class="bi bi-shield-exclamation"></i>
@@ -211,7 +236,7 @@
 
         {% block content %}{% endblock %}
 
-{% if current_user.is_authenticated %}
+{% if show_shell %}
             <footer class="app-footer">
                 <span><i class="bi bi-shield-shaded" aria-hidden="true"></i> Plataforma de automatización de tareas · automatización con Ansible</span>
                 <span>Acceso {{ current_user.role }}</span>
@@ -222,7 +247,7 @@
 
 <div class="overlay" id="sidebarOverlay" aria-hidden="true"></div>
 
-{% if current_user.has_role('admin', 'operator') %}
+{% if show_shell and current_user.has_role('admin', 'operator') %}
 <div class="palette" id="commandPalette" hidden>
     <div class="palette-dialog" role="dialog" aria-modal="true" aria-label="Buscar o ejecutar">
         <div class="palette-input">
@@ -311,7 +336,7 @@
     nonce="{{ csp_nonce }}"></script>
 
 
-{% if current_user.is_authenticated %}
+{% if show_shell %}
 <div class="modal fade" id="requirementsModal" tabindex="-1" aria-labelledby="requirementsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
