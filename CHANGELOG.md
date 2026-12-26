@@ -6,6 +6,17 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.36] — 2026-12-26
+
+### Cambiado
+
+- **Estadísticas solo con datos reales:** se retira el bloque de ejemplo y la
+  opción de informe de ejemplo de `/estadisticas`; la vista muestra únicamente
+  el historial real del usuario o la vista global de administración.
+- **Cabecera institucional de los informes PDF:** la línea de organización pasa
+  de «Grupo de Migración a Código Abierto / DCTI - ETECSA» a
+  «Dirección de infraestructura y Microinformática / DCTI».
+
 ## [0.9.35] — 2026-12-26
 
 ### Añadido

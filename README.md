@@ -57,11 +57,11 @@ escaneo de vulnerabilidades de las imágenes con Trivy en el CI.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.35`) y los tags de Docker:
+de Git (`v0.9.36`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.35` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.36` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -764,8 +764,8 @@ administrador desactiva **Modo simulación** en **Sistema → Ajustes**
 | GET | `/ejecuciones` | Sí | Ejecuciones: `tab=curso` (por defecto) e historial propio (`?all=1` solo admin: vista global) |
 | POST | `/ejecuciones/borrar` | Admin | Borra el historial terminado (confirmación `BORRAR`) tras copiarlo a `data/backups/` |
 | GET | `/ejecuciones/exportar` | Sí | Descarga en JSON el historial visible (el propio, o todo con `?all=1` si es admin) |
-| GET | `/estadisticas` | Sí | Estadísticas propias (globales para admin), ejemplo guiado y vista previa del informe |
-| GET | `/estadisticas/informe.pdf` | Sí | Informe PDF de estadísticas (`?ejemplo=1` y `?descargar=1`) |
+| GET | `/estadisticas` | Sí | Estadísticas propias (globales para admin) y vista previa del informe |
+| GET | `/estadisticas/informe.pdf` | Sí | Informe PDF de estadísticas (`?descargar=1` para descarga) |
 | GET | `/solicitudes` | Operador | `tab=mias` y, para admin, `tab=aprobaciones` |
 | GET/POST | `/solicitudes/<id>/ejecutar` | Operador | Ejecuta una solicitud propia aprobada y vigente |
 | GET | `/credenciales` | Sí | Gestión del vault de credenciales |

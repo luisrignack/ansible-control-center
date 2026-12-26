@@ -192,7 +192,7 @@ def test_report_header_and_footer_brands(client):
     _add_results(batch_id)
     response = client.get("/tarea/zona-todas/informe.pdf")
     text = response.data.decode("cp1252", errors="replace")
-    assert "Grupo de Migración a Código Abierto / DCTI - ETECSA" in text
+    assert "Dirección de infraestructura y Microinformática / DCTI" in text
     assert "Informe generado el" in text
     assert "Página 1 de 1" in text
 

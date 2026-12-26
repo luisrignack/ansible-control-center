@@ -1,4 +1,4 @@
-"""Ejemplos, vista previa e informe PDF de la vista Estadísticas."""
+"""Vista Estadísticas, vista previa e informe PDF."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from acc import runtime
 from models.batch import ExecutionBatch
 from models.user import User
 from services.pdf_report import build_statistics_report
-from services.statistics import build_statistics_context, example_statistics
 
 PASSWORD = "clave-de-prueba-123"
 
@@ -97,22 +96,20 @@ def _create_batch(
     return batch.batch_id
 
 
-def test_estadisticas_sin_datos_muestra_ejemplo_y_como_funciona(client):
+def test_estadisticas_sin_datos_muestra_estado_vacio(client):
     _login(client)
     response = client.get("/estadisticas")
     assert response.status_code == 200
     body = response.get_data(as_text=True)
     assert "Todavía no hay ejecuciones registradas" in body
+    assert "Las estadísticas aparecerán aquí" in body
     assert "Cómo funciona" in body
-    assert "Datos de ejemplo" in body
-    assert "Informe de estadísticas de ejecuciones" in body
-    assert "Abrir PDF de ejemplo" in body
-    assert "Descargar PDF de ejemplo" in body
-    assert "demo-7f3" in body
-    assert "Vista previa del documento" in body
+    assert "Datos de ejemplo" not in body
+    assert "Ver ejemplo" not in body
+    assert "demo-7f3" not in body
 
 
-def test_estadisticas_con_datos_reales_muestra_ambos_bloques(client):
+def test_estadisticas_con_datos_reales_muestra_resumen_y_vista_previa(client):
     _login(client)
     _create_batch("admin", action="TZ", results=("success", "success", "failure"))
     response = client.get("/estadisticas")
@@ -122,7 +119,9 @@ def test_estadisticas_con_datos_reales_muestra_ambos_bloques(client):
     assert "Estadísticas globales" in body
     assert "Generar informe PDF" in body
     assert "Abrir PDF" in body
-    assert "Datos de ejemplo" in body
+    assert "Informe de estadísticas de ejecuciones" in body
+    assert "Dirección de infraestructura y Microinformática / DCTI" in body
+    assert "Datos de ejemplo" not in body
     assert "Todavía no hay ejecuciones registradas" not in body
 
 
@@ -139,6 +138,7 @@ def test_informe_estadisticas_pdf_real_y_descarga(client):
     assert b"%%EOF" in data
     text = data.decode("cp1252", errors="replace")
     assert "Informe de estadísticas de ejecuciones" in text
+    assert "Dirección de infraestructura y Microinformática / DCTI" in text
     assert "Vista global de administración" in text
     assert "Resumen de resultados" in text
     assert "Resultados por acción" in text
@@ -150,19 +150,11 @@ def test_informe_estadisticas_pdf_real_y_descarga(client):
     assert download.status_code == 200
     assert download.headers["Content-Disposition"].startswith("attachment;")
 
-
-def test_informe_estadisticas_pdf_ejemplo(client):
-    _login(client)
-    response = client.get("/estadisticas/informe.pdf?ejemplo=1")
-    assert response.status_code == 200
-    assert response.mimetype == "application/pdf"
-    text = response.data.decode("cp1252", errors="replace")
-    assert "Ejemplo de demostración" in text
-    assert "datos ficticios" in text
-    assert "Informe de estadísticas de ejecuciones" in text
-    assert "Actualización segura del sistema" in text
-    assert "demo-7f3a-" in text
-    assert "Página 1 de" in text
+    # El antiguo parámetro de ejemplo ya no altera el informe.
+    legacy = client.get("/estadisticas/informe.pdf?ejemplo=1")
+    legacy_text = legacy.data.decode("cp1252", errors="replace")
+    assert "Ejemplo de demostración" not in legacy_text
+    assert "Vista global de administración" in legacy_text
 
 
 def test_informe_estadisticas_respeta_el_ambito_del_operador(client):
@@ -183,20 +175,6 @@ def test_informe_estadisticas_respeta_el_ambito_del_operador(client):
     assert "Historial personal de operador" in report
     assert "10.99.20.0/24" in report
     assert "10.42.0.0/24" not in report
-
-
-def test_contexto_de_ejemplo_es_coherente():
-    stats, batches = example_statistics()
-    context = build_statistics_context(stats, batches)
-    assert context["has_data"] is True
-    assert stats["batches"] == len(batches) == 9
-    assert stats["hosts"] == sum(batch.total_hosts for batch in batches)
-    assert stats["preview"] == 6
-    assert stats["simulated"] == 6
-    assert stats["simulated_batches"] == 1
-    assert context["success_rate"] > 0
-    assert context["action_rows"]
-    assert context["recent_batches"][0]["short_id"] == "demo-7f3"
 
 
 def test_informe_estadisticas_pagina_con_muchos_lotes():

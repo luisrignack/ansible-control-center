@@ -130,7 +130,7 @@ USABLE_W = PAGE_W - 2 * MARGIN
 FOOTER_Y = 40
 
 BRAND = "Plataforma de automatización de tareas"
-ORG = "Grupo de Migración a Código Abierto / DCTI - ETECSA"
+ORG = "Dirección de infraestructura y Microinformática / DCTI"
 
 # Icono azul institucional que acompaña a todos los informes.
 LOGO_PATH = Path(__file__).resolve().parent.parent / "static" / "img" / "logo-azul.png"

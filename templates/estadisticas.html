@@ -42,11 +42,11 @@
 </div>
 {% endmacro %}
 
-{% macro stats_details(ctx, is_example) %}
+{% macro stats_details(ctx) %}
 <div class="stats-split fade-in">
-    <section class="card" aria-labelledby="distribucion-title-{{ 'ejemplo' if is_example else 'real' }}">
+    <section class="card" aria-labelledby="distribucion-title">
         <div class="card-header">
-            <h2 class="card-title" id="distribucion-title-{{ 'ejemplo' if is_example else 'real' }}">
+            <h2 class="card-title" id="distribucion-title">
                 <i class="bi bi-bar-chart" aria-hidden="true"></i> Distribución de resultados
             </h2>
             <span class="badge badge-accent">Éxito real {{ ctx.success_rate }}%</span>
@@ -78,9 +78,9 @@
         </div>
     </section>
 
-    <section class="card" aria-labelledby="acciones-title-{{ 'ejemplo' if is_example else 'real' }}">
+    <section class="card" aria-labelledby="acciones-title">
         <div class="card-header">
-            <h2 class="card-title" id="acciones-title-{{ 'ejemplo' if is_example else 'real' }}">
+            <h2 class="card-title" id="acciones-title">
                 <i class="bi bi-list-check" aria-hidden="true"></i> Resultados por acción
             </h2>
             <span class="badge bg-secondary">{{ ctx.action_rows | length }} acción(es)</span>
@@ -124,9 +124,9 @@
     </section>
 </div>
 
-<section class="card fade-in" aria-labelledby="recientes-title-{{ 'ejemplo' if is_example else 'real' }}">
+<section class="card fade-in" aria-labelledby="recientes-title">
     <div class="card-header">
-        <h2 class="card-title" id="recientes-title-{{ 'ejemplo' if is_example else 'real' }}">
+        <h2 class="card-title" id="recientes-title">
             <i class="bi bi-clock-history" aria-hidden="true"></i> Lotes recientes
         </h2>
         <span class="badge bg-secondary">{{ ctx.recent_batches | length }} en pantalla</span>
@@ -150,11 +150,7 @@
                     <tr>
                         <td><small>{{ batch.created_at.strftime('%d/%m/%Y %H:%M') if batch.created_at else '—' }}</small></td>
                         <td>
-                            {% if is_example %}
-                            <code>{{ batch.short_id }}</code>
-                            {% else %}
                             <a href="{{ url_for('batch_detail', batch_id=batch.batch_id) }}"><code>{{ batch.short_id }}</code></a>
-                            {% endif %}
                         </td>
                         <td><small>{{ batch.operator }}</small></td>
                         <td><small>{{ batch.action_label }}</small></td>
@@ -189,19 +185,19 @@
 </section>
 {% endmacro %}
 
-{% macro report_preview(ctx, is_example, scope_label) %}
+{% macro report_preview(ctx, scope_label) %}
 <div class="report-preview-wrap">
     <article class="report-preview" role="document"
              aria-label="Vista previa del informe de estadísticas">
         <div class="report-brand">Plataforma de automatización de tareas</div>
         <h3 class="report-title">Informe de estadísticas de ejecuciones</h3>
-        <div class="report-org">Grupo de Migración a Código Abierto / DCTI - ETECSA</div>
+        <div class="report-org">Dirección de infraestructura y Microinformática / DCTI</div>
         <div class="report-rule" aria-hidden="true"></div>
 
         <div class="report-meta">
             <div>
                 <span>Ámbito</span>
-                <strong>{{ 'Ejemplo de demostración (datos ficticios)' if is_example else scope_label }}</strong>
+                <strong>{{ scope_label }}</strong>
             </div>
             <div>
                 <span>Lotes registrados</span>
@@ -318,14 +314,11 @@
         <div class="eyebrow">Operación · Estadísticas</div>
         <h1>Estadísticas</h1>
         <p class="sub">
-            Consulta el resultado histórico de las ejecuciones reales, revisa
-            un ejemplo completo y genera el informe PDF listo para compartir.
+            Consulta el resultado histórico de las ejecuciones reales y genera
+            el informe PDF listo para compartir.
         </p>
     </div>
     <div class="head-actions">
-        <a class="btn btn-secondary" href="#ejemplo">
-            <i class="bi bi-eye" aria-hidden="true"></i> Ver ejemplo
-        </a>
         <a class="btn btn-primary" href="{{ url_for('estadisticas_informe_pdf') }}"
            target="_blank" rel="noopener">
             <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Generar informe PDF
@@ -350,8 +343,7 @@
         <div class="banner-title">Todavía no hay ejecuciones registradas</div>
         <div class="banner-text">
             Cuando lances una tarea desde el catálogo, aquí verás los
-            contadores, la distribución por acción y el informe PDF. Mientras
-            tanto, abajo tienes un ejemplo completo para ver cómo funciona.
+            contadores, la distribución por acción y el informe PDF.
         </div>
     </div>
     <a class="btn btn-sm btn-secondary" href="{{ url_for('tareas') }}">
@@ -380,7 +372,7 @@
 
     {% if has_data %}
         {{ stats_cards(real_context) }}
-        {{ stats_details(real_context, false) }}
+        {{ stats_details(real_context) }}
         <section class="card fade-in" aria-labelledby="informe-real-title">
             <div class="card-header">
                 <h2 class="card-title" id="informe-real-title">
@@ -405,7 +397,7 @@
                     datos. El archivo descargable incluye la cabecera
                     institucional, la paginación y el mismo contenido.
                 </p>
-                {{ report_preview(real_context, false, scope_label) }}
+                {{ report_preview(real_context, scope_label) }}
             </div>
         </section>
     {% else %}
@@ -417,15 +409,12 @@
                 <h2>Las estadísticas aparecerán aquí</h2>
                 <p>
                     Lanza una tarea desde el catálogo para registrar tu primer
-                    lote. Mientras tanto, revisa el ejemplo de abajo para ver
-                    cómo se calculan los contadores y cómo se ve el informe PDF.
+                    lote. Aquí verás los contadores, la distribución por acción
+                    y la vista previa del informe PDF.
                 </p>
                 <div class="stats-actions">
                     <a class="btn btn-primary" href="{{ url_for('tareas') }}">
                         <i class="bi bi-play-fill" aria-hidden="true"></i> Ir al catálogo de tareas
-                    </a>
-                    <a class="btn btn-secondary" href="#ejemplo">
-                        <i class="bi bi-eye" aria-hidden="true"></i> Ver ejemplo
                     </a>
                 </div>
             </div>
@@ -474,51 +463,5 @@
             </div>
         </div>
     </div>
-</section>
-
-<section class="stats-section" id="ejemplo" aria-labelledby="ejemplo-title">
-    <div class="stats-section-head">
-        <div>
-            <div class="eyebrow">Ejemplo</div>
-            <h2 id="ejemplo-title">Así se ven las estadísticas y el informe</h2>
-            <p class="sub">
-                Datos ficticios con el prefijo <code>demo-</code> para que veas
-                la vista completa sin tocar tu historial.
-            </p>
-        </div>
-        <span class="badge bg-info text-dark">
-            <i class="bi bi-stars" aria-hidden="true"></i> Datos de ejemplo
-        </span>
-    </div>
-
-    {{ stats_cards(example_context) }}
-    {{ stats_details(example_context, true) }}
-
-    <section class="card fade-in" aria-labelledby="informe-ejemplo-title">
-        <div class="card-header">
-            <h2 class="card-title" id="informe-ejemplo-title">
-                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
-                Documento de ejemplo
-            </h2>
-            <div class="stats-actions">
-                <a class="btn btn-primary btn-sm"
-                   href="{{ url_for('estadisticas_informe_pdf', ejemplo=1) }}"
-                   target="_blank" rel="noopener">
-                    <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Abrir PDF de ejemplo
-                </a>
-                <a class="btn btn-secondary btn-sm"
-                   href="{{ url_for('estadisticas_informe_pdf', ejemplo=1, descargar=1) }}">
-                    <i class="bi bi-download" aria-hidden="true"></i> Descargar PDF de ejemplo
-                </a>
-            </div>
-        </div>
-        <div class="card-body">
-            <p class="text-secondary">
-                Vista previa del documento. El PDF descargable incluye la misma
-                información con la cabecera institucional y paginación.
-            </p>
-            {{ report_preview(example_context, true, 'Ejemplo de demostración (datos ficticios)') }}
-        </div>
-    </section>
 </section>
 {% endblock %}
