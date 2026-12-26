@@ -1,4 +1,4 @@
-"""Catálogo de tareas operativas de Ansible Control Center.
+"""Catálogo de tareas operativas de Plataforma de automatización de tareas.
 
 La pantalla principal funciona como catálogo: cada tarea de Ansible es una
 tarjeta con nombre, descripción y estado. Las tareas en estado ``active``

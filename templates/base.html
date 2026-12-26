@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Consola de automatización Ansible{% endblock %} · Ansible Control Center</title>
+    <title>{% block title %}Consola de automatización Ansible{% endblock %} · Plataforma de automatización de tareas</title>
 
     <!-- Assets empaquetados: funcionan en redes aisladas y sin CDN. -->
     <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
@@ -26,7 +26,7 @@
         <a class="brand" href="{{ url_for('panel') }}">
             {% include "_brand_logo.html" %}
             <span>
-                <span class="brand-name">Ansible Control Center</span>
+                <span class="brand-name">Plataforma de automatización de tareas</span>
                 <span class="brand-sub">Consola de automatización</span>
             </span>
         </a>
@@ -108,7 +108,7 @@
                 <i class="bi bi-list" aria-hidden="true"></i>
             </button>
             <div class="crumbs" aria-label="Ruta de navegación">
-                <span>Ansible Control Center</span>
+                <span>Plataforma de automatización de tareas</span>
                 <span class="sep" aria-hidden="true">/</span>
                 <strong>{% block breadcrumb %}{{ self.title() }}{% endblock %}</strong>
             </div>
@@ -214,7 +214,7 @@
 
 {% if current_user.is_authenticated %}
             <footer class="app-footer">
-                <span><i class="bi bi-shield-shaded" aria-hidden="true"></i> Ansible Control Center · automatización con Ansible</span>
+                <span><i class="bi bi-shield-shaded" aria-hidden="true"></i> Plataforma de automatización de tareas · automatización con Ansible</span>
                 <span>Acceso {{ current_user.role }}</span>
             </footer>
         </main>

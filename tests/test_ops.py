@@ -1569,7 +1569,9 @@ def test_inventory_is_simplified_and_supports_ip_ranges(client):
     body = client.get("/inventario").get_data(as_text=True)
 
     # La interfaz ya no expone plataforma, criticidad ni ventana.
-    assert "Plataforma" not in body
+    # Se ignora la marca del producto, que contiene la palabra «Plataforma».
+    body_sin_marca = body.replace("Plataforma de automatización de tareas", "")
+    assert "Plataforma" not in body_sin_marca
     assert "Criticidad" not in body
     assert "Política de mantenimiento" not in body
     assert "Días permitidos (UTC)" not in body

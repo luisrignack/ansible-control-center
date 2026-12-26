@@ -105,7 +105,7 @@ def configure_app(flask_app: Flask) -> Flask:
 
     setup_logging()
     logger.info(
-        "Ansible Control Center %s%s",
+        "Plataforma de automatización de tareas %s%s",
         __version__,
         f" (commit {BUILD_COMMIT})" if BUILD_COMMIT else "",
     )

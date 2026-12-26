@@ -142,7 +142,7 @@ def prometheus_metrics():
         lines.append(f"# HELP {name} {help_text}")
         lines.append(f"# TYPE {name} {kind}")
 
-    add("acc_info", "Versión e instancia de Ansible Control Center")
+    add("acc_info", "Versión e instancia de Plataforma de automatización de tareas")
     lines.append(
         f'acc_info{{version="{_prom_label(__version__)}",'
         f'environment="{_prom_label(ENVIRONMENT)}"}} 1'

@@ -1,4 +1,4 @@
-"""Ansible Control Center — paquete de la aplicación Flask.
+"""Plataforma de automatización de tareas — paquete de la aplicación Flask.
 
 ``app.py`` se mantiene como fachada delgada: crea la aplicación y reexporta los
 símbolos públicos para conservar la compatibilidad con ``flask --app app``,

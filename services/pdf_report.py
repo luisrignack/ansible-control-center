@@ -129,7 +129,7 @@ MARGIN = 54
 USABLE_W = PAGE_W - 2 * MARGIN
 FOOTER_Y = 40
 
-BRAND = "Ansible Control Center"
+BRAND = "Plataforma de automatización de tareas"
 ORG = "Grupo de Migración a Código Abierto / DCTI - ETECSA"
 
 # Icono azul institucional que acompaña a todos los informes.

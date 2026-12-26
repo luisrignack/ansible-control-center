@@ -1,6 +1,6 @@
 # Propuestas de login — `static/prototipos/login`
 
-15 vistas modernas de inicio de sesión para **Ansible Control Center**,
+15 vistas modernas de inicio de sesión para **Plataforma de automatización de tareas**,
 autocontenidas y alineadas con los tokens reales de `static/css/app.css`:
 
 - Tema oscuro: `#060d1a` / `#030812`, superficies `#0c1729`–`#16294a`,

@@ -178,7 +178,7 @@
 
     downloadLog.addEventListener('click', () => {
         const lines = [
-            'Ansible Control Center — ejecución ' + taskId,
+            'Plataforma de automatización de tareas — ejecución ' + taskId,
             'Generado: ' + new Date().toISOString(),
             '',
             '=== RESUMEN ==='

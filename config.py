@@ -1,4 +1,4 @@
-"""Configuración central de Ansible Control Center.
+"""Configuración central de Plataforma de automatización de tareas.
 
 Los valores por defecto cumplen la ubicación exigida en producción:
 
@@ -454,8 +454,8 @@ if LDAP_DEFAULT_ROLE not in ("operator", "admin"):
 TOTP_ENABLED = _env_bool("ACC_TOTP_ENABLED", False)
 # Nombre que aparece en la app de autenticación.
 TOTP_ISSUER = (
-    os.environ.get("ACC_TOTP_ISSUER", "Ansible Control Center").strip()
-    or "Ansible Control Center"
+    os.environ.get("ACC_TOTP_ISSUER", "Plataforma de automatización de tareas").strip()
+    or "Plataforma de automatización de tareas"
 )
 # Pasos de 30 s aceptados a cada lado del actual (relojes desviados).
 TOTP_WINDOW = _env_int("ACC_TOTP_WINDOW", 1, minimum=0, maximum=5)

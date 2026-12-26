@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ansible Control Center — configuración de hora/zona horaria en Ubuntu vía Ansible.
+"""Plataforma de automatización de tareas — configuración de hora/zona horaria en Ubuntu vía Ansible.
 
 Punto de entrada compatible: crea la aplicación Flask desde :mod:`acc.bootstrap`
 y reexporta los símbolos históricos de ``app.py`` para que ``flask --app app``,
