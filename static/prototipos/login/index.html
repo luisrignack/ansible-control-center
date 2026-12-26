@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galería de propuestas de login — Ansible Control Center</title>
+<style>
+:root{
+  --font: ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;
+  --mono: ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --bg:#060d1a;--bg-deep:#030812;--surface:#0c1729;--surface-2:#101f36;--surface-3:#16294a;
+  --border:#1e3559;--border-soft:#162945;--text:#eaf2ff;--text-2:#c2d3ec;--muted:#8ba2c4;
+  --accent:#4d8dff;--accent-strong:#2563eb;--teal:#38bdf8;--ok:#34d399;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;font-family:var(--font);color:var(--text);padding:36px 28px 64px;
+  background:radial-gradient(900px 520px at 50% -10%,rgba(37,99,235,.22),transparent 66%),
+    radial-gradient(620px 420px at 100% 100%,rgba(56,189,248,.10),transparent 70%),var(--bg-deep);
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1280px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:44px;height:44px;border-radius:13px;background:#fff;padding:4px}
+.brand h1{margin:0;font-size:21px;letter-spacing:-.03em}
+.brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.count{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);background:rgba(56,189,248,.1);border:1px solid var(--border);padding:7px 12px;border-radius:999px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.item{background:var(--surface);border:1px solid var(--border-soft);border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column;transition:.16s}
+.item:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 22px 50px -30px rgba(0,0,0,.9)}
+.frame{position:relative;height:210px;overflow:hidden;background:#111b2e;border-bottom:1px solid var(--border-soft)}
+.frame iframe{width:900px;height:600px;border:0;transform:scale(.32);transform-origin:top left;pointer-events:none}
+.meta{padding:13px 15px 15px}
+.meta .num{font-family:var(--mono);font-size:10px;color:var(--teal);letter-spacing:.1em}
+.meta h2{margin:4px 0 3px;font-size:14px;letter-spacing:-.02em}
+.meta p{margin:0;font-size:11.5px;color:var(--muted);line-height:1.45}
+footer{margin-top:28px;font-size:11.5px;color:var(--muted);line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <img src="../../img/logo-azul.png" alt="" width="44" height="44">
+      <div><h1>Propuestas de login</h1><p>Ansible Control Center · paleta real de la aplicación</p></div>
+    </div>
+    <span class="count">15 vistas · HTML autocontenido</span>
+  </header>
+  <div class="grid">
+    <a class="item" href="01-orbit-rings.html"><div class="frame"><iframe src="01-orbit-rings.html" loading="lazy" tabindex="-1" title="Órbitas"></iframe></div><div class="meta"><div class="num">01 · OSCURO</div><h2>Orbit Rings</h2><p>Anillos concéntricos animados tras una tarjeta de cristal.</p></div></a>
+    <a class="item" href="02-split-mesh.html"><div class="frame"><iframe src="02-split-mesh.html" loading="lazy" tabindex="-1" title="Split Mesh"></iframe></div><div class="meta"><div class="num">02 · CLARO</div><h2>Split Mesh</h2><p>Panel institucional azul con retícula y acceso limpio a la derecha.</p></div></a>
+    <a class="item" href="03-neon-grid.html"><div class="frame"><iframe src="03-neon-grid.html" loading="lazy" tabindex="-1" title="Neon Grid"></iframe></div><div class="meta"><div class="num">03 · OSCURO</div><h2>Neon Grid</h2><p>Horizonte en perspectiva y marco luminoso cian/azul.</p></div></a>
+    <a class="item" href="04-floating-labels.html"><div class="frame"><iframe src="04-floating-labels.html" loading="lazy" tabindex="-1" title="Floating Labels"></iframe></div><div class="meta"><div class="num">04 · CLARO</div><h2>Floating Labels</h2><p>Etiquetas flotantes y tarjeta translúcida con halos suaves.</p></div></a>
+    <a class="item" href="05-vertical-rail.html"><div class="frame"><iframe src="05-vertical-rail.html" loading="lazy" tabindex="-1" title="Vertical Rail"></iframe></div><div class="meta"><div class="num">05 · OSCURO</div><h2>Vertical Rail</h2><p>Riel lateral de marca, contexto operativo y formulario sobrio.</p></div></a>
+    <a class="item" href="06-bento-login.html"><div class="frame"><iframe src="06-bento-login.html" loading="lazy" tabindex="-1" title="Bento Login"></iframe></div><div class="meta"><div class="num">06 · CLARO</div><h2>Bento Login</h2><p>Rejilla bento con métricas del sistema y tarjeta de acceso.</p></div></a>
+    <a class="item" href="07-console-boot.html"><div class="frame"><iframe src="07-console-boot.html" loading="lazy" tabindex="-1" title="Console Boot"></iframe></div><div class="meta"><div class="num">07 · OSCURO</div><h2>Console Boot</h2><p>Consola de arranque con log de estado junto al formulario.</p></div></a>
+    <a class="item" href="08-wave-gradient.html"><div class="frame"><iframe src="08-wave-gradient.html" loading="lazy" tabindex="-1" title="Wave Gradient"></iframe></div><div class="meta"><div class="num">08 · OSCURO</div><h2>Wave Gradient</h2><p>Ondas SVG azul/cian y tarjeta centrada con degradado sutil.</p></div></a>
+    <a class="item" href="09-glass-navy.html"><div class="frame"><iframe src="09-glass-navy.html" loading="lazy" tabindex="-1" title="Glass Navy"></iframe></div><div class="meta"><div class="num">09 · OSCURO</div><h2>Glass Navy</h2><p>Cristal esmerilado sobre formas geométricas azul marino.</p></div></a>
+    <a class="item" href="10-minimal-topbar.html"><div class="frame"><iframe src="10-minimal-topbar.html" loading="lazy" tabindex="-1" title="Minimal Topbar"></iframe></div><div class="meta"><div class="num">10 · CLARO</div><h2>Minimal Topbar</h2><p>Barra superior fija, titular grande y formulario en tarjeta blanca.</p></div></a>
+    <a class="item" href="11-clock-ops.html"><div class="frame"><iframe src="11-clock-ops.html" loading="lazy" tabindex="-1" title="Clock Ops"></iframe></div><div class="meta"><div class="num">11 · OSCURO</div><h2>Clock Ops</h2><p>Reloj UTC en vivo, zonas horarias y acceso lateral.</p></div></a>
+    <a class="item" href="12-cards-stack.html"><div class="frame"><iframe src="12-cards-stack.html" loading="lazy" tabindex="-1" title="Cards Stack"></iframe></div><div class="meta"><div class="num">12 · CLARO</div><h2>Cards Stack</h2><p>Tarjetas apiladas con rotación leve y sombra suave.</p></div></a>
+    <a class="item" href="13-ring-focus.html"><div class="frame"><iframe src="13-ring-focus.html" loading="lazy" tabindex="-1" title="Ring Focus"></iframe></div><div class="meta"><div class="num">13 · OSCURO</div><h2>Ring Focus</h2><p>Anillos de foco a izquierda y formulario limpio a derecha.</p></div></a>
+    <a class="item" href="14-soft-pill.html"><div class="frame"><iframe src="14-soft-pill.html" loading="lazy" tabindex="-1" title="Soft Pill"></iframe></div><div class="meta"><div class="num">14 · CLARO</div><h2>Soft Pill</h2><p>Campos y botón tipo píldora con borde degradado azul/cian.</p></div></a>
+    <a class="item" href="15-hero-glass.html"><div class="frame"><iframe src="15-hero-glass.html" loading="lazy" tabindex="-1" title="Hero Glass"></iframe></div><div class="meta"><div class="num">15 · OSCURO</div><h2>Hero Glass</h2><p>Hero operativo con métricas y panel de acceso glassmorphism.</p></div></a>
+  </div>
+  <footer>Todas las vistas usan los tokens de <code>static/css/app.css</code> (azul marino, <code>#4d8dff</code>, <code>#38bdf8</code>; tema claro <code>#0066cc</code> y <code>#0099cc</code>). Son HTML autocontenidos, sin CDN ni recursos externos, y conservan los campos <code>username</code>, <code>password</code>, <code>remember</code>.</footer>
+</div>
+</body>
+</html>

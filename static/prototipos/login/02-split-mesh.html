@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>02 · Split Mesh — Login Ansible Control Center</title>
+<style>
+:root{
+  --font: ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;
+  --mono: ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --bg:#f4f7fb;--bg-deep:#e9f0f8;--surface:#fff;--surface-2:#edf2f9;
+  --border:#d6dfea;--border-soft:#e4ebf3;--text:#12172b;--text-2:#33405a;--muted:#5a6478;
+  --accent:#0066cc;--accent-strong:#0052a3;--teal:#0099cc;--ok:#3f6600;
+  --accent-soft:rgba(0,102,204,.10);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--font);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.shell{min-height:100%;display:grid;grid-template-columns:1.05fr .95fr}
+.brand-panel{
+  position:relative;overflow:hidden;padding:52px 58px;display:flex;flex-direction:column;color:#fff;
+  background:linear-gradient(160deg,#000066 0%,#062f85 55%,#0066cc 100%);
+}
+.mesh{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);
+  background-size:46px 46px;
+  mask-image:radial-gradient(circle at 70% 40%,#000 10%,transparent 78%);
+  -webkit-mask-image:radial-gradient(circle at 70% 40%,#000 10%,transparent 78%);
+}
+.glow{position:absolute;right:-160px;top:-140px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(0,153,204,.55),transparent 66%)}
+.brand-top,.copy,.foot{position:relative;z-index:1}
+.brand-top{display:flex;align-items:center;gap:13px}
+.logo{width:50px;height:50px;border-radius:14px;background:#fff;display:grid;place-items:center}
+.logo img{width:31px;height:31px}
+.brand-top h1{margin:0;font-size:17px;letter-spacing:-.02em}
+.brand-top p{margin:2px 0 0;font-size:11.5px;color:#bfd4f5}
+.copy{margin-top:auto;margin-bottom:auto;max-width:440px}
+.tag{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#8fd9f5;margin-bottom:14px}
+.copy h2{margin:0;font-size:42px;line-height:1.08;letter-spacing:-.04em}
+.copy h2 span{color:#8fd9f5}
+.copy p{margin:16px 0 0;font-size:14px;line-height:1.65;color:#c9dbf7;max-width:40ch}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:26px}
+.chip{font-size:11px;padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08)}
+.foot{font-size:11px;color:#b8cdf0}
+.login{
+  display:flex;align-items:center;justify-content:center;padding:48px 34px;
+  background:radial-gradient(700px 500px at 100% 0%,rgba(0,153,204,.08),transparent 70%),var(--bg);
+}
+.card{width:min(400px,100%)}
+.card .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.card h2{margin:0;font-size:28px;letter-spacing:-.035em}
+.card .sub{margin:8px 0 26px;font-size:13px;color:var(--muted)}
+.field{margin-bottom:15px}
+label{display:block;font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:6px}
+input[type=text],input[type=password]{
+  width:100%;height:46px;padding:0 14px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);font:inherit;font-size:14px;outline:none;transition:.16s;
+}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.pw{position:relative}.pw input{padding-right:48px}
+.pw button{position:absolute;right:6px;top:6px;width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+.pw button:hover{background:var(--surface-2);color:var(--text)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 20px;font-size:12px;color:var(--muted)}
+.row label{display:flex;align-items:center;gap:7px;margin:0;font-weight:500;cursor:pointer}
+input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
+button[type=submit]{
+  width:100%;height:46px;border:0;border-radius:10px;color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;
+  background:linear-gradient(180deg,var(--accent),var(--accent-strong));box-shadow:0 14px 26px -16px rgba(0,82,163,.9);
+  transition:.16s;
+}
+button[type=submit]:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.foot-note{margin:18px 0 0;font-size:11px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+@media(max-width:880px){
+  .shell{grid-template-columns:1fr}
+  .brand-panel{padding:28px 24px;min-height:auto}
+  .copy{margin:34px 0 10px}.copy h2{font-size:30px}.copy p{display:none}.foot{display:none}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <section class="brand-panel">
+    <div class="mesh" aria-hidden="true"></div><div class="glow" aria-hidden="true"></div>
+    <div class="brand-top">
+      <span class="logo"><img src="../../img/logo-negro.png" alt="" width="31" height="31"></span>
+      <div><h1>Ansible Control Center</h1><p>Automatización de estaciones</p></div>
+    </div>
+    <div class="copy">
+      <div class="tag">Hora · Red · Sistemas</div>
+      <h2>Tu red,<br><span>en hora</span> y bajo control.</h2>
+      <p>Gestiona zona horaria, NTP, escritorio, firewall y actualizaciones desde una sola consola.</p>
+      <div class="chips"><span class="chip">Linux · SSH</span><span class="chip">Windows · WinRM</span><span class="chip">Auditoría</span></div>
+    </div>
+    <div class="foot">Uso autorizado sobre equipos de la organización</div>
+  </section>
+  <section class="login">
+    <div class="card">
+      <div class="eyebrow">Acceso</div>
+      <h2>Bienvenido de nuevo</h2>
+      <p class="sub">Introduce tus credenciales para continuar.</p>
+      <form method="post" action="#">
+        <div class="field">
+          <label for="username">Usuario</label>
+          <input type="text" id="username" name="username" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Contraseña</label>
+          <div class="pw">
+            <input type="password" id="password" name="password" autocomplete="current-password" required>
+            <button type="button" data-toggle-pw aria-label="Mostrar contraseña" aria-pressed="false">👁</button>
+          </div>
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="remember" name="remember" value="1"> Recordarme en este equipo</label>
+        </div>
+        <button type="submit">Entrar</button>
+      </form>
+      <p class="foot-note"><span class="dot"></span> Sesión protegida con CSRF y cookies endurecidas</p>
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('[data-toggle-pw]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var i=document.getElementById('password'),show=i.type==='password';
+    i.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));
+    b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');
+  });
+});
+</script>
+</body>
+</html>

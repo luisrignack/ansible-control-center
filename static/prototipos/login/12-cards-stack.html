@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>12 · Cards Stack — Login Ansible Control Center</title>
+<style>
+:root{
+  --font: ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;
+  --mono: ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --bg:#f4f7fb;--bg-deep:#e9f0f8;--surface:#fff;--surface-2:#edf2f9;
+  --border:#d6dfea;--border-soft:#e4ebf3;--text:#12172b;--text-2:#33405a;--muted:#5a6478;
+  --accent:#0066cc;--accent-strong:#0052a3;--teal:#0099cc;--ok:#3f6600;--accent-soft:rgba(0,102,204,.10);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:var(--font);color:var(--text);display:grid;place-items:center;padding:40px 20px;min-height:100%;
+  background:radial-gradient(700px 520px at 50% 0%,rgba(0,102,204,.12),transparent 68%),
+    radial-gradient(620px 460px at 90% 100%,rgba(0,153,204,.10),transparent 70%),var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+.stack{position:relative;width:min(430px,100%);padding-top:16px}
+.stack::before,.stack::after{content:"";position:absolute;left:22px;right:22px;border-radius:22px;background:var(--surface);border:1px solid var(--border-soft)}
+.stack::before{top:8px;height:40px;transform:rotate(-2deg);opacity:.65}
+.stack::after{top:2px;height:40px;transform:rotate(2deg);opacity:.4}
+.card{
+  position:relative;z-index:1;background:#fff;border:1px solid var(--border-soft);border-radius:22px;padding:34px 30px 26px;
+  box-shadow:0 34px 80px -44px rgba(0,32,90,.42),inset 0 1px 0 #fff;
+}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.logo{width:48px;height:48px;border-radius:14px;border:1px solid var(--border-soft);display:grid;place-items:center;background:var(--bg)}
+.logo img{width:30px;height:30px}
+.brand h1{margin:0;font-size:16px;letter-spacing:-.02em}
+.brand p{margin:2px 0 0;font-size:11px;color:var(--muted)}
+h2{margin:0 0 8px;font-size:25px;letter-spacing:-.035em}
+.sub{margin:0 0 24px;font-size:12.5px;color:var(--muted);line-height:1.55}
+.field{margin-bottom:14px}
+label{display:block;font-size:11.5px;font-weight:600;color:var(--text-2);margin-bottom:6px}
+input[type=text],input[type=password]{width:100%;height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:13.5px;outline:none;transition:.16s}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);background:#fff}
+.pw{position:relative}.pw input{padding-right:46px}
+.pw button{position:absolute;right:6px;top:6px;width:34px;height:34px;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer}
+.pw button:hover{background:var(--surface-2);color:var(--text)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 20px;font-size:11.5px;color:var(--muted)}
+.row label{display:flex;align-items:center;gap:7px;margin:0;font-weight:500;cursor:pointer}
+input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
+button[type=submit]{width:100%;height:46px;border:0;border-radius:12px;color:#fff;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;background:linear-gradient(180deg,var(--accent),var(--accent-strong));box-shadow:0 16px 30px -16px rgba(0,82,163,.9);transition:.16s}
+button[type=submit]:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.foot{margin:18px 0 0;text-align:center;font-size:10.5px;color:var(--muted)}
+@media(max-width:480px){.card{padding:28px 22px 24px}h2{font-size:22px}}
+</style>
+</head>
+<body>
+<main class="stack">
+  <div class="card">
+    <div class="brand">
+      <span class="logo"><img src="../../img/logo-negro.png" alt="" width="30" height="30"></span>
+      <div><h1>Ansible Control Center</h1><p>Consola de automatización</p></div>
+    </div>
+    <h2>Iniciar sesión</h2>
+    <p class="sub">Gestiona hora, NTP, escritorio, firewall y actualizaciones de toda la red.</p>
+    <form method="post" action="#">
+      <div class="field"><label for="username">Usuario</label><input type="text" id="username" name="username" autocomplete="username" required></div>
+      <div class="field"><label for="password">Contraseña</label><div class="pw"><input type="password" id="password" name="password" autocomplete="current-password" required><button type="button" data-toggle-pw aria-label="Mostrar contraseña" aria-pressed="false">👁</button></div></div>
+      <div class="row"><label><input type="checkbox" id="remember" name="remember" value="1"> Recordarme en este equipo</label><span>🔒 TLS</span></div>
+      <button type="submit">Entrar</button>
+    </form>
+    <p class="foot">Sesión protegida con CSRF y cookies endurecidas</p>
+  </div>
+</main>
+<script>
+document.querySelectorAll('[data-toggle-pw]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var i=document.getElementById('password'),show=i.type==='password';
+    i.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));
+    b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');
+  });
+});
+</script>
+</body>
+</html>

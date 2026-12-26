@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01 · Orbit Rings — Login Ansible Control Center</title>
+<style>
+:root{
+  --font: ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;
+  --mono: ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --bg:#060d1a;--bg-deep:#030812;--surface:#0c1729;--surface-2:#101f36;
+  --border:#1e3559;--border-soft:#162945;--text:#eaf2ff;--text-2:#c2d3ec;--muted:#8ba2c4;
+  --accent:#4d8dff;--accent-strong:#2563eb;--teal:#38bdf8;--ok:#34d399;
+  --accent-soft:rgba(77,141,255,.14);--r:14px;--r-lg:22px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:var(--font);color:var(--text);display:grid;place-items:center;padding:24px;
+  background:radial-gradient(900px 620px at 50% 46%,rgba(37,99,235,.20),transparent 64%),
+    radial-gradient(620px 420px at 14% 88%,rgba(56,189,248,.09),transparent 70%),
+    linear-gradient(180deg,var(--bg),var(--bg-deep));
+  -webkit-font-smoothing:antialiased;
+}
+.stage{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.ring{position:absolute;left:50%;top:50%;border-radius:50%;border:1px solid rgba(77,141,255,.16);transform:translate(-50%,-50%);animation:breathe 8s ease-in-out infinite}
+.ring::after{content:"";position:absolute;top:50%;left:100%;width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 18px var(--teal);transform:translate(-50%,-50%)}
+.ring:nth-child(1){width:420px;height:420px}
+.ring:nth-child(2){width:660px;height:660px;border-color:rgba(77,141,255,.12);animation-delay:-3s}
+.ring:nth-child(2)::after{left:0;background:var(--accent);box-shadow:0 0 18px var(--accent)}
+.ring:nth-child(3){width:900px;height:900px;border-color:rgba(77,141,255,.08);animation-delay:-5s}
+@keyframes breathe{50%{opacity:.55;transform:translate(-50%,-50%) scale(1.03)}}
+.card{
+  position:relative;z-index:1;width:min(420px,100%);padding:36px 32px 30px;border-radius:var(--r-lg);
+  background:linear-gradient(165deg,rgba(16,31,54,.94),rgba(12,23,41,.92) 140%);
+  border:1px solid var(--border);backdrop-filter:blur(18px);
+  box-shadow:0 40px 100px -48px #000,inset 0 1px 0 rgba(255,255,255,.07);
+}
+.card::before{content:"";position:absolute;top:0;left:16%;right:16%;height:1px;background:linear-gradient(90deg,transparent,rgba(77,141,255,.75),transparent)}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.logo{width:50px;height:50px;border-radius:15px;background:#fff;display:grid;place-items:center;border:1px solid rgba(255,255,255,.22);box-shadow:0 14px 30px -16px #000}
+.logo img{width:32px;height:32px;display:block}
+.brand h1{margin:0;font-size:17px;letter-spacing:-.025em}
+.brand p{margin:2px 0 0;font-size:11.5px;color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
+h2{margin:0 0 20px;font-size:24px;letter-spacing:-.03em}
+.field{margin-bottom:15px}
+label{display:block;font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:6px}
+input[type=text],input[type=password]{
+  width:100%;height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--border);
+  background:rgba(6,13,26,.65);color:var(--text);font:inherit;font-size:14px;outline:none;transition:.16s;
+}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);background:var(--bg-deep)}
+.pw{position:relative}
+.pw input{padding-right:48px}
+.pw button{position:absolute;right:6px;top:6px;width:34px;height:34px;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer;font-size:15px}
+.pw button:hover{background:var(--surface-2);color:var(--text)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 20px;font-size:12px;color:var(--muted)}
+.row label{display:flex;align-items:center;gap:7px;margin:0;font-weight:500;cursor:pointer}
+input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
+button[type=submit]{
+  width:100%;height:46px;border:0;border-radius:12px;color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;
+  background:linear-gradient(180deg,var(--accent),var(--accent-strong));
+  box-shadow:0 16px 30px -16px rgba(37,99,235,.9);transition:.16s;
+}
+button[type=submit]:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.foot{margin:18px 0 0;text-align:center;font-size:11px;color:var(--muted)}
+.foot b{color:var(--text-2);font-weight:600}
+@media(max-width:480px){.card{padding:28px 22px 24px}h2{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="stage" aria-hidden="true"><span class="ring"></span><span class="ring"></span><span class="ring"></span></div>
+<main class="card">
+  <div class="brand">
+    <span class="logo"><img src="../../img/logo-azul.png" alt="" width="32" height="32"></span>
+    <div><h1>Ansible Control Center</h1><p>Consola de automatización</p></div>
+  </div>
+  <div class="eyebrow">Sesión segura</div>
+  <h2>Iniciar sesión</h2>
+  <form method="post" action="#">
+    <div class="field">
+      <label for="username">Usuario</label>
+      <input type="text" id="username" name="username" autocomplete="username" required>
+    </div>
+    <div class="field">
+      <label for="password">Contraseña</label>
+      <div class="pw">
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <button type="button" data-toggle-pw aria-label="Mostrar contraseña" aria-pressed="false">👁</button>
+      </div>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="remember" name="remember" value="1"> Recordarme</label>
+      <span>Cifrado TLS</span>
+    </div>
+    <button type="submit">Entrar</button>
+  </form>
+  <p class="foot">Protegido con <b>CSRF</b> y cookies endurecidas</p>
+</main>
+<script>
+document.querySelectorAll('[data-toggle-pw]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var i=document.getElementById('password');
+    var show=i.type==='password';
+    i.type=show?'text':'password';
+    b.setAttribute('aria-pressed',String(show));
+    b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');
+  });
+});
+</script>
+</body>
+</html>
