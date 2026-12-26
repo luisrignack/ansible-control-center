@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# export-images.sh - Empaqueta Ansible Control Center para desplegarlo en otra PC sin
+# export-images.sh - Empaqueta Plataforma de automatización de tareas para desplegarlo en otra PC sin
 # necesidad de registro de imágenes ni de acceso a Docker Hub.
 #
 #   * Construye (o reutiliza) las imágenes ansible-control-center y ansible-control-center-nginx.
@@ -225,7 +225,7 @@ rm -f "$DEST/LEEME.txt" "$DEST/DESPLIEGUE.md" \
       "$DEST/imagenes/IMAGENES_INFO.txt"
 
 cat > "$DEST/01-INICIO-RAPIDO.txt" <<'EOF'
-Ansible Control Center — despliegue en otra PC (arranque rápido)
+Plataforma de automatización de tareas — despliegue en otra PC (arranque rápido)
 ================================================================
 
 ORDEN DE LECTURA DE ESTE PAQUETE
@@ -387,7 +387,7 @@ NGINX_DIGEST="$(docker image inspect "$NGINX_IMAGE" --format '{{.Id}}')"
 SIZE="$(du -h "$DEST/imagenes/ansible-control-center-images.tar" | cut -f1)"
 
 cat > "$DEST/imagenes/03-INFORMACION-IMAGENES.txt" <<EOF
-Ansible Control Center - imágenes incluidas
+Plataforma de automatización de tareas - imágenes incluidas
 ===============================
 
 Versión     : $VERSION

@@ -1,4 +1,4 @@
-# Dependencias de ejecución de Ansible Control Center
+# Dependencias de ejecución de Plataforma de automatización de tareas
 # Instalación: pip install -r requirements.txt
 # (install.sh crea el venv e instala esto; el sistema necesita sshpass)
 #

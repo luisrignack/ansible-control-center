@@ -1,6 +1,6 @@
-# Operación y runbook — Ansible Control Center
+# Operación y runbook — Plataforma de automatización de tareas
 
-Guía práctica para operar, diagnosticar y mantener Ansible Control Center en producción.
+Guía práctica para operar, diagnosticar y mantener Plataforma de automatización de tareas en producción.
 Complementa [ARQUITECTURA](ARQUITECTURA.md) y [REFERENCIA](REFERENCIA.md).
 
 > **Antes de operar sobre equipos reales:** confirma que el **Modo simulación**

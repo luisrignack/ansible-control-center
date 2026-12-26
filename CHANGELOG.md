@@ -6,6 +6,21 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.32] — 2026-12-26
+
+### Añadido
+
+- **15 propuestas modernas de login** en `static/prototipos/login/`, con
+  galería `index.html`, README y la paleta real de la aplicación.
+
+### Cambiado
+
+- **Renombrado de la interfaz** de «Ansible Control Center» a
+  **«Plataforma de automatización de tareas»** en plantillas, login, «Acerca
+  de», descargas de progreso, informes PDF, emisor TOTP, prototipos y
+  artefactos de despliegue. Se mantienen los nombres técnicos de imágenes y
+  servicios para no romper despliegues existentes.
+
 ## [0.9.30] — 2026-12-24
 
 ### Corregido

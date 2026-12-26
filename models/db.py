@@ -895,7 +895,7 @@ def init_schema(db_path: str) -> None:
             raise RuntimeError(
                 f"La base de datos {db_path} usa el esquema v{version}, "
                 f"más nuevo que el soportado por esta aplicación "
-                f"(v{SCHEMA_VERSION}). Actualiza Ansible Control Center o restaura una "
+                f"(v{SCHEMA_VERSION}). Actualiza Plataforma de automatización de tareas o restaura una "
                 "copia de seguridad compatible."
             )
         _migrate_v1(conn)

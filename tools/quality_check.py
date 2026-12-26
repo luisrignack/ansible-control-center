@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comprobaciones de calidad seguras para Ansible Control Center.
+"""Comprobaciones de calidad seguras para Plataforma de automatización de tareas.
 
 Se ejecuta en CI y no necesita dependencias externas: analiza el AST del
 código de producción para detectar patrones que ya han causado problemas o

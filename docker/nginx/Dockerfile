@@ -5,7 +5,7 @@ FROM ${NGINX_IMAGE}
 ARG APP_VERSION=0.0.0
 ARG APP_COMMIT=
 
-LABEL org.opencontainers.image.title="Ansible Control Center Nginx" \
+LABEL org.opencontainers.image.title="Plataforma de automatización de tareas Nginx" \
       org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.revision="${APP_COMMIT}" \
       org.opencontainers.image.source="https://github.com/luisrignack/ansible-control-center"

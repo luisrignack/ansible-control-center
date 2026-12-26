@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# install.sh - Prepara el entorno de Ansible Control Center.
+# install.sh - Prepara el entorno de Plataforma de automatización de tareas.
 #
 #   * Comprueba Python >= 3.11.
 #   * Crea el virtualenv .venv e instala requirements.lock con hashes.

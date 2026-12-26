@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# respaldo-datos.sh - Exporta los datos de Ansible Control Center para
+# respaldo-datos.sh - Exporta los datos de Plataforma de automatización de tareas para
 # llevarlos a otra PC o conservar una copia antes de actualizar.
 #
 # Debe ejecutarse desde la carpeta del paquete (junto a docker-compose.yml y
@@ -119,7 +119,7 @@ docker run --rm --user 0:0 \
    && chown $(id -u):$(id -g) /backup/configuracion.tgz"
 
 cat > "$DEST/MANIFIESTO.txt" <<EOF
-Respaldo de Ansible Control Center
+Respaldo de Plataforma de automatización de tareas
 ==================================
 
 Fecha (UTC)     : $(date -u '+%Y-%m-%d %H:%M:%S')

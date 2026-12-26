@@ -1,4 +1,4 @@
-# Ansible Control Center
+# Plataforma de automatización de tareas
 
 Aplicación web Flask + Ansible para configurar **hora, zona horaria, NTP y RTC**
 en grupos de equipos Ubuntu y estaciones Windows (WinRM), aplicar un
@@ -57,11 +57,11 @@ escaneo de vulnerabilidades de las imágenes con Trivy en el CI.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.31`) y los tags de Docker:
+de Git (`v0.9.32`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.31` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.32` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -561,7 +561,7 @@ una `ACC_SECRET_KEY` aleatoria.
 | `ACC_CSRF_ENABLED` | `1` | Protección CSRF |
 | `ACC_CSRF_TIME_LIMIT` | `28800` | Caducidad del token CSRF (s) |
 | `ACC_TOTP_ENABLED` | `0` | Estado inicial del interruptor de verificación en dos pasos; después manda la BD |
-| `ACC_TOTP_ISSUER` | `Ansible Control Center` | Nombre de la cuenta en la app de autenticación |
+| `ACC_TOTP_ISSUER` | `Plataforma de automatización de tareas` | Nombre de la cuenta en la app de autenticación |
 | `ACC_TOTP_WINDOW` | `1` | Pasos de 30 s aceptados a cada lado (0–5) |
 | `ACC_TOTP_PENDING_MINUTES` | `5` | Vigencia del primer paso del login (1–30 min) |
 | `ACC_TOTP_RECOVERY_CODES` | `8` | Códigos de recuperación generados al activar (4–16) |

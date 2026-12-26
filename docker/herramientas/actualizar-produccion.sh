@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# actualizar.sh - Actualiza Ansible Control Center en producción desde este
+# actualizar.sh - Actualiza Plataforma de automatización de tareas en producción desde este
 # paquete offline.
 #
 # Pensado para una VM sin Internet donde ya hay una versión anterior desplegada

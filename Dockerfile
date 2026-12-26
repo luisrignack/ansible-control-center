@@ -16,7 +16,7 @@ ARG APT_MIRROR=
 ARG PIP_INDEX_URL=
 ARG PIP_TRUSTED_HOST=
 
-LABEL org.opencontainers.image.title="Ansible Control Center" \
+LABEL org.opencontainers.image.title="Plataforma de automatización de tareas" \
       org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.revision="${APP_COMMIT}" \
       org.opencontainers.image.source="https://github.com/luisrignack/ansible-control-center"

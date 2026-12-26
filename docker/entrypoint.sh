@@ -1,5 +1,5 @@
 #!/bin/sh
-# Entrypoint de la imagen de Ansible Control Center.
+# Entrypoint de la imagen de Plataforma de automatización de tareas.
 #
 # Prepara directorios, aplica migraciones, crea el administrador inicial si se
 # proporcionó ACC_ADMIN_PASSWORD y arranca Gunicorn.

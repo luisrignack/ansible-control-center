@@ -1,4 +1,4 @@
-# Referencia técnica — Ansible Control Center
+# Referencia técnica — Plataforma de automatización de tareas
 
 Referencia de rutas, servicios, modelos, esquema de datos, configuración y
 contrato de los playbooks.

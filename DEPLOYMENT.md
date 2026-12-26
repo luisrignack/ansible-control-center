@@ -1,4 +1,4 @@
-# Guía de despliegue — Ansible Control Center
+# Guía de despliegue — Plataforma de automatización de tareas
 
 Aplicación web Flask para configurar hora y zona horaria en equipos Ubuntu
 mediante Ansible.
@@ -321,7 +321,7 @@ sudo chown -R ansible-control-center:ansible-control-center /opt/ansible-control
 
 ```ini
 [Unit]
-Description=Ansible Control Center
+Description=Plataforma de automatización de tareas
 After=network.target
 
 [Service]
@@ -381,7 +381,7 @@ Unidad systemd de ejemplo para el programador
 
 ```ini
 [Unit]
-Description=Ansible Control Center Scheduler
+Description=Plataforma de automatización de tareas Scheduler
 After=network.target ansible-control-center.service
 Requires=ansible-control-center.service
 

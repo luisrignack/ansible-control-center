@@ -1,6 +1,6 @@
-# Despliegue de Ansible Control Center en otra PC (Docker)
+# Despliegue de Plataforma de automatización de tareas en otra PC (Docker)
 
-Guía autocontenida para instalar Ansible Control Center en un equipo **sin el código
+Guía autocontenida para instalar Plataforma de automatización de tareas en un equipo **sin el código
 fuente** y **sin acceso a Docker Hub**. Solo necesitas esta carpeta.
 
 **Orden de lectura del paquete**: `01-INICIO-RAPIDO.txt` (pasos mínimos) →

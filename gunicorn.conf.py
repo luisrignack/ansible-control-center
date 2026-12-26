@@ -1,4 +1,4 @@
-"""Configuración de Gunicorn para Ansible Control Center.
+"""Configuración de Gunicorn para Plataforma de automatización de tareas.
 
 Se usa un solo worker por defecto porque la ejecución y la cancelación de
 trabajos viven en el proceso. Las lecturas de estado y el SSE ya refrescan

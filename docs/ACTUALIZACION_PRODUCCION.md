@@ -1,4 +1,4 @@
-# Actualizar Ansible Control Center en producción (sin Internet, por salto SSH)
+# Actualizar Plataforma de automatización de tareas en producción (sin Internet, por salto SSH)
 
 Runbook para actualizar una instalación **Docker Compose** ya desplegada en una
 VM que no tiene salida a Internet y a la que solo se llega a través de un

@@ -1,6 +1,6 @@
 # Checklist de paso a producción en otra PC
 
-Lista de comprobación para llevar Ansible Control Center desde el equipo de
+Lista de comprobación para llevar Plataforma de automatización de tareas desde el equipo de
 desarrollo a la PC de producción usando esta carpeta autocontenida.
 
 > Regla: en producción **siempre** se usa la versión exacta
