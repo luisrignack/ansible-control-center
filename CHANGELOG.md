@@ -6,6 +6,19 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.35] — 2026-12-26
+
+### Añadido
+
+- **Ejemplos y vista previa en Estadísticas:** `/estadisticas` muestra un
+  conjunto ficticio completo (contadores, distribución de resultados,
+  resultados por acción y lotes recientes) cuando no hay historial, una guía
+  de tres pasos y una vista previa tipo documento del informe.
+- **Informe PDF de estadísticas:** nueva ruta
+  `/estadisticas/informe.pdf` (con `?ejemplo=1` para el ejemplo y
+  `?descargar=1` para descarga) que resume contadores, resultados por acción y
+  lotes recientes respetando el ámbito global o personal.
+
 ## [0.9.34] — 2026-12-26
 
 ### Añadido

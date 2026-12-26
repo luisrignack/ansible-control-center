@@ -133,6 +133,7 @@ Gunicorn + Flask (app.py → acc.bootstrap.create_app)
 | `services/metrics.py` | Métricas en memoria: p50, p95, errores y latencia. |
 | `services/notifier.py` | Notificaciones SMTP de resultados. |
 | `services/pdf_report.py` | Generación de PDF sin dependencias. |
+| `services/statistics.py` | Resúmenes de estadísticas y conjunto de ejemplo de la vista Estadísticas. |
 | `services/wallpaper.py` | Validación y almacenamiento privado de imágenes de tapiz. |
 | `services/ldap_auth.py` | Búsqueda y autenticación LDAPS. |
 | `services/modules_panel.py` | Preferencias cosméticas de tarjetas ocultas por usuario. |

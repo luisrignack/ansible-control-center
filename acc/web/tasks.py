@@ -75,8 +75,10 @@ from services.host_locks import list_active_locks
 from services.pdf_report import (
     build_execution_report,
     build_migration_report,
+    build_statistics_report,
 )
 from services.safety import CRITICALITY_LABELS
+from services.statistics import build_statistics_context, example_statistics
 
 logger = logging.getLogger("acc")
 
@@ -393,11 +395,72 @@ def estadisticas():
         limit=100, db_path=db_path, owner_user_id=owner_scope
     )
     history_batches = [batch for batch in batches if batch.status != "running"]
+    stats = ExecutionBatch.get_stats(db_path=db_path, owner_user_id=owner_scope)
+    real_context = build_statistics_context(stats, history_batches)
+    example_stats, example_batches = example_statistics()
+    example_context = build_statistics_context(example_stats, example_batches)
+    scope_label = (
+        "Vista global de administración"
+        if owner_scope is None
+        else f"Historial personal de {current_user.username}"
+    )
     return render_template(
         "estadisticas.html",
         batches=history_batches,
-        stats=ExecutionBatch.get_stats(db_path=db_path, owner_user_id=owner_scope),
-        show_all=True,
+        stats=stats,
+        show_all=owner_scope is None,
+        real_context=real_context,
+        example_context=example_context,
+        has_data=real_context["has_data"],
+        scope_label=scope_label,
+    )
+
+
+@app.route("/estadisticas/informe.pdf")
+@login_required
+def estadisticas_informe_pdf():
+    """Informe PDF de estadísticas; admite ``?ejemplo=1`` y ``?descargar=1``."""
+    ejemplo = request.args.get("ejemplo", "").strip().lower() in {
+        "1",
+        "true",
+        "si",
+        "sí",
+    }
+    if ejemplo:
+        stats, batches = example_statistics()
+        scope_label = "Ejemplo de demostración (datos ficticios)"
+        filename = "informe-estadisticas-ejemplo.pdf"
+    else:
+        db_path = runtime.get_db_path()
+        owner_scope = None if current_user.has_role("admin") else _current_owner_id()
+        batches = ExecutionBatch.get_batches(
+            limit=100, db_path=db_path, owner_user_id=owner_scope
+        )
+        batches = [batch for batch in batches if batch.status != "running"]
+        stats = ExecutionBatch.get_stats(db_path=db_path, owner_user_id=owner_scope)
+        scope_label = (
+            "Vista global de administración"
+            if owner_scope is None
+            else f"Historial personal de {current_user.username}"
+        )
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+        filename = f"informe-estadisticas-{stamp}.pdf"
+
+    pdf_bytes = build_statistics_report(stats, batches, scope_label=scope_label)
+    descargar = request.args.get("descargar", "").strip().lower() in {
+        "1",
+        "true",
+        "si",
+        "sí",
+    }
+    disposition = "attachment" if descargar else "inline"
+    return Response(
+        pdf_bytes,
+        mimetype="application/pdf",
+        headers={
+            "Content-Disposition": f'{disposition}; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
     )
 
 

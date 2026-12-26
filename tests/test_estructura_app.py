@@ -43,6 +43,7 @@ URL_MAP_ESPERADO = [
         ["GET", "POST"],
     ),
     ("estadisticas", "/estadisticas", ["GET"]),
+    ("estadisticas_informe_pdf", "/estadisticas/informe.pdf", ["GET"]),
     ("execute_execution", "/execute", ["POST"]),
     ("healthz", "/healthz", ["GET"]),
     ("history", "/history", ["GET"]),

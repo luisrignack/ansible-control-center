@@ -2,17 +2,523 @@
 
 {% block title %}Estadísticas{% endblock %}
 
+{% block breadcrumb %}Estadísticas{% endblock %}
+
 {% block content %}
-<div class="page-head">
-    <div>
-        <div class="eyebrow">Operación · Estadísticas personales</div>
-        <h1>Estadísticas</h1>
-        <p class="sub">Reporte histórico por estación de las ejecuciones reales.</p>
+{% macro stats_cards(ctx) %}
+<div class="stat-grid fade-in">
+    <div class="stat">
+        <div class="stat-value">{{ ctx.stats.batches }}</div>
+        <div class="stat-label">Lotes registrados</div>
+    </div>
+    <div class="stat">
+        <div class="stat-value">{{ ctx.stats.hosts }}</div>
+        <div class="stat-label">Estaciones procesadas</div>
+    </div>
+    <div class="stat is-ok">
+        <div class="stat-value">{{ ctx.stats.success }}</div>
+        <div class="stat-label">Correctas</div>
+    </div>
+    <div class="stat is-danger">
+        <div class="stat-value">{{ ctx.stats.failure }}</div>
+        <div class="stat-label">Fallidas</div>
+    </div>
+    <div class="stat is-danger">
+        <div class="stat-value">{{ ctx.stats.error }}</div>
+        <div class="stat-label">Con error</div>
+    </div>
+    <div class="stat is-warn">
+        <div class="stat-value">{{ ctx.stats.attention }}</div>
+        <div class="stat-label">Requieren atención</div>
+    </div>
+    <div class="stat is-info">
+        <div class="stat-value">{{ ctx.stats.preview }}</div>
+        <div class="stat-label">Vistas previas</div>
+    </div>
+    <div class="stat is-info">
+        <div class="stat-value">{{ ctx.stats.simulated }}</div>
+        <div class="stat-label">Simuladas</div>
     </div>
 </div>
-<section class="card">
-    <div class="card-body">
-        <p>Estadísticas globales: {{ stats.hosts if stats else 0 }} estaciones procesadas.</p>
+{% endmacro %}
+
+{% macro stats_details(ctx, is_example) %}
+<div class="stats-split fade-in">
+    <section class="card" aria-labelledby="distribucion-title-{{ 'ejemplo' if is_example else 'real' }}">
+        <div class="card-header">
+            <h2 class="card-title" id="distribucion-title-{{ 'ejemplo' if is_example else 'real' }}">
+                <i class="bi bi-bar-chart" aria-hidden="true"></i> Distribución de resultados
+            </h2>
+            <span class="badge badge-accent">Éxito real {{ ctx.success_rate }}%</span>
+        </div>
+        <div class="card-body">
+            <div class="stats-bars">
+                {% for row in ctx.result_rows %}
+                <div class="stats-bar-row">
+                    <div class="stats-bar-label">
+                        <span>{{ row.label }}</span>
+                        <strong>{{ row.value }} <small>{{ row.percent }}%</small></strong>
+                    </div>
+                    <progress class="hora-progress" value="{{ row.percent }}" max="100"
+                              aria-label="{{ row.label }}: {{ row.percent }}%">{{ row.percent }} %</progress>
+                </div>
+                {% endfor %}
+            </div>
+            {% if ctx.status_rows %}
+            <div class="stats-status-list">
+                {% for row in ctx.status_rows %}
+                <span class="badge {{ row.class }}">{{ row.label }}: {{ row.count }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+            <p class="stats-note">
+                La tasa de éxito se calcula solo con ejecuciones reales; las
+                vistas previas y las simulaciones se muestran aparte.
+            </p>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="acciones-title-{{ 'ejemplo' if is_example else 'real' }}">
+        <div class="card-header">
+            <h2 class="card-title" id="acciones-title-{{ 'ejemplo' if is_example else 'real' }}">
+                <i class="bi bi-list-check" aria-hidden="true"></i> Resultados por acción
+            </h2>
+            <span class="badge bg-secondary">{{ ctx.action_rows | length }} acción(es)</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive p-3">
+                <table class="table table-borderless mb-0 table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Acción</th>
+                            <th scope="col" class="text-end">Lotes</th>
+                            <th scope="col" class="text-end">Estaciones</th>
+                            <th scope="col" class="text-end">Correctas</th>
+                            <th scope="col" class="text-end">Fallidas/Error</th>
+                            <th scope="col" class="text-end">Atención</th>
+                            <th scope="col" class="text-end">Éxito</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in ctx.action_rows %}
+                        <tr>
+                            <td><small>{{ row.label }}</small></td>
+                            <td class="text-end"><small>{{ row.batches }}</small></td>
+                            <td class="text-end"><small>{{ row.hosts }}</small></td>
+                            <td class="text-end"><small class="text-success">{{ row.success }}</small></td>
+                            <td class="text-end"><small class="text-danger">{{ row.failure + row.error }}</small></td>
+                            <td class="text-end"><small class="text-warning">{{ row.attention }}</small></td>
+                            <td class="text-end"><small><strong>{{ row.success_rate }}%</strong></small></td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4">
+                                <small class="text-secondary">Sin ejecuciones registradas.</small>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+
+<section class="card fade-in" aria-labelledby="recientes-title-{{ 'ejemplo' if is_example else 'real' }}">
+    <div class="card-header">
+        <h2 class="card-title" id="recientes-title-{{ 'ejemplo' if is_example else 'real' }}">
+            <i class="bi bi-clock-history" aria-hidden="true"></i> Lotes recientes
+        </h2>
+        <span class="badge bg-secondary">{{ ctx.recent_batches | length }} en pantalla</span>
     </div>
+    <div class="card-body p-0">
+        <div class="table-responsive p-3">
+            <table class="table table-borderless mb-0 table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Lote</th>
+                        <th scope="col">Operador</th>
+                        <th scope="col">Acción</th>
+                        <th scope="col">Objetivo</th>
+                        <th scope="col">Estaciones</th>
+                        <th scope="col">Resultado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for batch in ctx.recent_batches %}
+                    <tr>
+                        <td><small>{{ batch.created_at.strftime('%d/%m/%Y %H:%M') if batch.created_at else '—' }}</small></td>
+                        <td>
+                            {% if is_example %}
+                            <code>{{ batch.short_id }}</code>
+                            {% else %}
+                            <a href="{{ url_for('batch_detail', batch_id=batch.batch_id) }}"><code>{{ batch.short_id }}</code></a>
+                            {% endif %}
+                        </td>
+                        <td><small>{{ batch.operator }}</small></td>
+                        <td><small>{{ batch.action_label }}</small></td>
+                        <td><small><code>{{ batch.target }}</code></small></td>
+                        <td>
+                            <small>
+                                {{ batch.success_count }}/{{ batch.total_hosts }} OK
+                                {% if batch.failure_count %}· {{ batch.failure_count }} fallo(s){% endif %}
+                                {% if batch.error_count %}· {{ batch.error_count }} error(es){% endif %}
+                                {% if batch.attention_count %}· {{ batch.attention_count }} atención{% endif %}
+                                {% if batch.preview_count %}· {{ batch.preview_count }} preview{% endif %}
+                            </small>
+                        </td>
+                        <td>
+                            <span class="badge {{ batch.status_class }}">{{ batch.status_label }}</span>
+                            {% if batch.dry_run %}
+                            <span class="badge bg-secondary">Simulada</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4">
+                            <small class="text-secondary">No hay lotes registrados.</small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endmacro %}
+
+{% macro report_preview(ctx, is_example, scope_label) %}
+<div class="report-preview-wrap">
+    <article class="report-preview" role="document"
+             aria-label="Vista previa del informe de estadísticas">
+        <div class="report-brand">Plataforma de automatización de tareas</div>
+        <h3 class="report-title">Informe de estadísticas de ejecuciones</h3>
+        <div class="report-org">Grupo de Migración a Código Abierto / DCTI - ETECSA</div>
+        <div class="report-rule" aria-hidden="true"></div>
+
+        <div class="report-meta">
+            <div>
+                <span>Ámbito</span>
+                <strong>{{ 'Ejemplo de demostración (datos ficticios)' if is_example else scope_label }}</strong>
+            </div>
+            <div>
+                <span>Lotes registrados</span>
+                <strong>{{ ctx.stats.batches }}</strong>
+            </div>
+            <div>
+                <span>Estaciones procesadas</span>
+                <strong>{{ ctx.stats.hosts }}</strong>
+            </div>
+            <div>
+                <span>Tasa de éxito real</span>
+                <strong>{{ ctx.success_rate }}%</strong>
+            </div>
+        </div>
+
+        <div class="report-summary">
+            {{ ctx.stats.batches }} lotes · {{ ctx.stats.hosts }} estaciones ·
+            {{ ctx.success_rate }}% de éxito en ejecuciones reales
+        </div>
+
+        <h4>Resumen de resultados</h4>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th scope="col">Resultado</th>
+                    <th scope="col" class="text-end">Estaciones</th>
+                    <th scope="col" class="text-end">Porcentaje</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in ctx.result_rows %}
+                <tr>
+                    <td>{{ row.label }}</td>
+                    <td class="text-end">{{ row.value }}</td>
+                    <td class="text-end">{{ row.percent }}%</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h4>Resultados por acción</h4>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th scope="col">Acción</th>
+                    <th scope="col" class="text-end">Lotes</th>
+                    <th scope="col" class="text-end">Estaciones</th>
+                    <th scope="col" class="text-end">Correctas</th>
+                    <th scope="col" class="text-end">Fallidas/Error</th>
+                    <th scope="col" class="text-end">Atención</th>
+                    <th scope="col" class="text-end">Éxito</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in ctx.action_rows %}
+                <tr>
+                    <td>{{ row.label }}</td>
+                    <td class="text-end">{{ row.batches }}</td>
+                    <td class="text-end">{{ row.hosts }}</td>
+                    <td class="text-end">{{ row.success }}</td>
+                    <td class="text-end">{{ row.failure + row.error }}</td>
+                    <td class="text-end">{{ row.attention }}</td>
+                    <td class="text-end">{{ row.success_rate }}%</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7">Sin datos en este apartado.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h4>Lotes recientes</h4>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Lote</th>
+                    <th scope="col">Acción</th>
+                    <th scope="col">Objetivo</th>
+                    <th scope="col" class="text-end">Estaciones</th>
+                    <th scope="col">Resultado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for batch in ctx.recent_batches %}
+                <tr>
+                    <td>{{ batch.created_at.strftime('%d/%m/%Y %H:%M') if batch.created_at else '—' }}</td>
+                    <td>{{ batch.short_id }}</td>
+                    <td>{{ batch.action_label }}</td>
+                    <td>{{ batch.target }}</td>
+                    <td class="text-end">{{ batch.total_hosts }}</td>
+                    <td>{{ batch.status_label }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6">Sin datos en este apartado.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p class="report-note">
+            Las cifras de éxito y fallo corresponden solo a ejecuciones reales;
+            las vistas previas y las simulaciones se informan aparte para no
+            presentar una inspección como un cambio aplicado.
+        </p>
+    </article>
+</div>
+{% endmacro %}
+
+<div class="page-head fade-in">
+    <div>
+        <div class="eyebrow">Operación · Estadísticas</div>
+        <h1>Estadísticas</h1>
+        <p class="sub">
+            Consulta el resultado histórico de las ejecuciones reales, revisa
+            un ejemplo completo y genera el informe PDF listo para compartir.
+        </p>
+    </div>
+    <div class="head-actions">
+        <a class="btn btn-secondary" href="#ejemplo">
+            <i class="bi bi-eye" aria-hidden="true"></i> Ver ejemplo
+        </a>
+        <a class="btn btn-primary" href="{{ url_for('estadisticas_informe_pdf') }}"
+           target="_blank" rel="noopener">
+            <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Generar informe PDF
+        </a>
+    </div>
+</div>
+
+{% if show_all and current_user.has_role('admin') %}
+<div class="banner banner-info" role="status">
+    <div class="banner-icon" aria-hidden="true"><i class="bi bi-people"></i></div>
+    <div>
+        <div class="banner-title">Vista global de administración</div>
+        <div class="banner-text">Estás viendo las estadísticas de todos los usuarios.</div>
+    </div>
+</div>
+{% endif %}
+
+{% if not has_data %}
+<div class="banner banner-info" role="status">
+    <div class="banner-icon" aria-hidden="true"><i class="bi bi-info-circle"></i></div>
+    <div>
+        <div class="banner-title">Todavía no hay ejecuciones registradas</div>
+        <div class="banner-text">
+            Cuando lances una tarea desde el catálogo, aquí verás los
+            contadores, la distribución por acción y el informe PDF. Mientras
+            tanto, abajo tienes un ejemplo completo para ver cómo funciona.
+        </div>
+    </div>
+    <a class="btn btn-sm btn-secondary" href="{{ url_for('tareas') }}">
+        <i class="bi bi-play-fill" aria-hidden="true"></i> Ir a Tareas
+    </a>
+</div>
+{% endif %}
+
+<section class="stats-section" aria-labelledby="tus-estadisticas-title">
+    <div class="stats-section-head">
+        <div>
+            <div class="eyebrow">Tus datos</div>
+            <h2 id="tus-estadisticas-title">
+                {{ 'Estadísticas globales' if show_all else 'Estadísticas personales' }}
+            </h2>
+            <p class="sub">{{ scope_label }} · Solo se muestran ejecuciones terminadas.</p>
+        </div>
+        {% if has_data %}
+        <span class="badge badge-accent">
+            <i class="bi bi-database-check" aria-hidden="true"></i> Datos reales
+        </span>
+        {% else %}
+        <span class="badge bg-secondary">Sin datos todavía</span>
+        {% endif %}
+    </div>
+
+    {% if has_data %}
+        {{ stats_cards(real_context) }}
+        {{ stats_details(real_context, false) }}
+        <section class="card fade-in" aria-labelledby="informe-real-title">
+            <div class="card-header">
+                <h2 class="card-title" id="informe-real-title">
+                    <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                    Informe de estadísticas
+                </h2>
+                <div class="stats-actions">
+                    <a class="btn btn-primary btn-sm"
+                       href="{{ url_for('estadisticas_informe_pdf') }}"
+                       target="_blank" rel="noopener">
+                        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Abrir PDF
+                    </a>
+                    <a class="btn btn-secondary btn-sm"
+                       href="{{ url_for('estadisticas_informe_pdf', descargar=1) }}">
+                        <i class="bi bi-download" aria-hidden="true"></i> Descargar PDF
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <p class="text-secondary">
+                    Este es el aspecto del documento PDF que se genera con tus
+                    datos. El archivo descargable incluye la cabecera
+                    institucional, la paginación y el mismo contenido.
+                </p>
+                {{ report_preview(real_context, false, scope_label) }}
+            </div>
+        </section>
+    {% else %}
+        <div class="card stats-empty fade-in">
+            <div class="card-body">
+                <div class="stats-empty-icon" aria-hidden="true">
+                    <i class="bi bi-bar-chart-line"></i>
+                </div>
+                <h2>Las estadísticas aparecerán aquí</h2>
+                <p>
+                    Lanza una tarea desde el catálogo para registrar tu primer
+                    lote. Mientras tanto, revisa el ejemplo de abajo para ver
+                    cómo se calculan los contadores y cómo se ve el informe PDF.
+                </p>
+                <div class="stats-actions">
+                    <a class="btn btn-primary" href="{{ url_for('tareas') }}">
+                        <i class="bi bi-play-fill" aria-hidden="true"></i> Ir al catálogo de tareas
+                    </a>
+                    <a class="btn btn-secondary" href="#ejemplo">
+                        <i class="bi bi-eye" aria-hidden="true"></i> Ver ejemplo
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</section>
+
+<section class="card stats-howto fade-in" aria-labelledby="como-funciona-title">
+    <div class="card-header">
+        <h2 class="card-title" id="como-funciona-title">
+            <i class="bi bi-signpost-split" aria-hidden="true"></i> Cómo funciona
+        </h2>
+        <span class="badge badge-accent">3 pasos</span>
+    </div>
+    <div class="card-body">
+        <div class="stats-steps">
+            <div class="stats-step">
+                <span class="stats-step-num" aria-hidden="true">1</span>
+                <div>
+                    <strong>Lanza una tarea</strong>
+                    <p>
+                        Eliges la acción, el objetivo y las credenciales en el
+                        catálogo. Cada ejecución queda registrada como un lote.
+                    </p>
+                </div>
+            </div>
+            <div class="stats-step">
+                <span class="stats-step-num" aria-hidden="true">2</span>
+                <div>
+                    <strong>Se guarda el resultado por estación</strong>
+                    <p>
+                        La plataforma registra si cada host quedó correcto,
+                        falló, se omitió, requiere atención o era una vista previa.
+                    </p>
+                </div>
+            </div>
+            <div class="stats-step">
+                <span class="stats-step-num" aria-hidden="true">3</span>
+                <div>
+                    <strong>Consulta y genera el informe</strong>
+                    <p>
+                        Aquí ves los contadores y la distribución por acción.
+                        El botón «Generar informe PDF» crea el documento con esos datos.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="stats-section" id="ejemplo" aria-labelledby="ejemplo-title">
+    <div class="stats-section-head">
+        <div>
+            <div class="eyebrow">Ejemplo</div>
+            <h2 id="ejemplo-title">Así se ven las estadísticas y el informe</h2>
+            <p class="sub">
+                Datos ficticios con el prefijo <code>demo-</code> para que veas
+                la vista completa sin tocar tu historial.
+            </p>
+        </div>
+        <span class="badge bg-info text-dark">
+            <i class="bi bi-stars" aria-hidden="true"></i> Datos de ejemplo
+        </span>
+    </div>
+
+    {{ stats_cards(example_context) }}
+    {{ stats_details(example_context, true) }}
+
+    <section class="card fade-in" aria-labelledby="informe-ejemplo-title">
+        <div class="card-header">
+            <h2 class="card-title" id="informe-ejemplo-title">
+                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                Documento de ejemplo
+            </h2>
+            <div class="stats-actions">
+                <a class="btn btn-primary btn-sm"
+                   href="{{ url_for('estadisticas_informe_pdf', ejemplo=1) }}"
+                   target="_blank" rel="noopener">
+                    <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Abrir PDF de ejemplo
+                </a>
+                <a class="btn btn-secondary btn-sm"
+                   href="{{ url_for('estadisticas_informe_pdf', ejemplo=1, descargar=1) }}">
+                    <i class="bi bi-download" aria-hidden="true"></i> Descargar PDF de ejemplo
+                </a>
+            </div>
+        </div>
+        <div class="card-body">
+            <p class="text-secondary">
+                Vista previa del documento. El PDF descargable incluye la misma
+                información con la cabecera institucional y paginación.
+            </p>
+            {{ report_preview(example_context, true, 'Ejemplo de demostración (datos ficticios)') }}
+        </div>
+    </section>
 </section>
 {% endblock %}

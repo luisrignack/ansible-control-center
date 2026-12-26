@@ -981,3 +981,392 @@ def build_migration_report(
         )
 
     return doc.render()
+
+
+# ---------------------------------------------------------------------------
+# Informe de estadísticas
+# ---------------------------------------------------------------------------
+_STAT_KEYS = (
+    "batches",
+    "simulated_batches",
+    "hosts",
+    "success",
+    "failure",
+    "skipped",
+    "error",
+    "attention",
+    "preview",
+    "simulated",
+)
+
+_STAT_STATUS_LABELS = {
+    "success": "Correcta",
+    "partial": "Parcial",
+    "failure": "Fallida",
+    "error": "Error",
+    "preview": "Vista previa",
+    "incomplete": "Incompleta",
+    "cancelled": "Cancelada",
+    "running": "En curso",
+}
+
+
+def _stat_value(source: Any, key: str, default: Any = None) -> Any:
+    if isinstance(source, dict):
+        return source.get(key, default)
+    return getattr(source, key, default)
+
+
+def _stat_int(source: Any, key: str) -> int:
+    try:
+        return int(_stat_value(source, key, 0) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def build_statistics_report(
+    stats: Any,
+    batches: Sequence[Any] | None,
+    scope_label: str = "",
+    generated_at: datetime | None = None,
+) -> bytes:
+    """Informe PDF con el resumen histórico de ejecuciones.
+
+    ``stats`` es el diccionario de ``ExecutionBatch.get_stats`` (o uno de
+    ejemplo con las mismas claves) y ``batches`` la lista de lotes visibles.
+    El documento resume contadores, distribución de resultados, rendimiento
+    por acción y los lotes más recientes.
+    """
+    doc = PDFDocument()
+    generated_at = generated_at or datetime.now(UTC)
+    batch_list = list(batches or [])
+    values = {key: _stat_int(stats, key) for key in _STAT_KEYS}
+    y = PAGE_H - MARGIN
+
+    def ensure(space: float) -> None:
+        nonlocal y
+        if y - space < MARGIN + 34:
+            doc.add_page()
+            new_body = doc.content
+            new_body.text(
+                MARGIN, PAGE_H - MARGIN + 6, BRAND, size=9, bold=True, color=DARK
+            )
+            new_body.fill_rect(MARGIN, PAGE_H - MARGIN + 8, USABLE_W, 0.8, DARK)
+            y = PAGE_H - MARGIN - 6
+
+    def write(
+        text: str,
+        size: float = 9,
+        bold: bool = False,
+        color: tuple[float, ...] = (0, 0, 0),
+        gap: float = 12.0,
+        indent: float = 0.0,
+    ) -> None:
+        nonlocal y
+        for part in _wrap_text(text, _max_chars(USABLE_W - indent, size)):
+            ensure(size + 4)
+            doc.content.text(
+                MARGIN + indent, y, part, size=size, bold=bold, color=color
+            )
+            y -= gap
+
+    def draw_table(
+        title: str,
+        columns: Sequence[str],
+        widths: Sequence[float],
+        rows: Sequence[Sequence[Any]],
+    ) -> None:
+        nonlocal y
+        write(title, size=11, bold=True, color=DARK, gap=14)
+
+        def header() -> None:
+            nonlocal y
+            ensure(18)
+            head_y = y - 15
+            doc.content.fill_rect(MARGIN, head_y, USABLE_W, 15, DARK)
+            x = float(MARGIN)
+            for column, width in zip(columns, widths):
+                doc.content.text(
+                    x + 5, head_y + 5, column, size=8.5, bold=True, color=(1, 1, 1)
+                )
+                x += width
+            y = head_y - 2
+
+        header()
+        if not rows:
+            ensure(18)
+            doc.content.text(
+                MARGIN, y - 10, "Sin datos en este apartado.", size=9, color=GRAY
+            )
+            y -= 18
+            return
+
+        for index, row in enumerate(rows):
+            cells = []
+            for cell in row:
+                if isinstance(cell, tuple):
+                    text, color, bold = cell
+                else:
+                    text, color, bold = str(cell), (0, 0, 0), False
+                cells.append((str(text), color, bool(bold)))
+            wrapped = [
+                _wrap_text(text, _max_chars(width - 10, 8.5))
+                for (text, _, _), width in zip(cells, widths)
+            ]
+            n_lines = max(len(parts) for parts in wrapped)
+            row_h = max(15.0, n_lines * 11.0 + 8.0)
+            if y - row_h < MARGIN + 30:
+                doc.add_page()
+                new_body = doc.content
+                new_body.text(
+                    MARGIN, PAGE_H - MARGIN + 6, BRAND, size=9, bold=True, color=DARK
+                )
+                new_body.fill_rect(MARGIN, PAGE_H - MARGIN + 8, USABLE_W, 0.8, DARK)
+                y = PAGE_H - MARGIN - 6
+                header()
+            if index % 2 == 1:
+                doc.content.fill_rect(MARGIN, y - row_h, USABLE_W, row_h, ZEBRA)
+            doc.content.fill_rect(MARGIN, y - row_h, USABLE_W, 0.5, LIGHT_LINE)
+            x = float(MARGIN)
+            for (text, color, bold), parts, width in zip(cells, wrapped, widths):
+                ty = y - 6 - 11.0
+                for part in parts:
+                    doc.content.text(
+                        x + 5, ty, part, size=8.5, bold=bold, color=color
+                    )
+                    ty -= 11.0
+                x += width
+            y -= row_h
+        y -= 8
+
+    # --- Cabecera ---
+    doc.content.text(MARGIN, y, BRAND, size=17, bold=True, color=DARK)
+    y -= 17
+    doc.content.text(
+        MARGIN, y, "Informe de estadísticas de ejecuciones", size=13, bold=True
+    )
+    y -= 15
+    doc.content.text(MARGIN, y, ORG, size=8.5, color=GRAY)
+    y -= 12
+    doc.content.fill_rect(MARGIN, y, USABLE_W, 1.2, DARK)
+    y -= 22
+
+    write(f"Ámbito: {scope_label or 'Estadísticas'}", size=9)
+    write(f"Generado: {format_spanish_datetime(generated_at)}", size=9)
+    write(
+        f"Lotes registrados: {values['batches']} · "
+        f"Estaciones procesadas: {values['hosts']}",
+        size=9,
+    )
+    y -= 4
+
+    real_processed = (
+        values["success"]
+        + values["failure"]
+        + values["error"]
+        + values["skipped"]
+        + values["attention"]
+    )
+    success_rate = (
+        round(values["success"] * 100 / real_processed, 1) if real_processed else 0.0
+    )
+    summary = (
+        f"{values['batches']} lotes · {values['hosts']} estaciones · "
+        f"{success_rate:g}% de éxito en ejecuciones reales"
+    )
+    ensure(26)
+    doc.content.fill_rect(MARGIN, y - 4, USABLE_W, 16, ZEBRA)
+    doc.content.text(MARGIN + 8, y + 5, summary, size=9.5, bold=True)
+    y -= 26
+
+    if not batch_list and not values["batches"]:
+        write(
+            "No hay ejecuciones registradas en este ámbito. Los contadores "
+            "aparecen en cero hasta que se lance la primera tarea.",
+            size=9,
+            color=GRAY,
+        )
+        y -= 4
+
+    # --- Resumen de resultados ---
+    result_rows = [
+        (
+            ("Correctas", GREEN, True),
+            str(values["success"]),
+            f"{values['success'] * 100 / values['hosts']:.1f}%"
+            if values["hosts"]
+            else "0.0%",
+        ),
+        (
+            ("Fallidas", RED, True),
+            str(values["failure"]),
+            f"{values['failure'] * 100 / values['hosts']:.1f}%"
+            if values["hosts"]
+            else "0.0%",
+        ),
+        (
+            ("Con error", RED, True),
+            str(values["error"]),
+            f"{values['error'] * 100 / values['hosts']:.1f}%"
+            if values["hosts"]
+            else "0.0%",
+        ),
+        (
+            ("Omitidas", GRAY, False),
+            str(values["skipped"]),
+            f"{values['skipped'] * 100 / values['hosts']:.1f}%"
+            if values["hosts"]
+            else "0.0%",
+        ),
+        (
+            ("Requieren atención", (0.65, 0.42, 0.05), True),
+            str(values["attention"]),
+            f"{values['attention'] * 100 / values['hosts']:.1f}%"
+            if values["hosts"]
+            else "0.0%",
+        ),
+        (
+            ("Vistas previas", (0.5, 0.3, 0.05), False),
+            str(values["preview"]),
+            f"{values['preview'] * 100 / values['hosts']:.1f}%"
+            if values["hosts"]
+            else "0.0%",
+        ),
+        (
+            ("Simuladas", (0.5, 0.3, 0.05), False),
+            str(values["simulated"]),
+            f"{values['simulated'] * 100 / values['hosts']:.1f}%"
+            if values["hosts"]
+            else "0.0%",
+        ),
+    ]
+    draw_table(
+        "Resumen de resultados",
+        ("Resultado", "Estaciones", "Porcentaje"),
+        (USABLE_W * 0.55, USABLE_W * 0.25, USABLE_W * 0.20),
+        result_rows,
+    )
+
+    # --- Resultados por acción ---
+    actions: dict[str, dict[str, Any]] = {}
+    for batch in batch_list:
+        action = str(_stat_value(batch, "action", "") or "")
+        entry = actions.setdefault(
+            action,
+            {
+                "batches": 0,
+                "hosts": 0,
+                "success": 0,
+                "failure": 0,
+                "error": 0,
+                "attention": 0,
+            },
+        )
+        entry["batches"] += 1
+        entry["hosts"] += _stat_int(batch, "total_hosts")
+        entry["success"] += _stat_int(batch, "success_count")
+        entry["failure"] += _stat_int(batch, "failure_count")
+        entry["error"] += _stat_int(batch, "error_count")
+        entry["attention"] += _stat_int(batch, "attention_count")
+
+    action_rows = []
+    for action, entry in sorted(
+        actions.items(),
+        key=lambda item: (
+            -item[1]["batches"],
+            ACTION_LABELS.get(item[0], item[0] or "Sin acción").lower(),
+        ),
+    ):
+        denominator = (
+            entry["success"]
+            + entry["failure"]
+            + entry["error"]
+            + entry["attention"]
+        )
+        rate = round(entry["success"] * 100 / denominator, 1) if denominator else 0.0
+        action_rows.append(
+            (
+                ACTION_LABELS.get(action, action or "Sin acción"),
+                str(entry["batches"]),
+                str(entry["hosts"]),
+                str(entry["success"]),
+                str(entry["failure"] + entry["error"]),
+                str(entry["attention"]),
+                f"{rate:g}%",
+            )
+        )
+    draw_table(
+        "Resultados por acción",
+        ("Acción", "Lotes", "Estaciones", "Correctas", "Fallidas/Error", "Atención", "Éxito"),
+        (
+            USABLE_W * 0.34,
+            USABLE_W * 0.08,
+            USABLE_W * 0.11,
+            USABLE_W * 0.11,
+            USABLE_W * 0.14,
+            USABLE_W * 0.10,
+            USABLE_W * 0.12,
+        ),
+        action_rows,
+    )
+
+    # --- Lotes recientes ---
+    recent_rows = []
+    for batch in batch_list[:12]:
+        created_at = _stat_value(batch, "created_at")
+        status = str(_stat_value(batch, "status", "") or "")
+        action = str(_stat_value(batch, "action", "") or "")
+        recent_rows.append(
+            (
+                format_station_timestamp(created_at),
+                str(_stat_value(batch, "batch_id", "") or "")[:12],
+                ACTION_LABELS.get(action, action or "—"),
+                str(_stat_value(batch, "target", "") or "—"),
+                str(_stat_int(batch, "total_hosts")),
+                _STAT_STATUS_LABELS.get(status, status or "—"),
+            )
+        )
+    draw_table(
+        "Lotes recientes",
+        ("Fecha", "Lote", "Acción", "Objetivo", "Estaciones", "Resultado"),
+        (
+            USABLE_W * 0.14,
+            USABLE_W * 0.12,
+            USABLE_W * 0.20,
+            USABLE_W * 0.24,
+            USABLE_W * 0.10,
+            USABLE_W * 0.20,
+        ),
+        recent_rows,
+    )
+
+    write(
+        "Las cifras de éxito y fallo corresponden solo a ejecuciones reales; "
+        "las vistas previas y las simulaciones se informan aparte para no "
+        "presentar una inspección como un cambio aplicado.",
+        size=8.5,
+        color=GRAY,
+    )
+
+    # --- Cabeceras/pies de página ---
+    total_pages = len(doc.pages)
+    for number, builder in enumerate(doc.pages, start=1):
+        builder.fill_rect(MARGIN, FOOTER_Y + 14, USABLE_W, 0.6, LIGHT_LINE)
+        builder.text(MARGIN, FOOTER_Y, FOOTER_LEFT, size=8, bold=True, color=GRAY)
+        stamp = format_spanish_datetime(generated_at)
+        builder.text(
+            MARGIN,
+            FOOTER_Y - 11,
+            f"Informe generado el {stamp} (hora del servidor)",
+            size=8,
+            color=GRAY,
+        )
+        builder.text(
+            PAGE_W - MARGIN,
+            FOOTER_Y,
+            f"Página {number} de {total_pages}",
+            size=8,
+            color=GRAY,
+        )
+
+    return doc.render()
