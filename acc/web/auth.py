@@ -44,7 +44,9 @@ logger = logging.getLogger("acc")
 # Mensaje único para cualquier fallo de autenticación (credenciales
 # incorrectas, cuenta inexistente, desactivada o bloqueada). El motivo real
 # queda en la auditoría y en el log, nunca en la respuesta al usuario.
-LOGIN_ERROR_MESSAGE = "Usuario o contraseña incorrectos."
+LOGIN_ERROR_MESSAGE = (
+    "No se pudo iniciar sesión. Verifica tu usuario y contraseña e inténtalo de nuevo."
+)
 
 # Claves de sesión del flujo TOTP:
 #   * ``totp_pending``: la contraseña ya se validó y falta el código.

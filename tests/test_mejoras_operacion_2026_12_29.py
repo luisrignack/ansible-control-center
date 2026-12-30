@@ -171,7 +171,13 @@ def test_login_usa_copy_generico_de_ansible_y_el_nuevo_diseno(entorno):
 
     css = client.get("/static/css/login.css")
     assert css.status_code == 200
-    assert ".login-split" in css.get_data(as_text=True)
+    css_body = css.get_data(as_text=True)
+    assert ".login-split" in css_body
+    # El botón del ojo debe quedar centrado: hereda translateY(-50%) del
+    # estilo global y no puede fijarse con un top arbitrario sin esa transformación.
+    toggle_css = css_body.split(".login-pw .password-toggle", 1)[1].split("}", 1)[0]
+    assert "top: 50%;" in toggle_css
+    assert "transform: translateY(-50%);" in toggle_css
 
 
 # ---------------------------------------------------------------------------

@@ -440,7 +440,10 @@ def test_ldap_wrong_password_creates_nothing(client, fake_ldap):
     fake_ldap["settings"]["rebind_ok"] = False
     response = _login_ldap(client, fake_ldap, password="contraseña-mala")
     assert response.status_code == 200
-    assert b"Incorrectos" in response.data or b"incorrectos" in response.data
+    assert (
+        "No se pudo iniciar sesión. Verifica tu usuario y contraseña e inténtalo de nuevo.".encode()
+        in response.data
+    )
     assert User.count(db_path=runtime.get_db_path()) == 1
 
 
@@ -467,7 +470,10 @@ def test_ldap_local_username_is_rejected(client, fake_ldap, monkeypatch):
     # rechazado aunque el directorio lo acepte. El mensaje al navegador es
     # genérico: no revela qué nombres son cuentas locales (enumeración).
     assert response.status_code == 200
-    assert b"Usuario o contrase" in response.data
+    assert (
+        "No se pudo iniciar sesión. Verifica tu usuario y contraseña e inténtalo de nuevo.".encode()
+        in response.data
+    )
     assert b"cuenta local" not in response.data
     admin = User.get_by_username("admin", db_path=runtime.get_db_path())
     assert admin.auth_source == "local"
@@ -626,7 +632,10 @@ def test_admin_disables_and_reenables_ldap_account(client, fake_ldap):
     assert response.status_code == 200
     body = response.get_data(as_text=True)
     # L1: una cuenta LDAP desactivada recibe el mismo mensaje genérico.
-    assert "Usuario o contraseña incorrectos." in body
+    assert (
+        "No se pudo iniciar sesión. Verifica tu usuario y contraseña e inténtalo de nuevo."
+        in body
+    )
     assert "desactivada" not in body.lower()
 
     # Y el admin la reactiva.
@@ -753,7 +762,10 @@ def test_login_rejects_empty_username_to_ldap(client, fake_ldap, monkeypatch):
     response = _post(client, "/login", {"username": "", "password": "algo"})
     assert response.status_code == 200
     assert seen == []
-    assert b"Usuario o contrase" in response.data
+    assert (
+        "No se pudo iniciar sesión. Verifica tu usuario y contraseña e inténtalo de nuevo.".encode()
+        in response.data
+    )
 
 
 def test_ldap_activation_checks_search_bind(client, fake_ldap):

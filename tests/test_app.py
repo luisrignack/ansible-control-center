@@ -130,7 +130,10 @@ def test_invalid_credentials(client):
         {"username": "admin", "password": "incorrecta"},
         follow_redirects=True,
     )
-    assert b"Usuario o contrase" in response.data
+    assert (
+        "No se pudo iniciar sesión. Verifica tu usuario y contraseña e inténtalo de nuevo.".encode()
+        in response.data
+    )
 
 
 def test_post_without_csrf_token_is_rejected(client):

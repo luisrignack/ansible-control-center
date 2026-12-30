@@ -471,7 +471,10 @@ def test_account_is_locked_after_repeated_failures(client, monkeypatch):
     # L1: mismo mensaje genérico que el resto de fallos, sin revelar que la
     # cuenta existe y está bloqueada.
     body = response.get_data(as_text=True)
-    assert "Usuario o contraseña incorrectos." in body
+    assert (
+        "No se pudo iniciar sesión. Verifica tu usuario y contraseña e inténtalo de nuevo."
+        in body
+    )
     assert "bloqueada" not in body
 
     events = AuthEvent.recent(limit=20, db_path=db_path)

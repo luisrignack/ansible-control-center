@@ -6,6 +6,22 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.40] — 2026-12-30
+
+### Corregido
+
+- **Botón de mostrar contraseña en el login:** el icono del ojo quedaba
+  desplazado hacia arriba porque heredaba `transform: translateY(-50%)` del
+  estilo global y el login lo posicionaba con un `top` fijo sin anular esa
+  transformación. Ahora se centra verticalmente respecto al campo.
+
+### Mejorado
+
+- **Mensaje de error de acceso:** ante credenciales incorrectas se muestra
+  «No se pudo iniciar sesión. Verifica tu usuario y contraseña e inténtalo de
+  nuevo.», un mensaje genérico, claro y profesional que sigue sin revelar si la
+  cuenta existe, está desactivada o bloqueada.
+
 ## [0.9.39] — 2026-12-29
 
 ### Añadido

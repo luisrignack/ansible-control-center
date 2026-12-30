@@ -218,7 +218,8 @@
 .login-pw .password-toggle {
     position: absolute;
     right: 6px;
-    top: 6px;
+    top: 50%;
+    transform: translateY(-50%);
     width: 34px;
     height: 34px;
     border: 0;
