@@ -18,7 +18,6 @@
     const batchLinkAnchor = batchLink.querySelector('a');
     const statusBadge = document.getElementById('statusBadge');
     const queueBadge = document.getElementById('queueBadge');
-    const dryRunBadge = document.getElementById('dryRunBadge');
     const metaMode = document.getElementById('metaMode');
     const metaOperator = document.getElementById('metaOperator');
     const metaHosts = document.getElementById('metaHosts');
@@ -66,7 +65,6 @@
         progressBar.textContent = value + '%';
         progressMessage.textContent = task.message || '';
         setStatus(task);
-        dryRunBadge.classList.toggle('d-none', !task.dry_run);
         const queuePosition = Number(task.queue_position || 0);
         queueBadge.classList.toggle('d-none', queuePosition <= 0);
         if (queuePosition > 0) {

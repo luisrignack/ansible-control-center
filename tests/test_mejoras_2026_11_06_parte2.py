@@ -4,8 +4,10 @@
 # persistencia agrupada.
 from __future__ import annotations
 
+import re
 import threading
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -262,6 +264,28 @@ def test_progress_solo_visible_para_dueno_o_admin(client):
     assert b'"can_cancel": true' in page.data
     assert b"js/progress.js" in page.data
     assert client.get(f"/api/task-status/{task_id}").get_json()["exists"] is True
+
+
+def test_progress_js_solo_referencia_elementos_de_la_plantilla(client):
+    """Un badge retirado de la plantilla no debe romper el render del progreso.
+
+    El render lanzaba TypeError al tocar ``dryRunBadge`` (eliminado en la UI)
+    antes de pintar la consola de Ansible, de modo que la página quedaba vacía.
+    """
+    task_id = app_module.create_task(owner="alice")
+    app_module.update_task(task_id, {"status": "running"})
+    assert _login(client, "alice", "alice-password-123").status_code == 302
+
+    html = client.get(f"/progress/{task_id}").get_data(as_text=True)
+    source = (
+        Path(app_module.config.BASE_DIR) / "static" / "js" / "progress.js"
+    ).read_text(encoding="utf-8")
+    referenced = set(re.findall(r"getElementById\(['\"]([^'\"]+)['\"]\)", source))
+    assert referenced
+    missing = {
+        element_id for element_id in referenced if f'id="{element_id}"' not in html
+    }
+    assert missing == set()
 
 
 # ---------------------------------------------------------------------------

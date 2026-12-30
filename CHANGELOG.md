@@ -6,6 +6,16 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.37] — 2026-12-29
+
+### Corregido
+
+- **Pantalla de progreso de ejecución:** `static/js/progress.js` intentaba
+  actualizar el badge `dryRunBadge`, retirado de la plantilla en la 0.9.31.
+  Al recibir el primer evento SSE lanzaba `TypeError` y la consola de Ansible
+  nunca se pintaba. Se elimina la referencia y se añade una prueba que
+  comprueba que todos los IDs usados por `progress.js` existen en la página.
+
 ## [0.9.36] — 2026-12-26
 
 ### Cambiado
