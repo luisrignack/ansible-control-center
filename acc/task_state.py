@@ -330,6 +330,102 @@ def _get_task(tid: str, refresh: bool = False) -> dict[str, Any] | None:
     return _with_queue_position(tid, task)
 
 
+def _all_task_snapshots() -> dict[str, dict[str, Any]]:
+    """Combina las tareas en memoria con las persistidas por otros workers.
+
+    La instantánea con ``updated_at`` más reciente gana. Se usa para listar
+    operaciones activas sin depender de que la petición caiga en el mismo
+    proceso que ejecuta el trabajo.
+    """
+    merged: dict[str, dict[str, Any]] = {}
+    with _tasks_lock:
+        for tid, task in _tasks.items():
+            merged[tid] = dict(task)
+    try:
+        with get_connection(runtime.get_db_path()) as conn:
+            rows = conn.execute(
+                "SELECT task_id, payload FROM task_state"
+            ).fetchall()
+    except (sqlite3.Error, OSError):
+        rows = []
+    for row in rows:
+        tid = str(row["task_id"])
+        try:
+            persisted = json.loads(row["payload"])
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(persisted, dict):
+            continue
+        current = merged.get(tid)
+        if current is None or str(persisted.get("updated_at") or "") > str(
+            current.get("updated_at") or ""
+        ):
+            merged[tid] = persisted
+    return merged
+
+
+def list_active_tasks(
+    owner: str | None = None, include_all: bool = False
+) -> list[dict[str, Any]]:
+    """Tareas pendientes o en ejecución visibles para el actor indicado.
+
+    Solo devuelve metadatos de navegación (sin consola ni credenciales) para
+    poder ofrecer un enlace de vuelta a ``/progress/<task_id>``.
+    """
+    items: list[dict[str, Any]] = []
+    for tid, task in _all_task_snapshots().items():
+        if task.get("completed") or task.get("status") in TERMINAL_STATES:
+            continue
+        task_owner = str(task.get("owner") or "")
+        if not include_all and task_owner != (owner or ""):
+            continue
+        items.append(
+            {
+                "task_id": tid,
+                "owner": task_owner,
+                "status": task.get("status") or "pending",
+                "progress": int(task.get("progress") or 0),
+                "message": task.get("message") or "",
+                "action": task.get("action") or "",
+                "mode": task.get("mode") or "",
+                "batch_id": task.get("batch_id") or "",
+                "created_at": task.get("created_at") or "",
+                "updated_at": task.get("updated_at") or "",
+            }
+        )
+    items.sort(
+        key=lambda item: (str(item["created_at"]), str(item["task_id"])),
+        reverse=True,
+    )
+    return items
+
+
+def find_task_by_batch_id(batch_id: str) -> str | None:
+    """Devuelve el ``task_id`` de estado asociado a un lote, si existe."""
+    if not batch_id:
+        return None
+    with _tasks_lock:
+        for tid, task in _tasks.items():
+            if str(task.get("batch_id") or "") == batch_id:
+                return tid
+    try:
+        with get_connection(runtime.get_db_path()) as conn:
+            rows = conn.execute(
+                "SELECT task_id, payload FROM task_state "
+                "ORDER BY updated_at DESC, task_id DESC"
+            ).fetchall()
+    except (sqlite3.Error, OSError):
+        return None
+    for row in rows:
+        try:
+            task = json.loads(row["payload"])
+        except (TypeError, ValueError):
+            continue
+        if isinstance(task, dict) and str(task.get("batch_id") or "") == batch_id:
+            return str(row["task_id"])
+    return None
+
+
 def _delete_persisted_task(tid: str) -> None:
     try:
         with get_connection(runtime.get_db_path()) as conn:

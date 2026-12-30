@@ -138,10 +138,22 @@
                     <span>{{ running.percent }} %</span>
                     <span>{{ running.operator or 'Sistema' }}</span>
                 </div>
+                {% if running.task_id %}
+                <a class="btn btn-primary btn-sm w-100"
+                   href="{{ url_for('progress_page', task_id=running.task_id) }}">
+                    <i class="bi bi-terminal" aria-hidden="true"></i>
+                    Volver a la consola en vivo
+                </a>
+                <a class="btn btn-outline-secondary btn-sm w-100 mt-1"
+                   href="{{ url_for('batch_detail', batch_id=running.batch_id) }}">
+                    Ver resumen por host
+                </a>
+                {% else %}
                 <a class="btn btn-primary btn-sm w-100"
                    href="{{ url_for('batch_detail', batch_id=running.batch_id) }}">
                     Ver progreso
                 </a>
+                {% endif %}
                 {% else %}
                 <p class="panel-empty">
                     No hay ninguna ejecución en curso.

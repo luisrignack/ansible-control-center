@@ -135,10 +135,22 @@
                         </td>
                         <td><small>{{ batch.created_at.strftime('%Y-%m-%d %H:%M:%S') if batch.created_at else '—' }}</small></td>
                         <td class="text-end">
+                            {% set progress_tid = running_progress.get(batch.batch_id) %}
+                            {% if progress_tid %}
+                            <a class="btn btn-sm btn-primary"
+                               href="{{ url_for('progress_page', task_id=progress_tid) }}">
+                                <i class="bi bi-terminal" aria-hidden="true"></i> Consola en vivo
+                            </a>
+                            <a class="btn btn-sm btn-outline-secondary"
+                               href="{{ url_for('batch_detail', batch_id=batch.batch_id) }}">
+                                Detalle
+                            </a>
+                            {% else %}
                             <a class="btn btn-sm btn-primary"
                                href="{{ url_for('batch_detail', batch_id=batch.batch_id) }}">
                                 <i class="bi bi-terminal" aria-hidden="true"></i> Ver progreso
                             </a>
+                            {% endif %}
                         </td>
                     </tr>
                     {% else %}

@@ -6,6 +6,25 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.38] — 2026-12-29
+
+### Añadido
+
+- **Vuelta a la consola en vivo:** la vista de la tarea, el Panel, la pestaña
+  de lotes en curso de Ejecuciones y el detalle del lote enlazan a
+  `/progress/<task_id>` para reabrir el log en vivo de una ejecución activa.
+  En la vista de la tarea se muestra además un aviso de ejecuciones en curso
+  con el enlace directo, sin depender de que el host esté reservado en ese
+  instante.
+
+### Mejorado
+
+- **Botón de cancelar siempre disponible:** la página de progreso pinta el
+  formulario de cancelación desde el servidor cuando la tarea sigue activa y
+  el usuario puede cancelarla, en lugar de esperar a que el JavaScript lo
+  muestre. Así se puede detener la operación aunque la consola aún no haya
+  recibido el primer evento SSE.
+
 ## [0.9.37] — 2026-12-29
 
 ### Corregido

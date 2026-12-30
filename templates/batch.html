@@ -13,6 +13,13 @@
         </p>
     </div>
     <div class="head-actions">
+        {% if progress_task_id %}
+        <a class="btn btn-primary"
+           href="{{ url_for('progress_page', task_id=progress_task_id) }}">
+            <i class="bi bi-terminal" aria-hidden="true"></i>
+            {% if batch.status == 'running' %}Volver a la consola en vivo{% else %}Ver consola{% endif %}
+        </a>
+        {% endif %}
         {% set migration_rows = [] %}
         {% for h in host_results %}
             {% if h.after_state and h.after_state.attention_kind == 'migration' %}

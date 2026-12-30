@@ -24,6 +24,28 @@
     </div>
 </div>
 
+{% if active_tasks %}
+<div class="banner banner-info" role="status">
+    <div class="banner-icon" aria-hidden="true"><i class="bi bi-broadcast"></i></div>
+    <div class="w-100">
+        <div class="banner-title">Ejecuciones en curso</div>
+        {% for run in active_tasks %}
+        <div class="banner-text d-flex flex-wrap align-items-center justify-content-between gap-2{% if not loop.last %} mb-2{% endif %}">
+            <span>
+                <strong>{{ run.message or 'En cola…' }}</strong>
+                {% if run.progress %} · {{ run.progress }}%{% endif %}
+            </span>
+            <a class="btn btn-sm btn-primary"
+               href="{{ url_for('progress_page', task_id=run.task_id) }}">
+                <i class="bi bi-terminal" aria-hidden="true"></i>
+                Volver a la consola en vivo
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
 {% if locked_hosts %}
 <div class="banner banner-warn" role="status">
     <div class="banner-icon" aria-hidden="true"><i class="bi bi-hdd-network"></i></div>

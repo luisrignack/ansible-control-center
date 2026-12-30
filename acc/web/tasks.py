@@ -36,7 +36,9 @@ from acc.security import (
 )
 from acc.task_state import (
     _get_task,
+    find_task_by_batch_id,
     generate_progress_events,
+    list_active_tasks,
     update_task,
 )
 from config import (
@@ -81,6 +83,22 @@ from services.safety import CRITICALITY_LABELS
 from services.statistics import build_statistics_context
 
 logger = logging.getLogger("acc")
+
+
+def _progress_task_id_for_batch(batch_id: str) -> str | None:
+    """ID de la tarea de progreso en vivo asociada a un lote visible.
+
+    Devuelve ``None`` si el lote no tiene estado de progreso (lotes antiguos)
+    o si la tarea pertenece a otro usuario, para no ofrecer enlaces que
+    terminarían en un 404.
+    """
+    task_id = find_task_by_batch_id(batch_id)
+    if not task_id:
+        return None
+    task = _get_task(task_id, refresh=True)
+    if task is None or not _can_view_task(task):
+        return None
+    return task_id
 
 
 from acc.web.registry import RouteRegistry
@@ -359,6 +377,7 @@ def panel():
             "total": total,
             "percent": min(100, round(100 * processed / total)) if total else 0,
             "operator": running_batch.operator,
+            "task_id": _progress_task_id_for_batch(running_batch.batch_id),
         }
 
     return render_template(
@@ -467,9 +486,14 @@ def ejecuciones():
     running_batches = [batch for batch in batches if batch.status == "running"]
     history_batches = [batch for batch in batches if batch.status != "running"]
     tab = "historial" if request.args.get("tab") == "historial" else "curso"
+    running_progress = {
+        batch.batch_id: _progress_task_id_for_batch(batch.batch_id)
+        for batch in running_batches
+    }
     return render_template(
         "ejecuciones.html",
         running_batches=running_batches,
+        running_progress=running_progress,
         batches=history_batches,
         stats=ExecutionBatch.get_stats(db_path=db_path, owner_user_id=owner_scope),
         tab=tab,
@@ -655,6 +679,10 @@ def task_view(task_id):
         lock["host"]
         for lock in list_active_locks(limit=20, db_path=runtime.get_db_path())
     ]
+    active_tasks = list_active_tasks(
+        owner=_task_viewer_actor(),
+        include_all=current_user.has_role("admin"),
+    )
     password_count = (
         PasswordRecord.get_password_count(db_path=runtime.get_db_path())
         if "PASSWORD" in (task.get("actions") or [])
@@ -663,6 +691,7 @@ def task_view(task_id):
     return render_template(
         "index.html",
         locked_hosts=locked_hosts,
+        active_tasks=active_tasks,
         common_timezones=COMMON_TIMEZONES,
         ntp_policies=NTP_POLICIES,
         default_ntp_servers=", ".join(DEFAULT_NTP_SERVERS),
@@ -994,6 +1023,7 @@ def batch_detail(batch_id: str):
         batch=batch,
         host_results=host_results,
         duration_stats=duration_stats,
+        progress_task_id=_progress_task_id_for_batch(batch_id),
     )
 
 

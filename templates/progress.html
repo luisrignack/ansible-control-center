@@ -41,9 +41,13 @@
             </a>
         </div>
 
+        {% set cancel_hidden = (not can_cancel) or task.completed
+            or task.cancellation_requested
+            or task.status in ['completed', 'cancelled', 'error', 'incomplete',
+                               'failure', 'success', 'partial', 'not_found'] %}
         <form id="cancelForm" method="post"
               action="{{ url_for('cancel_task', task_id=task_id) }}"
-              class="mb-3 d-none">
+              class="mb-3{% if cancel_hidden %} d-none{% endif %}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-sm btn-outline-danger">
                 <i class="bi bi-x-octagon" aria-hidden="true"></i> Cancelar operación
