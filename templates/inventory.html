@@ -12,6 +12,14 @@
         <p class="sub">Grupos persistentes de IPs y rangos. Cada usuario ve los suyos y los compartidos; los administradores pueden abrir la vista global.</p>
     </div>
     <div class="head-actions">
+        <a class="btn btn-sm {% if pending_reboot_count %}btn-warning{% else %}btn-secondary{% endif %}"
+           href="{{ url_for('reinicios', all=1 if show_all else None) }}"
+           title="Ver los hosts con /var/run/reboot-required">
+            <i class="bi bi-power" aria-hidden="true"></i> Reinicios pendientes
+            {% if pending_reboot_count %}
+            <span class="badge bg-dark ms-1">{{ pending_reboot_count }}</span>
+            {% endif %}
+        </a>
         <a class="btn btn-sm btn-secondary"
            href="{{ url_for('inventario_exportar_csv', all=1 if show_all else None) }}"
            title="Descargar el inventario visible en CSV">
@@ -167,6 +175,11 @@
                                 </span>
                                 {% else %}
                                 <small class="text-secondary">Sin ejecuciones</small>
+                                {% endif %}
+                                {% if host.reboot_required %}
+                                <span class="badge bg-warning text-dark" title="La estación tiene /var/run/reboot-required">
+                                    <i class="bi bi-power" aria-hidden="true"></i> Reinicio pendiente
+                                </span>
                                 {% endif %}
                             </td>
                             <td><small>{{ host.created_at[:16] if host.created_at else '—' }}</small></td>

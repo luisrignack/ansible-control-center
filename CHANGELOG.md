@@ -6,6 +6,50 @@ como historial.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.39] — 2026-12-29
+
+### Añadido
+
+- **Login rediseñado**: acceso en dos paneles con el estilo del prototipo
+  *split mesh*, logotipo institucional, copy genérico de Ansible y de las
+  capacidades de la consola (Linux/SSH, Windows/WinRM, vista previa,
+  auditoría). Conserva CSRF, `next`, aviso `no_admin`, mensajes flash,
+  «Recordarme» y el segundo paso TOTP con el mismo diseño. CSS propio en
+  `static/css/login.css`, sin estilos inline y compatible con la CSP.
+- **Reintento selectivo de hosts fallidos**: `POST /batches/<batch_id>/retry`
+  crea un lote nuevo solo con los hosts en estado `failure`, `error` o
+  `attention` y los mismos parámetros estables (acción, valor, destino,
+  usuario, origen de contraseña, modo de hora y política NTP). Reutiliza
+  `handle_execution`, por lo que aplica validación, criticidad, doble
+  aprobación, idempotencia y auditoría (`batch_retry`); vuelve a pedir
+  secretos y tapiz, y rechaza lotes en curso o vistas previas. El detalle del
+  lote permite buscar hosts y muestra la columna «Reinicio».
+- **Filtros y paginación en Ejecuciones**: el historial admite filtros por
+  acción, resultado, operador y rango de fechas, búsqueda por IP/host/lote/
+  destino y paginación de 25 lotes, conservando el ámbito del usuario y la
+  vista global `?all=1` del administrador.
+- **Reinicios pendientes**: `/reinicios` lista los hosts cuyo último estado
+  explícito informó de `/var/run/reboot-required` en una ejecución APT, con
+  búsqueda y ámbito por usuario. Inventario marca cada host con una insignia
+  y un botón con contador, y el Panel avisa de los reinicios pendientes.
+
+### Cambiado
+
+- **Deprecación explícita del legado**: las rutas GET/HEAD heredadas
+  (`/history`, `/audit`, `/metricas`, `/configuracion`, `/acerca-de`,
+  `/passwords`, `/mis-solicitudes`, `/modulos`, `/preview/<batch_id>`) añaden
+  `Deprecation: true` y `X-ACC-Deprecated`. `models/execution.py` y las tablas
+  `executions`/`execution_summaries` quedan documentados como heredados en
+  `docs/DEPRECACIONES.md`.
+- **Limpieza de prototipos**: se retiran `static/prototipos/`,
+  `docs/propuestas-login/`, `docs/propuestas-ui/` y `docs/prototipo-ui.html`.
+- **Documentación al día**: README, referencia, runbook y guía Docker
+  actualizados con TOTP, importación/exportación CSV, reintento selectivo,
+  reinicios pendientes, filtros y política de deprecación.
+- **Pruebas**: nueva suite `tests/test_mejoras_operacion_2026_12_29.py` para
+  login, reintento selectivo, filtros/paginación, reinicios pendientes y
+  cabeceras de deprecación (698 tests recopilados).
+
 ## [0.9.38] — 2026-12-29
 
 ### Añadido

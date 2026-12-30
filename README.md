@@ -15,7 +15,10 @@ tarjeta **Actualización del sistema** aplica `apt-get upgrade` sin eliminar
 paquetes ni reiniciar, omitiendo Ubuntu 20.04 y sus derivados para una
 migración controlada. La tarjeta **Firewall** activa o desactiva el firewall
 de la estación (ufw, o firewalld si está instalado) y permite añadir una IP o
-red de confianza recargando las reglas al aplicarla.
+red de confianza recargando las reglas al aplicarla. La consola incorpora
+verificación en dos pasos (TOTP) opcional, reintento selectivo de hosts
+fallidos, filtros y paginación del historial, y una vista de estaciones con
+reinicio pendiente.
 
 > **Uso responsable:** la aplicación prueba credenciales contra hosts y puede
 > cambiar su reloj. Úsala únicamente sobre equipos para los que tengas
@@ -36,7 +39,7 @@ El procedimiento completo está en [AGENTS.md](AGENTS.md).
 Fases **P0–P4, P4.1, P4.2 y bloque de operación continua** completadas,
 junto con las correcciones de alta prioridad del
 [análisis profundo 2026-11-06](docs/ANALISIS_PROFUNDO_2026-11-06.md).
-Suite de pruebas: **688 tests recopilados** (1 integración SSH opcional omitida
+Suite de pruebas: **698 tests recopilados** (1 integración SSH opcional omitida
 por defecto). Incluye empaquetado Docker con Nginx y TLS, y
 escaneo de vulnerabilidades de las imágenes con Trivy en el CI.
 
@@ -57,11 +60,11 @@ escaneo de vulnerabilidades de las imágenes con Trivy en el CI.
 
 La versión vigente está en [`VERSION`](VERSION) y se aplica con versionado
 semántico (`MAJOR.MINOR.PATCH`). La misma cifra alimenta la aplicación, el tag
-de Git (`v0.9.38`) y los tags de Docker:
+de Git (`v0.9.39`) y los tags de Docker:
 
 | Tag | Uso |
 |---|---|
-| `ansible-control-center:0.9.38` | Versión exacta; es la que usa el paquete offline |
+| `ansible-control-center:0.9.39` | Versión exacta; es la que usa el paquete offline |
 | `ansible-control-center:0.9` | Alias de la minor |
 | `ansible-control-center:latest` | Alias de consulta; no usar para desplegar |
 | `ansible-control-center:sha-<commit>` | Trazabilidad al commit exacto |
@@ -126,7 +129,8 @@ conserva una copia de `VERSION`.
   `ACC_DATA_DIR` con permisos `0600`). La interfaz mantiene el inventario
   deliberadamente simple: plataforma, criticidad y ventana de mantenimiento
   siguen en el modelo/BD por compatibilidad, pero ya no se piden al crear el
-  grupo.
+  grupo. La interfaz permite exportar el inventario visible a CSV e importar
+  hosts desde CSV con validación por fila.
 - **Programaciones**: ejecuciones únicas, diarias o semanales contra una IP o
   un grupo del inventario. La contraseña maestra del vault se guarda cifrada
   con Fernet (`0600`) y las programaciones aplican las mismas validaciones
@@ -151,8 +155,24 @@ conserva una copia de `VERSION`.
   solicitante dispone de `ACC_APPROVAL_TTL_MINUTES` (24 h por defecto; el
   `docker-compose.yml` incluido fija 30 min) para
   lanzarla desde **Mis solicitudes**, sin volver a rellenar el formulario.
-- **Notificaciones SMTP** opcionales de resultados (`failures` o `all`) y
-  **re-ejecución** de un lote desde su detalle cuando el estado lo permite.
+- **Reintento selectivo**: desde el detalle de un lote terminado se crea un
+  lote nuevo solo con los hosts en estado `failure`, `error` o `attention`,
+  conservando los parámetros estables de la operación original. Los secretos y
+  el tapiz nunca se persisten, así que se solicitan de nuevo; el reintento pasa
+  por la misma validación, política de criticidad, doble aprobación y auditoría
+  (`batch_retry`) que una ejecución manual. No se permite sobre lotes en curso
+  ni sobre vistas previas.
+- **Historial filtrable y paginado**: `/ejecuciones?tab=historial` admite
+  filtros por acción, resultado, operador y rango de fechas, búsqueda por IP,
+  host, lote o destino, y paginación de 25 lotes conservando el ámbito del
+  usuario (`?all=1` para la vista global del administrador). El detalle del
+  lote permite buscar hosts por IP o nombre.
+- **Reinicios pendientes**: `/reinicios` lista los hosts cuyo último estado
+  explícito informó de `/var/run/reboot-required` en una ejecución APT, con
+  búsqueda y ámbito por usuario. Inventario muestra una insignia por host y un
+  botón con el contador, y el Panel añade un aviso cuando hay reinicios
+  pendientes. La actualización APT sigue sin reiniciar automáticamente.
+- **Notificaciones SMTP** opcionales de resultados (`failures` o `all`).
 - **Informe PDF** por ejecución, generado sin dependencias externas. Incluye
   nombre/IP de la estación, fecha y hora del resultado, estado y causa del
   error, además del resumen del lote.
@@ -758,10 +778,13 @@ administrador desactiva **Modo simulación** en **Sistema → Ajustes**
 | GET | `/tarea/<task_id>/migracion.pdf` | Sí | Informe PDF de migración de la última corrida |
 | POST | `/preview` | Sí | Alias explícito de vista previa |
 | POST | `/execute` | Sí | Alias explícito de ejecución |
-| GET/POST | `/inventario` | Sí | Grupos y hosts (admin para cambios) |
+| GET/POST | `/inventario` | Sí | Grupos y hosts (admin para cambios); muestra insignia de reinicio pendiente por host |
+| GET | `/inventario/exportar.csv` | Sí | Exporta el inventario visible en CSV |
+| POST | `/inventario/importar` | Admin/operador | Importa hosts desde CSV al grupo indicado |
+| GET | `/reinicios` | Sí | Hosts con reinicio pendiente (`?all=1` solo admin: vista global) |
 | GET/POST | `/programaciones` | Sí | Programaciones (admin para cambios) |
 | GET | `/programaciones/nueva` | Admin | Selector de tarea para crear una programación |
-| GET | `/ejecuciones` | Sí | Ejecuciones: `tab=curso` (por defecto) e historial propio (`?all=1` solo admin: vista global) |
+| GET | `/ejecuciones` | Sí | Ejecuciones: `tab=curso` (por defecto) e historial propio (`?all=1` solo admin: vista global) con filtros `action`, `status`, `operator`, `date_from`, `date_to`, búsqueda `q` y paginación `page` (25 por página) |
 | POST | `/ejecuciones/borrar` | Admin | Borra el historial terminado (confirmación `BORRAR`) tras copiarlo a `data/backups/` |
 | GET | `/ejecuciones/exportar` | Sí | Descarga en JSON el historial visible (el propio, o todo con `?all=1` si es admin) |
 | GET | `/estadisticas` | Sí | Estadísticas propias (globales para admin) y vista previa del informe |
@@ -777,8 +800,9 @@ administrador desactiva **Modo simulación** en **Sistema → Ajustes**
 | GET | `/progress/<task_id>` | Sí | Página de progreso |
 | GET | `/progress/<task_id>/events` | Sí | Stream SSE de progreso |
 | GET | `/api/task-status/<task_id>` | Sí | Estado JSON de la tarea |
-| POST | `/tasks/<task_id>/cancel` | Sí | Cancela un trabajo en cola |
-| GET | `/batches/<batch_id>` | Sí | Detalle del lote y hosts |
+| POST | `/tasks/<task_id>/cancel` | Sí | Cancela un trabajo en cola o solicita cancelación cooperativa de una tarea en curso (propietario o admin) |
+| GET | `/batches/<batch_id>` | Sí | Detalle del lote, búsqueda de hosts y formulario de reintento selectivo |
+| POST | `/batches/<batch_id>/retry` | Operador | Crea un lote nuevo solo con hosts `failure`/`error`/`attention` y los mismos parámetros |
 | GET | `/batches/<batch_id>/migracion.pdf` | Sí | Informe PDF de migración de un lote |
 | GET | `/preview/<batch_id>` | Sí | Redirección al detalle del lote |
 | GET | `/acceso-pendiente` | Sesión | Aviso para cuentas LDAPS nuevas pendientes de rol |
@@ -788,7 +812,10 @@ administrador desactiva **Modo simulación** en **Sistema → Ajustes**
 | POST | `/usuarios/eliminar` | Admin | Baja de cuenta local con transferencia de datos |
 | POST | `/usuarios/totp` | Admin local | Enciende o apaga la verificación en dos pasos |
 
-Rutas antiguas conservadas como redirecciones de compatibilidad:
+Rutas antiguas conservadas como redirecciones de compatibilidad. Las
+respuestas GET/HEAD de estas rutas incluyen `Deprecation: true` y
+`X-ACC-Deprecated`; el inventario y la fecha de retirada están en
+[docs/DEPRECACIONES.md](docs/DEPRECACIONES.md).:
 
 | Ruta | Destino |
 |---|---|
@@ -1027,24 +1054,27 @@ nada y se ejecuta también en `DRY_RUN` y en la vista previa.
 - **Paralelismo acotado dentro del lote**: cada lote procesa hasta
   `ACC_BATCH_HOST_CONCURRENCY` hosts a la vez y todos los lotes comparten un
   cupo global de `ACC_GLOBAL_HOST_CONCURRENCY` playbooks. La cola limita
-  cuántos lotes corren a la vez (`ACC_JOB_WORKERS`) y permite cancelar; no hay
-  reintento selectivo de fallidos. Las vistas previas siguen siendo
-  secuenciales.
+  cuántos lotes corren a la vez (`ACC_JOB_WORKERS`) y permite cancelar; el
+  reintento selectivo cubre `failure`, `error` y `attention` en un lote nuevo.
+  Las vistas previas siguen siendo secuenciales.
 - **Reserva por host**: antes de aplicar un cambio se toma una reserva en
   `host_locks` (vigencia `ACC_HOST_LOCK_TTL`). Si otro lote está trabajando en
   la misma IP, el host se registra como `skipped` en vez de competir por el
   mismo estado final. Las vistas previas no toman la reserva porque no
   modifican nada.
-- **Sin MFA**: hay roles, doble aprobación y auditoría de acceso, pero no un
-  segundo factor. La allowlist de red es global.
-- **Inventario manual**: los grupos y hosts se mantienen desde la web; no hay
-  importación CSV/API ni descubrimiento automático.
+- **Segundo factor opcional**: la verificación en dos pasos (TOTP) se activa
+  globalmente para administradores desde `/usuarios`; la allowlist de red sigue
+  siendo global.
+- **Inventario manual con CSV**: los grupos y hosts se mantienen desde la web
+  (con exportación e importación CSV); no hay API de inventario ni
+  descubrimiento automático.
 - **Sistemas soportados**: Ubuntu/Debian con systemd (`timedatectl`) y
   Windows por WinRM. No hay playbooks para RHEL, macOS ni dispositivos de red.
 - **Actualización APT sin migración automática**: la tarjeta actualiza
   paquetes, no la distribución. Ubuntu 20.04 y derivados quedan como
   “Requieren atención” para una migración planificada; tampoco se reinicia el
-  host automáticamente.
+  host automáticamente. Los hosts que dejan `/var/run/reboot-required` se
+  consultan en `/reinicios` y se marcan en el detalle del lote e inventario.
 - **Programaciones sin calendario complejo**: solo única, diaria o semanal.
 - **Retención periódica**: las instantáneas de tareas se purgan según
   `ACC_JOB_RETENTION_HOURS`, el historial de lotes según
@@ -1134,6 +1164,9 @@ Módulos:
 - `test_totp_2026_12_22.py`: vector RFC 6238, cifrado del secreto, interruptor
   global, alta y baja, segundo paso del login, replay, códigos de recuperación
   y comando `totp-disable`.
+- `test_mejoras_operacion_2026_12_29.py`: login genérico de Ansible, reintento
+  selectivo (secretos, tapiz y doble aprobación), filtros/paginación del
+  historial, reinicios pendientes y cabeceras `Deprecation`.
 - `test_ssh_container.py`: integración opcional con un contenedor SSH; se
   omite salvo `ACC_RUN_SSH_TESTS=1` y Docker disponible.
 
@@ -1147,6 +1180,7 @@ Módulos:
 - [Actualización en producción sin Internet](docs/ACTUALIZACION_PRODUCCION.md)
 - [Arquitectura y flujos](docs/ARQUITECTURA.md)
 - [Referencia técnica](docs/REFERENCIA.md)
+- [Deprecaciones y compatibilidad](docs/DEPRECACIONES.md)
 - [Operación y runbook](docs/OPERACION.md)
 - [Recuperar una estación tras el tapiz](docs/RECUPERACION_TAPIZ_DCONF.md)
 - [Ansible sobre equipos de red](docs/ANSIBLE_REDES.md)
@@ -1168,15 +1202,13 @@ Uso interno, todos los derechos reservados. Consulta [LICENSE](LICENSE).
 
 ## Roadmap
 
-### P5 — Operación
+### P5 — Operación (restante)
 
-- Inventarios, CSV, grupos y exclusiones.
-- Canario, paralelismo dentro del lote y reintentos selectivos.
-- Ventanas de mantenimiento por host y excepciones temporales con caducidad.
-- MFA, aprobaciones y exportación de auditoría.
-- API/CLI, webhooks y exportación.
-- Filtros y paginación del historial.
-- Health checks, métricas y logs estructurados.
+- Descubrimiento automático de inventario y exclusiones.
+- Canario y ventanas de mantenimiento por host con excepciones temporales con
+  caducidad.
+- API/CLI de ejecución, webhooks y exportación firmada de auditoría.
+- Reinicio remoto opcional tras actualización APT con doble aprobación.
 
 ### P6 — Multiplataforma
 

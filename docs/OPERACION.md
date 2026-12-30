@@ -520,8 +520,12 @@ UPDATE execution_batches
  WHERE batch_id='<BATCH_ID>' AND status='running';
 ```
 
-4. Relanza solo los hosts pendientes con una nueva operación (no hay reintento
-   selectivo integrado).
+4. Si el lote ya está terminado, usa **Reintentar hosts fallidos o con
+   atención** en su detalle: crea un lote nuevo solo con los hosts
+   `failure`/`error`/`attention`, conserva los parámetros estables y vuelve a
+   pedir secretos/tapiz. Si el lote quedó atascado en `running`, ciérralo antes
+   como se indica arriba y lanza una operación manual con los hosts
+   pendientes.
 
 ### 4.2. `failure` por autenticación
 
@@ -1127,9 +1131,13 @@ docker compose --env-file .env.docker up -d --no-build
 
 1. **Identifica el lote** en `/ejecuciones?tab=historial` o por `batch_id`.
 2. **Comprueba el estado global** y los contadores.
-3. **Abre el detalle** y localiza hosts `failure`/`error`.
+3. **Abre el detalle** y localiza hosts `failure`/`error` (o con
+   `attention`); puedes buscar por IP en la misma vista.
 4. **Lee `error`, `before_state` y `after_state`.**
-5. **Decide** entre reintentar, revertir o escalar.
+5. **Decide** entre reintentar (botón de reintento selectivo para lotes
+   terminados), revertir o escalar. El historial en
+   `/ejecuciones?tab=historial` permite filtrar por acción, resultado,
+   operador, fechas y buscar por IP.
 6. **Documenta** la acción correctiva y el nuevo `batch_id`.
 7. **Verifica** el estado final con la vista previa o manualmente en el host.
 8. Si el lote quedó `running`, ciérralo manualmente (§4.1).
@@ -1142,9 +1150,10 @@ docker compose --env-file .env.docker up -d --no-build
 
 ## 11. Limitaciones operativas conocidas
 
-- Concurrencia acotada por cola y cancelación cooperativa; sin paralelismo
-  dentro del lote ni reintento selectivo. Los intentos por host y el
-  presupuesto de tiempo del lote están acotados.
+- Concurrencia acotada por cola y cancelación cooperativa, con paralelismo
+  limitado dentro del lote (`ACC_BATCH_HOST_CONCURRENCY` y cupo global). El
+  reintento selectivo cubre hosts `failure`, `error` y `attention` en un lote
+  nuevo; los intentos por host y el presupuesto de tiempo están acotados.
 - Sin rollback automático.
 - Retención automática al arrancar de lotes, instantáneas y eventos de acceso;
   `task_state` se recorta por número de filas.
@@ -1154,13 +1163,16 @@ docker compose --env-file .env.docker up -d --no-build
 - `TIME` + `keep` se rechaza en ejecución (la vista previa avisa) porque NTP
   puede revertir el cambio.
 - Roles `viewer`/`operator`/`admin`, bloqueo de cuenta y auditoría de acceso;
-  sin MFA.
+  segundo factor TOTP opcional para administradores desde `/usuarios` (alta en
+  `/cuenta`, baja de emergencia con `flask --app app totp-disable USUARIO`).
 - El tapiz solo aplica a Linux con GNOME (`dconf`/`gsettings`). Windows y
   otros escritorios se reportan como fallo con su causa; no hay rollback
   automático del fondo anterior.
 - La tarjeta APT actualiza paquetes, no la distribución. Ubuntu 20.04 y sus
   derivados quedan como “Requieren atención” para migración manual; tampoco
-  hay reinicio automático ni rollback de paquetes.
+  hay reinicio automático ni rollback de paquetes. Los hosts que dejan
+  `/var/run/reboot-required` se listan en `/reinicios` y se marcan en
+  inventario y detalle del lote para programar el reinicio.
 - Solo Ubuntu/systemd; IPv6 no probado en el flujo de Ansible.
 
 El análisis detallado y el roadmap están en

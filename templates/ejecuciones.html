@@ -55,7 +55,7 @@
        href="{{ url_for('ejecuciones', tab='historial', all=1 if show_all else None) }}"
        {% if tab == 'historial' %}aria-current="page"{% endif %}>
         <i class="bi bi-clock-history" aria-hidden="true"></i> Historial
-        <span class="count">{{ batches | length }}</span>
+        <span class="count">{{ total_batches }}</span>
     </a>
 </nav>
 
@@ -166,13 +166,78 @@
     </div>
 </section>
 {% else %}
+{% set has_filters = filters.q or filters.action or filters.status or filters.operator or filters.date_from or filters.date_to %}
 <section class="card fade-in" aria-labelledby="history-title">
     <div class="card-header">
         <h2 class="card-title" id="history-title">
             <i class="bi bi-clock-history" aria-hidden="true"></i> Ejecuciones registradas
         </h2>
-        <span class="badge bg-secondary">{{ batches | length }} en pantalla</span>
+        <span class="badge bg-secondary">{{ total_batches }} lote(s)</span>
     </div>
+    <form method="get" action="{{ url_for('ejecuciones') }}" class="history-filters p-3 border-bottom">
+        <input type="hidden" name="tab" value="historial">
+        {% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-lg-4">
+                <label class="form-label small mb-1" for="historyQuery">Buscar por IP o host</label>
+                <div class="search-field">
+                    <i class="bi bi-search icon-sm" aria-hidden="true"></i>
+                    <input type="search" id="historyQuery" name="q" value="{{ filters.q }}"
+                           placeholder="IP, host, lote o destino…"
+                           aria-label="Buscar por IP o host">
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <label class="form-label small mb-1" for="historyAction">Acción</label>
+                <select class="form-select form-select-sm" id="historyAction" name="action">
+                    <option value="">Todas</option>
+                    {% for option in action_options %}
+                    <option value="{{ option.value }}" {% if filters.action == option.value %}selected{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <label class="form-label small mb-1" for="historyStatus">Resultado</label>
+                <select class="form-select form-select-sm" id="historyStatus" name="status">
+                    <option value="">Todos</option>
+                    {% for option in status_options %}
+                    <option value="{{ option.value }}" {% if filters.status == option.value %}selected{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <label class="form-label small mb-1" for="historyOperator">Operador</label>
+                <select class="form-select form-select-sm" id="historyOperator" name="operator">
+                    <option value="">Todos</option>
+                    {% for operator_name in operator_options %}
+                    <option value="{{ operator_name }}" {% if filters.operator == operator_name %}selected{% endif %}>{{ operator_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-lg-1">
+                <label class="form-label small mb-1" for="historyFrom">Desde</label>
+                <input type="date" class="form-control form-control-sm" id="historyFrom"
+                       name="date_from" value="{{ filters.date_from }}">
+            </div>
+            <div class="col-6 col-md-4 col-lg-1">
+                <label class="form-label small mb-1" for="historyTo">Hasta</label>
+                <input type="date" class="form-control form-control-sm" id="historyTo"
+                       name="date_to" value="{{ filters.date_to }}">
+            </div>
+            <div class="col-12 d-flex flex-wrap gap-2 align-items-center pt-1">
+                <button type="submit" class="btn btn-sm btn-acento">
+                    <i class="bi bi-funnel" aria-hidden="true"></i> Filtrar
+                </button>
+                {% if has_filters %}
+                <a class="btn btn-sm btn-outline-secondary"
+                   href="{{ url_for('ejecuciones', tab='historial', all=1 if show_all else None) }}">
+                    Limpiar filtros
+                </a>
+                <span class="small text-secondary">{{ total_batches }} coincidencia(s)</span>
+                {% endif %}
+            </div>
+        </div>
+    </form>
     <div class="card-body p-0">
         <div class="table-responsive p-3">
             <table class="table table-borderless mb-0 table-sm align-middle">
@@ -250,13 +315,58 @@
                     {% else %}
                     <tr>
                         <td colspan="9" class="text-center py-4">
-                            <small class="text-secondary">No hay lotes registrados.</small>
+                            <small class="text-secondary">
+                                {% if has_filters %}
+                                No hay lotes que coincidan con los filtros.
+                                {% else %}
+                                No hay lotes registrados.
+                                {% endif %}
+                            </small>
                         </td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+        {% if total_pages > 1 %}
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 pb-3">
+            <small class="text-secondary">
+                Página {{ page }} de {{ total_pages }} · {{ total_batches }} lote(s)
+            </small>
+            <nav aria-label="Paginación del historial">
+                <ul class="pagination pagination-sm mb-0">
+                    {% set start_page = [1, page - 2] | max %}
+                    {% set end_page = [total_pages, page + 2] | min %}
+                    <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('ejecuciones', tab='historial', all=1 if show_all else None, action=filters.action or None, status=filters.status or None, operator=filters.operator or None, date_from=filters.date_from or None, date_to=filters.date_to or None, q=filters.q or None, page=page - 1) }}"
+                           aria-label="Página anterior">Anterior</a>
+                    </li>
+                    {% if start_page > 1 %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('ejecuciones', tab='historial', all=1 if show_all else None, action=filters.action or None, status=filters.status or None, operator=filters.operator or None, date_from=filters.date_from or None, date_to=filters.date_to or None, q=filters.q or None, page=1) }}">1</a>
+                    </li>
+                    {% if start_page > 2 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+                    {% endif %}
+                    {% for p in range(start_page, end_page + 1) %}
+                    <li class="page-item {% if p == page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('ejecuciones', tab='historial', all=1 if show_all else None, action=filters.action or None, status=filters.status or None, operator=filters.operator or None, date_from=filters.date_from or None, date_to=filters.date_to or None, q=filters.q or None, page=p) }}"
+                           {% if p == page %}aria-current="page"{% endif %}>{{ p }}</a>
+                    </li>
+                    {% endfor %}
+                    {% if end_page < total_pages %}
+                    {% if end_page < total_pages - 1 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('ejecuciones', tab='historial', all=1 if show_all else None, action=filters.action or None, status=filters.status or None, operator=filters.operator or None, date_from=filters.date_from or None, date_to=filters.date_to or None, q=filters.q or None, page=total_pages) }}">{{ total_pages }}</a>
+                    </li>
+                    {% endif %}
+                    <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('ejecuciones', tab='historial', all=1 if show_all else None, action=filters.action or None, status=filters.status or None, operator=filters.operator or None, date_from=filters.date_from or None, date_to=filters.date_to or None, q=filters.q or None, page=page + 1) }}"
+                           aria-label="Página siguiente">Siguiente</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
     </div>
 </section>
 {% endif %}

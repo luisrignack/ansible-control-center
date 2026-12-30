@@ -387,6 +387,128 @@ class ExecutionBatch:
         return [_row_to_batch(row) for row in rows]
 
     @staticmethod
+    def search_batches(
+        *,
+        limit: int = 25,
+        offset: int = 0,
+        db_path: str | None = None,
+        owner_user_id: int | None = None,
+        action: str = "",
+        status: str = "",
+        operator: str = "",
+        date_from: str = "",
+        date_to: str = "",
+        query: str = "",
+        exclude_running: bool = False,
+    ) -> tuple[list[ExecutionBatch], int]:
+        """Historial filtrado y paginado, junto al total de coincidencias.
+
+        Los filtros son opcionales y se combinan con AND. ``date_from`` y
+        ``date_to`` son fechas ISO ``AAAA-MM-DD`` inclusivas en UTC. ``query``
+        busca por IP/host de cualquier resultado del lote, por el objetivo
+        visible o por el identificador del lote.
+        """
+        if db_path is None:
+            db_path = _default_db_path()
+
+        clauses = ["(? IS NULL OR b.owner_user_id = ?)"]
+        params: list[Any] = [owner_user_id, owner_user_id]
+        if exclude_running:
+            clauses.append("b.status != 'running'")
+        if action:
+            clauses.append("UPPER(b.action) = ?")
+            params.append(str(action).strip().upper())
+        if status:
+            clauses.append("LOWER(b.status) = ?")
+            params.append(str(status).strip().lower())
+        if operator:
+            clauses.append("b.operator = ?")
+            params.append(str(operator).strip())
+        if date_from:
+            try:
+                day_from = datetime.strptime(date_from, "%Y-%m-%d").date()
+            except ValueError:
+                day_from = None
+            if day_from is not None:
+                clauses.append("b.created_at >= ?")
+                params.append(f"{day_from.isoformat()}T00:00:00")
+        if date_to:
+            try:
+                day_to = datetime.strptime(date_to, "%Y-%m-%d").date()
+            except ValueError:
+                day_to = None
+            if day_to is not None:
+                clauses.append("b.created_at < ?")
+                params.append(
+                    f"{(day_to + timedelta(days=1)).isoformat()}T00:00:00"
+                )
+        needle = (query or "").strip().lower()
+        if needle:
+            clauses.append(
+                "("
+                "instr(lower(b.target), ?) > 0 "
+                "OR instr(lower(b.batch_id), ?) > 0 "
+                "OR EXISTS ("
+                "SELECT 1 FROM execution_hosts h "
+                "WHERE h.batch_id = b.batch_id "
+                "AND instr(lower(h.host), ?) > 0"
+                ")"
+                ")"
+            )
+            params.extend([needle, needle, needle])
+        where_sql = " AND ".join(clauses)
+        safe_limit = max(1, int(limit))
+        safe_offset = max(0, int(offset))
+        with get_connection(db_path) as conn:
+            total = int(
+                conn.execute(
+                    f"SELECT COUNT(*) FROM execution_batches b WHERE {where_sql}",
+                    params,
+                ).fetchone()[0]
+            )
+            rows = conn.execute(
+                f"""
+                SELECT b.* FROM execution_batches b
+                WHERE {where_sql}
+                ORDER BY b.created_at DESC, b.id DESC
+                LIMIT ? OFFSET ?
+                """,
+                [*params, safe_limit, safe_offset],
+            ).fetchall()
+        return [_row_to_batch(row) for row in rows], total
+
+    @staticmethod
+    def history_facets(
+        db_path: str | None = None, owner_user_id: int | None = None
+    ) -> dict[str, list[str]]:
+        """Valores distintos de operador y acción presentes en el historial."""
+        if db_path is None:
+            db_path = _default_db_path()
+        scope = (owner_user_id, owner_user_id)
+        with get_connection(db_path) as conn:
+            operators = [
+                str(row[0])
+                for row in conn.execute(
+                    "SELECT DISTINCT operator FROM execution_batches "
+                    "WHERE (? IS NULL OR owner_user_id = ?) "
+                    "AND operator != '' AND status != 'running' "
+                    "ORDER BY operator COLLATE NOCASE",
+                    scope,
+                ).fetchall()
+            ]
+            actions = [
+                str(row[0])
+                for row in conn.execute(
+                    "SELECT DISTINCT action FROM execution_batches "
+                    "WHERE (? IS NULL OR owner_user_id = ?) "
+                    "AND action != '' AND status != 'running' "
+                    "ORDER BY action COLLATE NOCASE",
+                    scope,
+                ).fetchall()
+            ]
+        return {"operators": operators, "actions": actions}
+
+    @staticmethod
     def get_latest_by_task(
         task_id: str,
         db_path: str | None = None,
@@ -930,6 +1052,69 @@ class ExecutionBatch:
             }
             for row in rows
         }
+
+    @staticmethod
+    def pending_reboot_hosts(
+        db_path: str | None = None, owner_user_id: int | None = None
+    ) -> list[dict[str, Any]]:
+        """Hosts cuyo último estado explícito indica que requieren reinicio.
+
+        Se recorre el historial de más reciente a más antiguo y se toma el
+        primer ``after_state`` que contenga la clave ``reboot_required``. Así
+        una actualización APT que marcó el reinicio sigue visible aunque
+        después se ejecute otra tarea que no informe de esa clave, y un APT
+        posterior sin reinicio pendiente lo limpia. Solo lectura.
+        ``owner_user_id`` acota el resultado al historial de ese usuario.
+        """
+        if db_path is None:
+            db_path = _default_db_path()
+        with get_connection(db_path) as conn:
+            rows = conn.execute(
+                """
+                SELECT h.host, h.result, h.created_at, h.after_state,
+                       h.batch_id, b.action, b.operator, b.target
+                FROM execution_hosts h
+                LEFT JOIN execution_batches b ON b.batch_id = h.batch_id
+                WHERE (? IS NULL OR b.owner_user_id = ?)
+                ORDER BY h.id DESC
+                """,
+                (owner_user_id, owner_user_id),
+            ).fetchall()
+        seen: set[str] = set()
+        pending: list[dict[str, Any]] = []
+        for row in rows:
+            host = str(row["host"])
+            if host in seen:
+                continue
+            state = _loads_state(row["after_state"])
+            if not isinstance(state, dict) or "reboot_required" not in state:
+                continue
+            seen.add(host)
+            reboot_required = state.get("reboot_required")
+            if isinstance(reboot_required, str):
+                reboot_required = reboot_required.strip().lower() in {
+                    "1",
+                    "true",
+                    "yes",
+                    "si",
+                    "sí",
+                    "on",
+                }
+            if not reboot_required:
+                continue
+            pending.append(
+                {
+                    "host": host,
+                    "result": row["result"],
+                    "recorded_at": row["created_at"],
+                    "batch_id": row["batch_id"] or "",
+                    "action": row["action"] or "",
+                    "operator": row["operator"] or "",
+                    "target": row["target"] or "",
+                    "pending_packages": state.get("pending", 0),
+                }
+            )
+        return pending
 
     @staticmethod
     def export_history(

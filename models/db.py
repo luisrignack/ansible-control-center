@@ -210,6 +210,9 @@ def _migrate_v1(conn: sqlite3.Connection) -> None:
             origin TEXT NOT NULL DEFAULT 'manual'
         );
 
+        -- Tabla heredada (deprecada): el historial vigente está en
+        -- execution_batches + execution_hosts. Se conserva para migraciones
+        -- y lectura de instalaciones antiguas; ver docs/DEPRECACIONES.md.
         CREATE TABLE IF NOT EXISTS executions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             timestamp TEXT NOT NULL,

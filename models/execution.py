@@ -1,5 +1,11 @@
 # models/execution.py
 # Modelo SQLite para el historial de ejecuciones de configuración de hora.
+#
+# DEPRECADO: se conserva solo por compatibilidad de lectura con instalaciones
+# anteriores. El historial vigente es ``models.batch.ExecutionBatch``
+# (``execution_batches`` + ``execution_hosts``); no añadir funcionalidad nueva
+# aquí. Retirada prevista en la próxima versión mayor; ver
+# docs/DEPRECACIONES.md.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta

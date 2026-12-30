@@ -164,7 +164,9 @@ Problemas concretos observados:
 - **Login:** clase `text-acento-principal` inexistente y mensaje de error genérico.
 - **Restos:** sección de progreso oculta en `index.html`, enlaces que pierden parámetros (`batch.html:183` no reenvía `ntp_servers`, `sync_rtc`, `force`, `admin_user`, `password_origin`).
 
-La propuesta completa de interfaz está en la sección 5 y en el prototipo `docs/prototipo-ui.html`.
+La propuesta completa de interfaz está en la sección 5. El prototipo
+`docs/prototipo-ui.html` que acompañaba al informe se retiró en la versión
+0.9.39; el diseño vigente vive en `templates/` y `static/css/`.
 
 ### 3.6 Pruebas y calidad
 
@@ -299,27 +301,13 @@ Navegación lateral persistente con iconos y etiquetas, colapsable en móvil. Ba
 - Reutilizar los endpoints actuales (`/preview`, `/execute`, `/api/task-status`, SSE) y añadir solo los necesarios para perfiles y reintento.
 - Medir con Lighthouse yaxe; objetivo: accesibilidad ≥ 95, sin errores de contraste, navegación completa por teclado.
 
-### 5.6 Prototipo
+### 5.6 Prototipo (retirado)
 
-El prototipo navegable está en **`docs/prototipo-ui.html`**. Es un único fichero autocontenido (sin CDN) con:
-
-- Panel, asistente de operación, progreso, historial y credenciales.
-- Tema claro/oscuro/sistema, navegación lateral responsive y foco visible.
-- Interacciones reales: cambio de vista, pasos del asistente, selección de política NTP, filtros, consola plegable y confirmación tipada.
-- Datos de ejemplo realistas para evaluar densidad, jerarquía y microcopy.
-
-Para revisarlo, ábrelo directamente en el navegador. También admite enlaces profundos y tema forzado para revisiones:
-
-```
-docs/prototipo-ui.html#panel
-docs/prototipo-ui.html#new
-docs/prototipo-ui.html#progress
-docs/prototipo-ui.html#history
-docs/prototipo-ui.html#credentials
-docs/prototipo-ui.html?theme=light#panel
-```
-
-> El prototipo es una propuesta visual e interactiva, no código listo para producción: usa datos estáticos y no llama a los endpoints reales. La implementación recomendada reutiliza las rutas actuales (`/preview`, `/execute`, `/api/task-status` y SSE) y sustituye Bootstrap por los estilos propios del prototipo.
+El prototipo estático `docs/prototipo-ui.html` se retiró en la versión 0.9.39
+junto con `static/prototipos/` y `docs/propuestas-*`. Sus criterios de diseño
+se incorporaron a las plantillas y hojas de estilo reales; el estilo del login
+se integró en `templates/auth/` y `static/css/login.css`. El inventario de
+retiradas está en [DEPRECACIONES.md](DEPRECACIONES.md).
 
 
 ---

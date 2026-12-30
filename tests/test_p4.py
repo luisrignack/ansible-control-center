@@ -448,6 +448,7 @@ def test_dry_run_visible_and_persisted(client, monkeypatch):
 
     task_id = _start_execution(client, "execute")
     page = client.get(f"/progress/{task_id}")
+    assert page.status_code == 200
 
     status = _wait_for_task(client, task_id)
     assert status["dry_run"] is True
@@ -457,6 +458,7 @@ def test_dry_run_visible_and_persisted(client, monkeypatch):
     assert batch.dry_run is True
 
     detail = client.get(f"/batches/{status['batch_id']}")
+    assert detail.status_code == 200
 
 
 def test_real_execution_is_not_marked_as_dry_run(client, monkeypatch):

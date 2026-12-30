@@ -58,6 +58,7 @@ from config import (
 )
 from models.batch import (
     HOST_RESULT_LABELS,
+    STATUS_LABELS,
     ExecutionBatch,
 )
 from models.db import get_connection
@@ -99,6 +100,83 @@ def _progress_task_id_for_batch(batch_id: str) -> str | None:
     if task is None or not _can_view_task(task):
         return None
     return task_id
+
+
+_RETRYABLE_RESULTS = ("failure", "error", "attention")
+
+
+def _retryable_hosts(host_results) -> list[str]:
+    """Hosts únicos con resultado reintentable, conservando el orden."""
+    hosts: list[str] = []
+    for item in host_results:
+        if item.result in _RETRYABLE_RESULTS and item.host not in hosts:
+            hosts.append(item.host)
+    return hosts
+
+
+def _task_id_for_action(action: str, preferred: str = "") -> str | None:
+    """Tarea activa del catálogo que admite la acción indicada."""
+    action = (action or "").strip().upper()
+    if not action:
+        return None
+
+    def _fits(task: dict) -> bool:
+        return (
+            task.get("status") == "active"
+            and action in (task.get("actions") or [])
+        )
+
+    preferred_task = task_catalog.get_task(preferred) if preferred else None
+    if preferred_task is not None and _fits(preferred_task):
+        return str(preferred_task["id"])
+    for candidate in task_catalog.TASK_CATALOG:
+        if _fits(candidate):
+            return str(candidate["id"])
+    return None
+
+
+def _retry_submitted_form(batch, task_id: str, hosts: list[str], form) -> dict[str, str]:
+    """Reconstruye el formulario original para reintentar solo unos hosts.
+
+    Los parámetros estables viven en el lote; los secretos y archivos que
+    nunca se persisten se piden de nuevo en el formulario de reintento.
+    """
+    data: dict[str, str] = {
+        "task": task_id,
+        "action": batch.action,
+        "value": batch.value or "",
+        "target_mode": "manual",
+        "target_ip": ", ".join(hosts),
+        "admin_user": batch.admin_user or TARGET_ADMIN_USERNAME,
+        "password_origin": batch.password_origin or "stored",
+        "time_mode": batch.time_mode or "utc",
+        "time_zone": batch.time_zone or "",
+        "time_fold": str(batch.local_fold) if batch.local_fold is not None else "auto",
+        "ntp_policy": batch.ntp_policy or "keep",
+        "ntp_servers": ", ".join(batch.ntp_servers or []),
+        "sync_rtc": "1" if batch.sync_rtc else "",
+        "force": "1" if batch.force else "",
+        "min_free_gb": (
+            str(batch.min_free_gb) if batch.min_free_gb is not None else ""
+        ),
+        "master_password": form.get("master_password", ""),
+        "new_password": form.get("new_password", ""),
+        "new_password_confirm": form.get("new_password_confirm", ""),
+        "add_to_vault": "1" if form.get("add_to_vault") else "",
+    }
+    if batch.action == "PASSWORD":
+        data["target_user"] = batch.value or OS_PASSWORD_DEFAULT_USER
+        data["value"] = batch.value or OS_PASSWORD_DEFAULT_USER
+    if batch.action == "FIREWALL":
+        value = (batch.value or "").strip()
+        if value.startswith("allow:"):
+            data["firewall_op"] = "allow"
+            data["firewall_ip"] = value.split(":", 1)[1]
+        elif value in {"enable", "disable"}:
+            data["firewall_op"] = value
+            data["firewall_ip"] = ""
+    return data
+
 
 
 from acc.web.registry import RouteRegistry
@@ -272,6 +350,9 @@ def panel():
         for schedule in upcoming
     ]
 
+    pending_reboot = ExecutionBatch.pending_reboot_hosts(
+        db_path=db_path, owner_user_id=owner_scope
+    )
     batches = ExecutionBatch.get_batches(
         limit=20, db_path=db_path, owner_user_id=owner_scope
     )
@@ -354,6 +435,17 @@ def panel():
             )
             if len(alerts) >= 5:
                 break
+
+    if pending_reboot and len(alerts) < 5:
+        alerts.append(
+            {
+                "level": "warn",
+                "title": "Reinicios pendientes",
+                "text": f"{len(pending_reboot)} host(s) tienen "
+                "/var/run/reboot-required.",
+                "href": url_for("reinicios"),
+            }
+        )
 
     if unexecuted_hosts:
         alerts.append(
@@ -469,6 +561,28 @@ def estadisticas_informe_pdf():
     )
 
 
+_FILTER_ACTION_LABELS = {
+    "TZ": "Zona horaria",
+    "TIME": "Hora exacta",
+    "WALLPAPER": "Tapiz",
+    "APT": "Actualización APT",
+    "PASSWORD": "Cambio de contraseña",
+    "FIREWALL": "Firewall",
+}
+
+
+def _date_filter_arg(value: str) -> str:
+    """Normaliza una fecha de filtro ``AAAA-MM-DD``; ignora valores inválidos."""
+    value = (value or "").strip()
+    if not value:
+        return ""
+    try:
+        datetime.strptime(value, "%Y-%m-%d")
+    except ValueError:
+        return ""
+    return value
+
+
 @app.route("/ejecuciones")
 @login_required
 def ejecuciones():
@@ -476,16 +590,88 @@ def ejecuciones():
 
     Cada usuario ve su propio historial; los administradores pueden abrir la
     vista global con ``?all=1``, igual que en inventario y programaciones.
+    El historial admite filtros por acción, resultado, operador y fechas,
+    búsqueda por IP/host y paginación.
     """
     db_path = runtime.get_db_path()
     owner_scope = _owner_scope()
     show_all = owner_scope is None
-    batches = ExecutionBatch.get_batches(
-        limit=100, db_path=db_path, owner_user_id=owner_scope
-    )
-    running_batches = [batch for batch in batches if batch.status == "running"]
-    history_batches = [batch for batch in batches if batch.status != "running"]
     tab = "historial" if request.args.get("tab") == "historial" else "curso"
+
+    running_batches, _ = ExecutionBatch.search_batches(
+        limit=100,
+        db_path=db_path,
+        owner_user_id=owner_scope,
+        status="running",
+    )
+
+    filters = {
+        "action": request.args.get("action", "").strip().upper(),
+        "status": request.args.get("status", "").strip().lower(),
+        "operator": request.args.get("operator", "").strip(),
+        "date_from": _date_filter_arg(request.args.get("date_from", "")),
+        "date_to": _date_filter_arg(request.args.get("date_to", "")),
+        "q": request.args.get("q", "").strip()[:120],
+    }
+    if filters["status"] == "running":
+        # La pestaña Historial excluye los lotes en curso por definición.
+        filters["status"] = ""
+    try:
+        page = max(1, int(request.args.get("page", "1")))
+    except (TypeError, ValueError):
+        page = 1
+    per_page = 25
+    history_batches, total_batches = ExecutionBatch.search_batches(
+        limit=per_page,
+        offset=(page - 1) * per_page,
+        db_path=db_path,
+        owner_user_id=owner_scope,
+        action=filters["action"],
+        status=filters["status"],
+        operator=filters["operator"],
+        date_from=filters["date_from"],
+        date_to=filters["date_to"],
+        query=filters["q"],
+        exclude_running=True,
+    )
+    total_pages = max(1, (total_batches + per_page - 1) // per_page)
+    if page > total_pages and total_batches:
+        page = total_pages
+        history_batches, total_batches = ExecutionBatch.search_batches(
+            limit=per_page,
+            offset=(page - 1) * per_page,
+            db_path=db_path,
+            owner_user_id=owner_scope,
+            action=filters["action"],
+            status=filters["status"],
+            operator=filters["operator"],
+            date_from=filters["date_from"],
+            date_to=filters["date_to"],
+            query=filters["q"],
+            exclude_running=True,
+        )
+    facets = ExecutionBatch.history_facets(db_path=db_path, owner_user_id=owner_scope)
+    action_codes = list(
+        dict.fromkeys(
+            [
+                *[
+                    code
+                    for code in _FILTER_ACTION_LABELS
+                    if code in facets["actions"]
+                ],
+                *facets["actions"],
+            ]
+        )
+    )
+    action_options = [
+        {"value": code, "label": _FILTER_ACTION_LABELS.get(code, code)}
+        for code in action_codes
+    ]
+    status_options = [
+        {"value": code, "label": label}
+        for code, label in STATUS_LABELS.items()
+        if code != "running"
+    ]
     running_progress = {
         batch.batch_id: _progress_task_id_for_batch(batch.batch_id)
         for batch in running_batches
@@ -495,6 +681,14 @@ def ejecuciones():
         running_batches=running_batches,
         running_progress=running_progress,
         batches=history_batches,
+        total_batches=total_batches,
+        page=page,
+        per_page=per_page,
+        total_pages=total_pages,
+        filters=filters,
+        action_options=action_options,
+        status_options=status_options,
+        operator_options=facets["operators"],
         stats=ExecutionBatch.get_stats(db_path=db_path, owner_user_id=owner_scope),
         tab=tab,
         show_all=show_all,
@@ -1012,18 +1206,105 @@ def batch_detail(batch_id: str):
     batch = _visible_batch(batch_id)
     if batch is None:
         abort(404)
-    host_results = ExecutionBatch.get_host_results(
+    all_host_results = ExecutionBatch.get_host_results(
         batch_id, db_path=runtime.get_db_path()
     )
+    host_query = request.args.get("host", "").strip()
+    host_results = all_host_results
+    if host_query:
+        needle = host_query.lower()
+        host_results = [
+            item for item in all_host_results if needle in item.host.lower()
+        ]
     duration_stats = ExecutionBatch.get_duration_stats(
         batch_id, db_path=runtime.get_db_path()
     )
+    retry_hosts = (
+        []
+        if batch.status in {"preview", "running"}
+        else _retryable_hosts(all_host_results)
+    )
+    retry_task_id = _task_id_for_action(batch.action, batch.task_id)
+    retry_available = bool(retry_hosts) and retry_task_id is not None
+    retry_reason = ""
+    if retry_hosts and retry_task_id is None:
+        retry_reason = (
+            "Este lote no tiene una tarea activa asociada con la que se pueda "
+            "reintentar."
+        )
+    show_all = _owner_scope() is None
     return render_template(
         "batch.html",
         batch=batch,
         host_results=host_results,
+        host_query=host_query,
+        all_host_results_count=len(all_host_results),
+        retry_hosts=retry_hosts,
+        retry_available=retry_available,
+        retry_reason=retry_reason,
+        retry_task_id=retry_task_id,
         duration_stats=duration_stats,
         progress_task_id=_progress_task_id_for_batch(batch_id),
+        show_all=show_all,
+    )
+
+
+@app.route("/batches/<batch_id>/retry", methods=["POST"])
+@roles_required("operator")
+def retry_batch(batch_id: str):
+    """Reintenta en un lote nuevo solo los hosts fallidos o con atención.
+
+    Reutiliza los parámetros estables guardados en el lote y exige de nuevo
+    los secretos (contraseña maestra, contraseña nueva o imagen del tapiz),
+    que nunca se persisten. Pasa por el mismo validador, la política de
+    criticidad y la doble aprobación que una ejecución manual.
+    """
+    batch = _visible_batch(batch_id)
+    if batch is None:
+        abort(404)
+    fallback_url = url_for(
+        "batch_detail",
+        batch_id=batch_id,
+        all=1 if request.args.get("all") == "1" else None,
+    )
+    if batch.status in {"preview", "running"}:
+        flash(
+            "Solo se puede reintentar un lote terminado con hosts fallidos o "
+            "con atención.",
+            "info",
+        )
+        return redirect(fallback_url)
+    host_results = ExecutionBatch.get_host_results(
+        batch_id, db_path=runtime.get_db_path()
+    )
+    retry_hosts = _retryable_hosts(host_results)
+    if not retry_hosts:
+        flash("El lote no tiene hosts fallidos o con atención que reintentar.", "info")
+        return redirect(fallback_url)
+    task_id = _task_id_for_action(batch.action, batch.task_id)
+    if task_id is None:
+        flash(
+            "No hay una tarea activa del catálogo asociada a este lote.",
+            "danger",
+        )
+        return redirect(fallback_url)
+
+    submitted = _retry_submitted_form(batch, task_id, retry_hosts, request.form)
+    submitted["operation_id"] = uuid.uuid4().hex
+    submitted["mode"] = "execute"
+    AuthEvent.record(
+        getattr(current_user, "username", "") or current_user.get_id(),
+        _client_ip(),
+        "batch_retry",
+        f"Reintento del lote {batch_id} ({batch.action}) sobre "
+        f"{len(retry_hosts)} host(s): {', '.join(retry_hosts[:20])}",
+        db_path=runtime.get_db_path(),
+    )
+    return handle_execution(
+        default_mode="execute",
+        form_data=submitted,
+        files=request.files,
+        error_redirect_url=fallback_url,
     )
 
 

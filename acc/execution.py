@@ -107,12 +107,19 @@ from services.wallpaper import remove_wallpaper
 logger = logging.getLogger("acc")
 
 
-def handle_execution(default_mode: str = "execute", form_data=None, files=None):
+def handle_execution(
+    default_mode: str = "execute",
+    form_data=None,
+    files=None,
+    error_redirect_url: str | None = None,
+):
     """Valida y lanza una ejecución desde el formulario o desde una aprobación.
 
     ``form_data`` permite reenviar los parámetros guardados en una solicitud de
     doble aprobación ya concedida, de modo que el solicitante no tenga que
-    volver a rellenar el formulario.
+    volver a rellenar el formulario. ``error_redirect_url`` permite devolver
+    los errores de validación a una vista concreta (por ejemplo, el reintento
+    selectivo de un lote).
     """
     submitted = request.form if form_data is None else form_data
     # Incluso un envío desde el panel exige rol de operador: el rol viewer es
@@ -142,7 +149,7 @@ def handle_execution(default_mode: str = "execute", form_data=None, files=None):
             flash(error, "danger")
         if _wants_json():
             return jsonify({"status": "error", "errors": errors}), 400
-        return redirect(url_for("tareas"))
+        return redirect(error_redirect_url or url_for("tareas"))
 
     if form is None:  # ``errors`` vacío implica formulario válido.
         logger.error("El formulario se validó sin errores pero sin resultado")

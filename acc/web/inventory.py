@@ -67,16 +67,24 @@ def _inventario_group_and_hosts(owner_user_id: int | None = None):
             db_path=runtime.get_db_path(), owner_user_id=owner_user_id
         )
     ]
-    outcomes = ExecutionBatch.latest_host_outcomes(db_path=runtime.get_db_path())
+    db_path = runtime.get_db_path()
+    outcomes = ExecutionBatch.latest_host_outcomes(db_path=db_path)
+    pending_reboot = {
+        item["host"]
+        for item in ExecutionBatch.pending_reboot_hosts(
+            db_path=db_path, owner_user_id=owner_user_id
+        )
+    }
     for group in groups:
         hosts = [
             h.to_dict()
-            for h in HostGroup.hosts_of(group["id"], db_path=runtime.get_db_path())
+            for h in HostGroup.hosts_of(group["id"], db_path=db_path)
         ]
         for host in hosts:
             outcome = outcomes.get(host["address"], {})
             host["last_result"] = outcome.get("last_result", "")
             host["last_run"] = outcome.get("last_run", "")
+            host["reboot_required"] = host["address"] in pending_reboot
         group["hosts"] = hosts
         group["expanded_host_count"] = sum(
             target_host_count(host["address"]) for host in hosts
@@ -300,12 +308,49 @@ def inventario():
         except (TypeError, ValueError):
             continue
         schedule_counts[group_id] = schedule_counts.get(group_id, 0) + 1
+    pending_reboot_count = sum(
+        1
+        for group_data in groups
+        for host_data in group_data["hosts"]
+        if host_data.get("reboot_required")
+    )
     return render_template(
         "inventory.html",
         groups=groups,
         schedule_counts=schedule_counts,
         show_all=show_all,
         can_create_group=current_user.has_role("admin", "operator"),
+        pending_reboot_count=pending_reboot_count,
+    )
+
+
+@app.route("/reinicios")
+@login_required
+def reinicios():
+    """Hosts cuyo último estado explícito requiere reinicio."""
+    db_path = runtime.get_db_path()
+    owner_scope = _owner_scope()
+    show_all = owner_scope is None
+    all_pending = ExecutionBatch.pending_reboot_hosts(
+        db_path=db_path, owner_user_id=owner_scope
+    )
+    query = request.args.get("q", "").strip()[:120]
+    pending = all_pending
+    if query:
+        needle = query.lower()
+        pending = [
+            item
+            for item in all_pending
+            if needle in item["host"].lower()
+            or needle in item["batch_id"].lower()
+            or needle in item["operator"].lower()
+        ]
+    return render_template(
+        "reinicios.html",
+        hosts=pending,
+        total_pending=len(all_pending),
+        query=query,
+        show_all=show_all,
     )
 
 

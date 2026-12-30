@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Reinicios pendientes{% endblock %}
+
+{% block breadcrumb %}Inventario / Reinicios pendientes{% endblock %}
+
+{% block content %}
+<div class="page-head fade-in">
+    <div>
+        <div class="eyebrow">Inventario</div>
+        <h1>Reinicios pendientes</h1>
+        <p class="sub">
+            Hosts cuyo último estado explícito informa de
+            <code>/var/run/reboot-required</code>. La actualización APT no
+            reinicia automáticamente las estaciones.
+        </p>
+    </div>
+    <div class="head-actions">
+        {% if show_all %}
+        <a class="btn btn-sm btn-secondary" href="{{ url_for('reinicios') }}">
+            <i class="bi bi-person" aria-hidden="true"></i> Ver solo los míos
+        </a>
+        {% elif current_user.has_role('admin') %}
+        <a class="btn btn-sm btn-secondary" href="{{ url_for('reinicios', all=1) }}">
+            <i class="bi bi-people" aria-hidden="true"></i> Ver todo
+        </a>
+        {% endif %}
+        <a class="btn btn-sm btn-secondary" href="{{ url_for('inventario', all=1 if show_all else None) }}">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Inventario
+        </a>
+    </div>
+</div>
+
+{% if show_all %}
+<div class="banner banner-info mb-3" role="status">
+    <div class="banner-icon" aria-hidden="true"><i class="bi bi-people"></i></div>
+    <div>
+        <div class="banner-title">Vista global de administración</div>
+        <div class="banner-text">Estás viendo también hosts de ejecuciones de otros usuarios.</div>
+    </div>
+</div>
+{% endif %}
+
+<section class="card fade-in" aria-labelledby="reboot-title">
+    <div class="card-header">
+        <h2 class="card-title" id="reboot-title">
+            <i class="bi bi-power" aria-hidden="true"></i> Estaciones con reinicio pendiente
+        </h2>
+        <span class="badge {% if total_pending %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+            {{ total_pending }} host(s)
+        </span>
+    </div>
+    <div class="card-body">
+        <form method="get" class="toolbar mb-3" role="search">
+            {% if show_all %}<input type="hidden" name="all" value="1">{% endif %}
+            <div class="search-field">
+                <i class="bi bi-search icon-sm" aria-hidden="true"></i>
+                <input type="search" name="q" value="{{ query }}"
+                       placeholder="Buscar por IP, lote u operador…"
+                       aria-label="Buscar host con reinicio pendiente">
+            </div>
+            <button type="submit" class="btn btn-sm btn-secondary">Buscar</button>
+            {% if query %}
+            <a class="btn btn-sm btn-outline-secondary"
+               href="{{ url_for('reinicios', all=1 if show_all else None) }}">Limpiar</a>
+            {% endif %}
+        </form>
+        <div class="table-responsive">
+            <table class="table table-borderless table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Host</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Origen</th>
+                        <th scope="col">Operador</th>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Paquetes pendientes</th>
+                        <th scope="col" class="text-end">Detalle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in hosts %}
+                    <tr>
+                        <td><code>{{ item.host }}</code></td>
+                        <td>
+                            <span class="badge bg-warning text-dark">
+                                <i class="bi bi-power" aria-hidden="true"></i> Pendiente
+                            </span>
+                        </td>
+                        <td><small>{{ item.action or '—' }}</small></td>
+                        <td><small>{{ item.operator or '—' }}</small></td>
+                        <td><small>{{ item.recorded_at[:16] if item.recorded_at else '—' }}</small></td>
+                        <td><small>{{ item.pending_packages if item.pending_packages is not none else '—' }}</small></td>
+                        <td class="text-end">
+                            {% if item.batch_id %}
+                            <a class="btn btn-sm btn-outline-secondary"
+                               href="{{ url_for('batch_detail', batch_id=item.batch_id, all=1 if show_all else None) }}">
+                                Ver lote
+                            </a>
+                            {% else %}
+                            <span class="text-secondary small">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4">
+                            <small class="text-secondary">
+                                {% if query %}
+                                No hay hosts que coincidan con la búsqueda.
+                                {% else %}
+                                No hay ningún host con reinicio pendiente.
+                                {% endif %}
+                            </small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

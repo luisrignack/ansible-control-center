@@ -31,6 +31,12 @@
             <i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i> Informe de migración
         </a>
         {% endif %}
+        {% if retry_hosts %}
+        <a href="#retry" class="btn btn-warning">
+            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+            Reintentar {{ retry_hosts | length }} host(s)
+        </a>
+        {% endif %}
         <a href="{{ url_for('ejecuciones', tab='historial') }}" class="btn btn-secondary">
             <i class="bi bi-clock-history" aria-hidden="true"></i> Historial
         </a>
@@ -141,12 +147,29 @@
             </div>
         </div>
 
+        {% if all_host_results_count %}
+        <form method="get" class="toolbar mb-3" role="search">
+            <div class="search-field">
+                <i class="bi bi-search icon-sm" aria-hidden="true"></i>
+                <input type="search" name="host" value="{{ host_query }}"
+                       placeholder="Buscar host por IP o nombre…"
+                       aria-label="Buscar host en el lote">
+            </div>
+            <button type="submit" class="btn btn-sm btn-secondary">Buscar</button>
+            {% if host_query %}
+            <a class="btn btn-sm btn-outline-secondary"
+               href="{{ url_for('batch_detail', batch_id=batch.batch_id) }}">Limpiar</a>
+            <span class="text-secondary small">{{ host_results | length }} de {{ all_host_results_count }} host(s)</span>
+            {% endif %}
+        </form>
+        {% endif %}
         <div class="table-responsive">
             <table class="table table-sm table-borderless align-middle">
                 <thead>
                     <tr>
                         <th scope="col">Host</th>
                         <th scope="col">Resultado</th>
+                        <th scope="col">Reinicio</th>
                         <th scope="col">Duración</th>
                         <th scope="col">Error</th>
                         <th scope="col">Estado previo / plan</th>
@@ -161,6 +184,15 @@
                             <span class="badge {% if host.result == 'success' %}bg-success{% elif host.result == 'preview' %}bg-info text-dark{% elif host.result == 'skipped' %}bg-secondary{% elif host.result == 'attention' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
                                 {{ host_result_labels.get(host.result, host.result) }}
                             </span>
+                        </td>
+                        <td>
+                            {% if host.after_state and host.after_state.reboot_required %}
+                            <span class="badge bg-warning text-dark">
+                                <i class="bi bi-power" aria-hidden="true"></i> Pendiente
+                            </span>
+                            {% else %}
+                            <span class="text-secondary small">—</span>
+                            {% endif %}
                         </td>
                         <td>{{ host.duration_ms }} ms</td>
                         <td><small class="{% if host.result == 'attention' %}text-warning-emphasis{% else %}text-danger{% endif %}">{{ host.error or '—' }}</small></td>
@@ -187,7 +219,7 @@
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="6" class="text-center py-4 text-secondary">
+                        <td colspan="7" class="text-center py-4 text-secondary">
                             No hay resultados por host.
                         </td>
                     </tr>
@@ -222,4 +254,92 @@
         {% endif %}
     </div>
 </div>
+
+{% if retry_hosts %}
+<section class="card fade-in mt-4" id="retry" aria-labelledby="retry-title">
+    <div class="card-header">
+        <h2 class="card-title" id="retry-title">
+            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+            Reintentar hosts fallidos o con atención
+        </h2>
+        <span class="badge bg-warning text-dark">{{ retry_hosts | length }} host(s)</span>
+    </div>
+    <div class="card-body">
+        <p class="text-secondary small mb-3">
+            Se creará un lote nuevo solo con estos hosts y los mismos parámetros
+            de la operación original. Los secretos y archivos que no se guardan
+            en el historial se solicitan de nuevo.
+        </p>
+        <p><code>{{ retry_hosts | join(', ') }}</code></p>
+        {% if retry_available %}
+        <form method="post" action="{{ url_for('retry_batch', batch_id=batch.batch_id, all=1 if show_all else None) }}"
+              enctype="multipart/form-data" class="row g-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if batch.password_origin == 'temporal' %}
+            <div class="col-md-6">
+                <label for="retryPasswordFile" class="form-label fw-medium">Archivo temporal de contraseñas</label>
+                <input type="file" id="retryPasswordFile" name="password_file"
+                       class="form-control" accept=".txt" required>
+            </div>
+            {% else %}
+            <div class="col-md-6">
+                <label for="retryMasterPassword" class="form-label fw-medium">Contraseña maestra del Vault</label>
+                <div class="password-field">
+                    <input type="password" id="retryMasterPassword" name="master_password"
+                           class="form-control" autocomplete="new-password" required
+                           autocapitalize="off" spellcheck="false"
+                           data-lpignore="true" data-1p-ignore="true"
+                           data-bwignore="true" data-protonpass-ignore="true"
+                           data-form-type="other">
+                    <button type="button" class="password-toggle"
+                        data-password-toggle aria-pressed="false"
+                        aria-label="Mostrar contraseña" title="Mostrar contraseña">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+            {% if batch.action == 'PASSWORD' %}
+            <div class="col-md-6">
+                <label for="retryNewPassword" class="form-label fw-medium">Nueva contraseña</label>
+                <input type="password" id="retryNewPassword" name="new_password"
+                       class="form-control" autocomplete="new-password" required>
+            </div>
+            <div class="col-md-6">
+                <label for="retryNewPasswordConfirm" class="form-label fw-medium">Repetir contraseña nueva</label>
+                <input type="password" id="retryNewPasswordConfirm" name="new_password_confirm"
+                       class="form-control" autocomplete="new-password" required>
+            </div>
+            {% endif %}
+            {% if batch.action == 'WALLPAPER' %}
+            <div class="col-md-6">
+                <label for="retryWallpaper" class="form-label fw-medium">Imagen del tapiz</label>
+                <input type="file" id="retryWallpaper" name="wallpaper_file"
+                       class="form-control" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" required>
+                <div class="form-text">La imagen original se borró al terminar el lote; vuelve a adjuntarla.</div>
+            </div>
+            {% endif %}
+            <div class="col-12">
+                <div class="form-text mb-2">
+                    Se aplican la misma validación, la política de criticidad y la
+                    doble aprobación de una ejecución manual.
+                </div>
+                <button type="submit" class="btn btn-warning">
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                    Reintentar {{ retry_hosts | length }} host(s)
+                </button>
+            </div>
+        </form>
+        {% else %}
+        <div class="banner banner-warn mb-0" role="status">
+            <div class="banner-icon" aria-hidden="true"><i class="bi bi-info-circle"></i></div>
+            <div>
+                <div class="banner-title">Reintento no disponible</div>
+                <div class="banner-text">{{ retry_reason or 'No se puede reconstruir la operación original.' }}</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
 {% endblock %}

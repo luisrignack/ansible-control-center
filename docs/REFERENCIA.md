@@ -60,7 +60,7 @@ offline fija `ACC_IMAGE_TAG` a la versión exacta.
 | GET | `/panel` | Sí | Alias del panel |
 | GET, POST | `/tareas` | Sí | Catálogo de tareas; `?tab=ocultas` |
 | GET | `/tarea/<task_id>` | Sí | Detalle de la tarea; `?mode=schedule` preselecciona Programar |
-| GET | `/ejecuciones` | Sí | En curso (`tab=curso`) e historial (`tab=historial`) |
+| GET | `/ejecuciones` | Sí | En curso (`tab=curso`) e historial (`tab=historial`) con filtros `action`, `status`, `operator`, `date_from`, `date_to`, búsqueda `q` y paginación `page`; `all=1` para admin |
 | POST | `/ejecuciones/borrar` | Admin | Borra el historial terminado; exige escribir `BORRAR`, guarda una copia JSON previa y conserva los lotes en curso |
 | GET | `/ejecuciones/exportar` | Sí | Descarga el historial completo en JSON |
 | GET | `/solicitudes` | Operador | Mis solicitudes y, para admin, bandeja de aprobaciones |
@@ -71,9 +71,13 @@ offline fija `ACC_IMAGE_TAG` a la versión exacta.
 | POST | `/modulos/<task_id>/ocultar` | Sí | Mueve una tarjeta del catálogo a Ocultas |
 | POST | `/modulos/<task_id>/mostrar` | Sí | Devuelve una tarjeta al catálogo |
 | POST | `/modulos/restaurar` | Sí | Devuelve todas las tarjetas al catálogo |
-| GET | `/batches/<batch_id>` | Sí | Detalle del lote |
+| GET | `/batches/<batch_id>` | Sí | Detalle del lote, búsqueda de hosts y formulario de reintento selectivo |
+| POST | `/batches/<batch_id>/retry` | Operador | Crea un lote nuevo solo con hosts `failure`/`error`/`attention` |
 | GET | `/preview/<batch_id>` | Sí | Redirección a `/batches/<batch_id>` |
-| GET, POST | `/inventario` | Sí | Grupos propios y compartidos; edición `admin`/`operator` |
+| GET, POST | `/inventario` | Sí | Grupos propios y compartidos; edición `admin`/`operator`; insignia de reinicio pendiente |
+| GET | `/inventario/exportar.csv` | Sí | Exporta el inventario visible a CSV |
+| POST | `/inventario/importar` | Admin/operador | Importa hosts desde CSV |
+| GET | `/reinicios` | Sí | Hosts con `/var/run/reboot-required` pendiente; `all=1` para admin |
 | GET, POST | `/programaciones` | Sí | Programaciones propias y compartidas; alta/edición `admin` |
 | GET | `/programaciones/nueva` | Admin | Selector de tarea para programar |
 | GET | `/acceso-pendiente` | Sesión | Aviso para cuentas LDAPS nuevas pendientes de que un admin les asigne rol (cualquier otra ruta las redirige aquí) |
@@ -91,7 +95,9 @@ Rutas antiguas (redirección de compatibilidad): `/history` →
 `/solicitudes?tab=mias`, `/passwords` → `/credenciales`, `/audit` →
 `/sistema?tab=auditoria`, `/metricas` → `/sistema?tab=rendimiento`,
 `/configuracion` → `/sistema?tab=ajustes`, `/acerca-de` →
-`/sistema?tab=acerca-de`.
+`/sistema?tab=acerca-de`. Las respuestas GET/HEAD de estas rutas añaden
+`Deprecation: true` y `X-ACC-Deprecated`; el inventario y la fecha de retirada
+están en [DEPRECACIONES.md](DEPRECACIONES.md).
 
 Errores: `400`, `404`, `429`, `500`. Las peticiones AJAX/JSON reciben JSON en
 `400`/`429`; el resto, HTML.
@@ -285,8 +291,12 @@ Cada entrada descifrada contiene: `index`, `password`, `original`,
 | `get_connection(db_path)` | Context manager con commit/rollback |
 | `init_schema(db_path)` | Migraciones idempotentes; fija `user_version` |
 
-`SCHEMA_VERSION = 19`. La v19 añade `owner_user_id` a `schedules` e
-`inventory_groups`; las filas existentes quedan con `0` (compartidas).
+`SCHEMA_VERSION = 25`. Entre las migraciones recientes: v19 añade
+`owner_user_id` a `schedules` e `inventory_groups` (las filas existentes
+quedan con `0`, compartidas); v20 incorpora la propiedad del historial de
+lotes; v21 añade la cadena de auditoría y el estado `interrupted`; v22–v25
+cubren versión de sesión, TOTP, motivos estructurados/conexión por host y el
+estado de acceso pendiente de cuentas LDAPS.
 
 ### `models/user.py`
 
@@ -308,8 +318,12 @@ Cada entrada descifrada contiene: `index`, `password`, `original`,
 ### `models/batch.py`
 
 `ExecutionBatch`: `create_batch`, `add_host_result`, `finish_batch`,
-`get_batch`, `get_batches`, `get_host_results`, `get_stats`.
-`HostResult`: resultado individual.
+`get_batch`, `get_batches`, `search_batches`, `history_facets`,
+`get_host_results`, `pending_reboot_hosts`, `get_stats`.
+`HostResult`: resultado individual. Los lotes terminados exponen los hosts
+reintentables (`failure`, `error`, `attention`); `pending_reboot_hosts`
+recorre el historial de más reciente a más antiguo para el último
+`reboot_required` explícito de cada host.
 
 Estados de lote: `running`, `success`, `partial`, `failure`, `preview`,
 `error`.

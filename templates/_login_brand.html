@@ -1,0 +1,29 @@
+{# Panel de marca compartido por el login y la verificación en dos pasos. #}
+<section class="login-brand-panel">
+    <div class="login-mesh" aria-hidden="true"></div>
+    <div class="login-glow" aria-hidden="true"></div>
+    <div class="login-brand-top">
+        {% set logo_class = "login-logo" %}
+        {% include "_brand_logo.html" %}
+        <div>
+            <h1>Plataforma de automatización de tareas</h1>
+            <p>Automatización con Ansible</p>
+        </div>
+    </div>
+    <div class="login-copy">
+        <div class="login-tag">Configuración · Operación · Auditoría</div>
+        <h2>Infraestructura bajo control,<br><span>sin trabajo repetido.</span></h2>
+        <p>
+            Automatiza la configuración, el mantenimiento y la operación de
+            servidores y estaciones con Ansible: inventario, credenciales
+            cifradas, validación previa y trazabilidad de cada cambio.
+        </p>
+        <div class="login-chips">
+            <span class="login-chip">Linux · SSH</span>
+            <span class="login-chip">Windows · WinRM</span>
+            <span class="login-chip">Vista previa</span>
+            <span class="login-chip">Auditoría</span>
+        </div>
+    </div>
+    <div class="login-foot">Uso autorizado sobre equipos de la organización</div>
+</section>

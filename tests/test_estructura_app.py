@@ -69,6 +69,8 @@ URL_MAP_ESPERADO = [
     ("progress_page", "/progress/<task_id>", ["GET"]),
     ("progress_sse", "/progress/<task_id>/events", ["GET"]),
     ("prometheus_metrics", "/metrics", ["GET"]),
+    ("reinicios", "/reinicios", ["GET"]),
+    ("retry_batch", "/batches/<batch_id>/retry", ["POST"]),
     ("schedule_edit", "/programaciones/<int:schedule_id>/editar", ["GET", "POST"]),
     ("sistema", "/sistema", ["GET"]),
     ("solicitudes", "/solicitudes", ["GET"]),

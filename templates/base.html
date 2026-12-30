@@ -9,12 +9,13 @@
     <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
     <link href="{{ url_for('static', filename='img/favicon-etecsa-32.png') }}" rel="icon" type="image/png" sizes="32x32">
     <link href="{{ url_for('static', filename='img/favicon-etecsa-48.png') }}" rel="icon" type="image/png" sizes="48x48">
     <link href="{{ url_for('static', filename='img/favicon-etecsa-180.png') }}" rel="apple-touch-icon" sizes="180x180">
 </head>
 {% set show_shell = current_user.is_authenticated and not is_access_pending %}
-<body class="{% if show_shell %}has-shell{% else %}auth-body{% endif %}">
+<body class="{% if show_shell %}has-shell{% else %}auth-body{% endif %}{% block body_class %}{% endblock %}">
 <a class="skip-link" href="#main">Saltar al contenido</a>
 
 {% if show_shell %}

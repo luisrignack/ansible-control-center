@@ -62,6 +62,37 @@ def _metrics_before_request():
         g._acc_request_started = time.perf_counter()
 
 
+
+# Rutas heredadas que solo existen para no romper enlaces o marcadores
+# antiguos. Se marcan con cabecera ``Deprecation`` y se retirarán en la
+# próxima versión mayor; la interfaz ya no las genera.
+_LEGACY_GET_ENDPOINTS = {
+    "history",
+    "passwords",
+    "audit",
+    "metricas",
+    "configuracion",
+    "modulos",
+    "acerca_de",
+    "mis_solicitudes",
+    "preview_detail",
+}
+
+
+@app.after_request
+def _legacy_deprecation_headers(response):
+    if (
+        request.endpoint in _LEGACY_GET_ENDPOINTS
+        and request.method in {"GET", "HEAD"}
+    ):
+        response.headers.setdefault("Deprecation", "true")
+        response.headers.setdefault(
+            "X-ACC-Deprecated",
+            "Ruta heredada; consulta docs/DEPRECACIONES.md",
+        )
+    return response
+
+
 @app.after_request
 def _metrics_after_request(response):
     started = getattr(g, "_acc_request_started", None)
